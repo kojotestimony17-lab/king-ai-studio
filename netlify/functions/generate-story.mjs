@@ -18,11 +18,27 @@ export const handler = async (event) => {
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      throw new Error("Gemini API key is not configured in Netlify.");
+      throw new Error(
+        "GEMINI_API_KEY is missing from Netlify environment variables."
+      );
     }
 
-    const body = JSON.parse(event.body || "{}");
-    const { prompt, language = "English" } = body;
+    let body;
+
+    try {
+      body = JSON.parse(event.body || "{}");
+    } catch {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({
+          error: "Invalid request. Please try again."
+        })
+      };
+    }
+
+    const prompt = body.prompt;
+    const language = body.language || "English";
 
     if (!prompt || typeof prompt !== "string") {
       return {
@@ -34,49 +50,75 @@ export const handler = async (event) => {
       };
     }
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+    const geminiResponse = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey,
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: `Write an original, engaging story in ${language}. Use this idea: ${prompt}`
-            }]
-          }]
+          contents: [
+            {
+              parts: [
+                {
+                  text:
+                    "Write a complete, original, engaging story in " +
+                    language +
+                    ". Do not write a project brief or summary. " +
+                    "Create a beginning, middle, and ending with " +
+                    "interesting characters, dialogue, vivid scenes, " +
+                    "and a meaningful conclusion.\n\nStory idea:\n" +
+                    prompt
+                }
+              ]
+            }
+          ],
+          generationConfig: {
+            temperature: 0.8,
+            maxOutputTokens: 4096
+          }
         })
       }
     );
 
-    const data = await response.json();
+    const data = await geminiResponse.json();
 
-    if (!response.ok) {
-      console.error("Gemini error:", data);
+    if (!geminiResponse.ok) {
+      console.error("Gemini API error:", data);
 
       return {
         statusCode: 502,
         headers,
         body: JSON.stringify({
-          error: "Gemini could not generate the story. Please check your API key, quota, and model access."
+          error:
+            data.error?.message ||
+            "Gemini rejected the request. Please check your API key and quota.",
+          geminiStatus: geminiResponse.status,
+          geminiCode: data.error?.status || "UNKNOWN"
         })
       };
     }
 
     const story = data.candidates?.[0]?.content?.parts
       ?.map(part => part.text || "")
-      .join("\n");
+      .join("\n")
+      .trim();
 
     if (!story) {
-      throw new Error("Gemini returned an empty story.");
+      console.error("Gemini returned no story:", data);
+
+      throw new Error(
+        "Gemini returned an empty response. Please try a different story idea."
+      );
     }
 
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify({ story })
+      body: JSON.stringify({
+        story: story
+      })
     };
 
   } catch (error) {
