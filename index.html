@@ -6,7 +6,7 @@
 <meta name="description" content="Create AI-powered stories and videos with Kingsley AI Studio.">
 <title>Kingsley AI Studio</title>
 <style>
-:root{--bg:#090e1b;--panel:#121b2e;--panel2:#0d1526;--gold:#f3bd59;--text:#f7f8fc;--muted:#a8b2c8;--line:#293650;--purple:#7659e8;--green:#54d6a0}
+:root{--bg:#090e1b;--panel:#121b2e;--panel2:#0d1526;--gold:#f3bd59;--text:#f7f8fc;--muted:#a8b2c8;--line:#293650;--purple:#7659e8;--green:#54d6a0;--red:#ff8585}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
@@ -15,6 +15,7 @@ header{padding:18px 7%;display:flex;align-items:center;justify-content:space-bet
 .logo{font-size:20px;font-weight:900;letter-spacing:.5px}.logo span{color:var(--gold)}
 nav{display:flex;gap:24px}nav a{color:var(--muted);font-size:14px}nav a:hover{color:var(--gold)}
 button,.button{border:0;border-radius:10px;padding:13px 19px;font-weight:800;cursor:pointer;display:inline-block}
+button:disabled{opacity:.55;cursor:not-allowed}
 .primary{background:var(--gold);color:#171421}.secondary{background:#293650;color:white}
 .hero{text-align:center;padding:86px 7% 78px;background:radial-gradient(ellipse at top,#29204e 0%,#090e1b 68%)}
 .tag{color:var(--gold);letter-spacing:2px;font-size:11px;font-weight:800}
@@ -29,7 +30,7 @@ section{padding:64px 7%}
 .plan.featured{border-color:var(--gold);box-shadow:0 0 0 1px rgba(243,189,89,.18)}
 .plan h3{margin:0 0 10px}.minutes{font-size:30px;font-weight:900;color:var(--gold)}.period{color:var(--muted);font-size:12px}
 .plan ul{padding-left:18px;color:var(--muted);line-height:1.9;font-size:13px;min-height:145px}
-.plan .button{width:100%;text-align:center}
+.plan .button,.plan button{width:100%;text-align:center}
 .workspace{max-width:900px;margin:auto;background:var(--panel);padding:clamp(20px,4vw,32px);border:1px solid var(--line);border-radius:20px}
 label{display:block;margin:18px 0 9px;font-weight:700;font-size:14px}
 input,textarea,select{width:100%;padding:14px;border-radius:10px;border:1px solid #35415c;background:#0b1324;color:white;outline:none;font:inherit}
@@ -44,7 +45,13 @@ textarea{min-height:120px;resize:vertical}
 .payment-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .pay-option{background:#0b1324;border:1px solid var(--line);padding:13px;border-radius:10px;display:flex;align-items:center;gap:9px}
 .pay-option input{width:auto;accent-color:var(--gold)}
-.status{background:#0b1324;border:1px solid var(--line);border-radius:10px;padding:13px;margin-top:16px;color:var(--muted);font-size:13px}
+.status{background:#0b1324;border:1px solid var(--line);border-radius:10px;padding:13px;margin-top:16px;color:var(--muted);font-size:13px;line-height:1.6}
+.auth-box{max-width:900px;margin:0 auto 24px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.auth-message{font-size:13px;color:var(--muted);line-height:1.6;margin-top:12px}
+.auth-message.error{color:var(--red)}.auth-message.success{color:var(--green)}
+.saved-list{margin-top:18px}.saved-item{padding:12px;margin-top:9px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+.saved-item strong{color:var(--gold)}.saved-item p{color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
 footer{text-align:center;padding:32px;color:var(--muted);border-top:1px solid var(--line)}
 @media(max-width:900px){.plans{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){header{padding:15px 5%}nav{display:none}.hero{padding:62px 6%}section{padding:48px 6%}.grid,.features,.plans,.payment-options{grid-template-columns:1fr}.plan ul{min-height:0}}
@@ -73,69 +80,58 @@ footer{text-align:center;padding:32px;color:var(--muted);border-top:1px solid va
     <p>Your allowance is measured in total generated video minutes per billing month. Pro includes a higher allowance to be set by the studio owner.</p>
   </div>
   <div class="plans">
-    <article class="plan">
-      <h3>Basic</h3><div class="minutes">10 min</div><div class="period">video allowance / month</div>
-      <ul><li>English language</li><li>Standard voice options</li><li>Core video styles</li><li>Monthly usage allowance</li></ul>
-      <button class="secondary" onclick="choosePlan('Basic')">Choose Basic</button>
-    </article>
-    <article class="plan">
-      <h3>Standard</h3><div class="minutes">20 min</div><div class="period">video allowance / month</div>
-      <ul><li>Basic features included</li><li>English, Twi, Ga, Ewe, Hausa</li><li>French and Spanish</li><li>More creative styles</li></ul>
-      <button class="secondary" onclick="choosePlan('Standard')">Choose Standard</button>
-    </article>
-    <article class="plan featured">
-      <h3>Premium</h3><div class="minutes">60 min</div><div class="period">video allowance / month</div>
-      <ul><li>All Standard features</li><li>All languages supported by the connected provider</li><li>Advanced voice choices</li><li>Priority generation (when enabled)</li></ul>
-      <button class="primary" onclick="choosePlan('Premium')">Choose Premium</button>
-    </article>
-    <article class="plan">
-      <h3>Pro</h3><div class="minutes">60+ min</div><div class="period">monthly allowance — set by admin</div>
-      <ul><li>All Premium features</li><li>Higher monthly allowance</li><li>Premium voice and editing tools</li><li>Advanced export options, if supported</li></ul>
-      <button class="secondary" onclick="choosePlan('Pro')">Choose Pro</button>
-    </article>
+    <article class="plan"><h3>Basic</h3><div class="minutes">10 min</div><div class="period">video allowance / month</div><ul><li>English language</li><li>Standard voice options</li><li>Core video styles</li><li>Monthly usage allowance</li></ul><button class="secondary" onclick="choosePlan('Basic')">Choose Basic</button></article>
+    <article class="plan"><h3>Standard</h3><div class="minutes">20 min</div><div class="period">video allowance / month</div><ul><li>Basic features included</li><li>English, Twi, Ga, Ewe, Hausa</li><li>French and Spanish</li><li>More creative styles</li></ul><button class="secondary" onclick="choosePlan('Standard')">Choose Standard</button></article>
+    <article class="plan featured"><h3>Premium</h3><div class="minutes">60 min</div><div class="period">video allowance / month</div><ul><li>All Standard features</li><li>All languages supported by the connected provider</li><li>Advanced voice choices</li><li>Priority generation (when enabled)</li></ul><button class="primary" onclick="choosePlan('Premium')">Choose Premium</button></article>
+    <article class="plan"><h3>Pro</h3><div class="minutes">60+ min</div><div class="period">monthly allowance — set by admin</div><ul><li>All Premium features</li><li>Higher monthly allowance</li><li>Premium voice and editing tools</li><li>Advanced export options, if supported</li></ul><button class="secondary" onclick="choosePlan('Pro')">Choose Pro</button></article>
   </div>
   <p class="notice" style="text-align:center;margin-top:18px">Prices are not displayed yet because subscription prices have not been provided.</p>
 </section>
 
 <section id="create">
-  <div class="section-title">
-    <div class="tag">YOUR CREATIVE WORKSPACE</div>
-    <h2>Create Your Video Project</h2>
-    <p>Select a plan to preview its language access and monthly allowance.</p>
+  <div class="section-title"><div class="tag">YOUR CREATIVE WORKSPACE</div><h2>Create Your Video Project</h2><p>Register or log in to save your story projects to your account.</p></div>
+
+  <div class="auth-box">
+    <h2>Customer Account</h2>
+    <div class="status" id="authStatus">Checking your account session…</div>
+    <div id="authForm">
+      <div class="grid">
+        <div><label for="displayName">Your name (for registration)</label><input id="displayName" autocomplete="name" placeholder="Your name"></div>
+        <div><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+      </div>
+      <label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+      <div class="auth-actions">
+        <button class="primary" id="signupButton" onclick="signUp()">Create account</button>
+        <button class="secondary" id="loginButton" onclick="signIn()">Log in</button>
+      </div>
+      <p class="hint">If email confirmation is enabled, Supabase will send a confirmation email before your first login. Check your inbox and spam folder.</p>
+    </div>
+    <div id="signedInPanel" hidden>
+      <p id="signedInEmail"></p>
+      <button class="secondary" onclick="signOut()">Log out</button>
+    </div>
+    <div id="authMessage" class="auth-message" role="status" aria-live="polite"></div>
+    <div class="saved-list" id="savedProjects"></div>
   </div>
+
   <div class="workspace">
     <div class="grid">
-      <div><label for="plan">Your subscription plan</label>
-        <select id="plan" onchange="updatePlan()">
-          <option value="Basic">Basic — 10 minutes/month</option>
-          <option value="Standard">Standard — 20 minutes/month</option>
-          <option value="Premium">Premium — 60 minutes/month</option>
-          <option value="Pro">Pro — 60+ minutes/month</option>
-        </select>
-      </div>
-      <div><label>Monthly video allowance</label><input id="allowance" value="10 minutes per month" readonly></div>
+      <div><label for="plan">Your subscription plan</label><select id="plan" onchange="updatePlan()"><option value="Basic">Basic — 10 minutes/month</option><option value="Standard">Standard — 20 minutes/month</option><option value="Premium">Premium — 60 minutes/month</option><option value="Pro">Pro — 60+ minutes/month</option></select></div>
+      <div><label for="allowance">Monthly video allowance</label><input id="allowance" value="10 minutes per month" readonly></div>
     </div>
     <div class="status" id="planInfo">Basic includes English language access. This is a front-end preview, not a verified subscription.</div>
+    <div class="status" id="connectionStatus">Connecting to Supabase…</div>
 
     <label for="title">What is your story called?</label>
     <input id="title" placeholder="Example: The Tortoise and the Wise King">
     <label for="story">Describe your story or idea</label>
-    <textarea id="story" placeholder="Write your folktale or describe the video you want to create..."></textarea>
+    <textarea id="story" placeholder="Write your folktale or describe the video you want to create…"></textarea>
 
     <div class="grid">
-      <div><label for="language">Choose Language</label>
-        <select id="language"></select>
-        <p class="hint" id="languageHint">Language choices depend on your selected plan.</p>
-      </div>
-      <div><label for="voice">Choose Voice</label>
-        <select id="voice"><option>Female</option><option>Male</option></select>
-      </div>
-      <div><label for="style">Video Style</label>
-        <select id="style"><option>3D Animation</option><option>Cartoon</option><option>Realistic</option><option>African Folktale Animation</option></select>
-      </div>
-      <div><label for="duration">Video Duration</label>
-        <select id="duration"><option value="0.5">30 seconds</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="60">60 minutes</option></select>
-      </div>
+      <div><label for="language">Choose Language</label><select id="language"></select><p class="hint" id="languageHint">Language choices depend on your selected plan.</p></div>
+      <div><label for="voice">Choose Voice</label><select id="voice"><option>Female</option><option>Male</option></select></div>
+      <div><label for="style">Video Style</label><select id="style"><option>3D Animation</option><option>Cartoon</option><option>Realistic</option><option>African Folktale Animation</option></select></div>
+      <div><label for="duration">Video Duration</label><select id="duration"><option value="0.5">30 seconds</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="60">60 minutes</option></select></div>
     </div>
     <label for="category">Video Category</label>
     <select id="category"><option>African Folktale</option><option>Motivational Story</option><option>Cartoon</option><option>Business Advertisement</option><option>Educational Video</option><option>Social Media Content</option></select>
@@ -148,9 +144,10 @@ footer{text-align:center;padding:32px;color:var(--muted);border-top:1px solid va
     </div>
     <p class="hint">Payment methods are shown for selection. Secure payment processing and automatic activation must be connected before accepting real payments.</p>
 
-    <button class="primary" style="width:100%;margin-top:18px" onclick="createPreview()">Create Story Project Preview ✨</button>
+    <button class="primary" id="previewButton" style="width:100%;margin-top:18px" onclick="createPreview()">Create Story Project Preview ✨</button>
+    <button class="secondary" id="saveButton" style="width:100%;margin-top:10px" onclick="saveProject()">Save Story to My Account</button>
     <div class="output" id="output"></div>
-    <p class="notice">Prototype mode: this page creates a project brief only. Real AI writing, voice narration, video generation, secure payment verification, customer accounts and monthly usage tracking require a connected backend and AI/payment providers. Do not treat a plan selected here as proof of payment.</p>
+    <p class="notice">Prototype mode: this page creates a project brief only. Real AI writing, voice narration, video generation, secure payment verification and monthly usage tracking still require connected AI/payment providers and server-side services. Selecting a plan is not proof of payment or subscription entitlement.</p>
   </div>
 </section>
 
@@ -159,7 +156,7 @@ footer{text-align:center;padding:32px;color:var(--muted);border-top:1px solid va
   <div class="features">
     <div class="feature"><h3>📖 AI Story Writer</h3><p>Turn simple ideas into exciting stories and African folktales.</p></div>
     <div class="feature"><h3>🎬 AI Video Creator</h3><p>Plan animated and creative video projects from written ideas.</p></div>
-    <div class="feature"><h3>🎙️ Language & Voice</h3><p>Offer Ghanaian and international languages where the connected AI provider supports them.</p></div>
+    <div class="feature"><h3>🎙️ Language &amp; Voice</h3><p>Offer Ghanaian and international languages where the connected AI provider supports them.</p></div>
     <div class="feature"><h3>💳 Flexible Payments</h3><p>Prepare for MTN MoMo, Telecel Cash and AT Money payment integration.</p></div>
     <div class="feature"><h3>🎨 Creative Styles</h3><p>Explore cartoons, 3D animation, realistic visuals and African storytelling.</p></div>
     <div class="feature"><h3>📱 Share Your Videos</h3><p>Prepare content for social media and online audiences.</p></div>
@@ -168,49 +165,183 @@ footer{text-align:center;padding:32px;color:var(--muted);border-top:1px solid va
 </main>
 <footer><div class="logo">KINGSLEY <span>AI STUDIO</span></div><p>Your Stories. Your Language. Your Imagination.</p><p>© 2026 Kingsley AI Studio. All rights reserved.</p></footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// Use the project URL only (do not add /rest/v1/).
+const SUPABASE_URL = "https://qfppszrjwrnzqtihtclt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
+
+let supabaseClient = null;
+let currentUser = null;
+
 const planSettings = {
-  Basic: {allowance:10, languages:["English"], info:"Basic includes 10 generated video minutes per month and English language access."},
-  Standard: {allowance:20, languages:["English","Twi (Akan)","Ga","Ewe","Hausa","French","Spanish"], info:"Standard includes 20 generated video minutes per month and the listed Ghanaian and international languages."},
-  Premium: {allowance:60, languages:["English","Twi (Akan)","Ga","Ewe","Hausa","Dagbani","Fante","French","Spanish","Arabic","Chinese (Mandarin)","German","Portuguese","Swahili","Italian","Japanese"], info:"Premium includes 60 generated video minutes per month and the available languages in the connected AI provider."},
-  Pro: {allowance:"60+", languages:["English","Twi (Akan)","Ga","Ewe","Hausa","Dagbani","Fante","French","Spanish","Arabic","Chinese (Mandarin)","German","Portuguese","Swahili","Italian","Japanese"], info:"Pro includes all Premium features, all available provider languages and a higher monthly allowance set by the studio owner."}
+  Basic:{allowance:10,languages:["English"],info:"Basic includes 10 generated video minutes per month and English language access."},
+  Standard:{allowance:20,languages:["English","Twi (Akan)","Ga","Ewe","Hausa","French","Spanish"],info:"Standard includes 20 generated video minutes per month and the listed Ghanaian and international languages."},
+  Premium:{allowance:60,languages:["English","Twi (Akan)","Ga","Ewe","Hausa","Dagbani","Fante","French","Spanish","Arabic","Chinese (Mandarin)","German","Portuguese","Swahili","Italian","Japanese"],info:"Premium includes 60 generated video minutes per month and languages supported by the connected AI provider."},
+  Pro:{allowance:"60+",languages:["English","Twi (Akan)","Ga","Ewe","Hausa","Dagbani","Fante","French","Spanish","Arabic","Chinese (Mandarin)","German","Portuguese","Swahili","Italian","Japanese"],info:"Pro includes Premium features and a higher monthly allowance set by the studio owner."}
 };
+
+function setAuthMessage(message,type="") {
+  const el=document.getElementById("authMessage");
+  el.textContent=message;
+  el.className="auth-message "+type;
+}
 function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"});}
 function choosePlan(name){document.getElementById("plan").value=name;updatePlan();goTo("create");}
 function updatePlan(){
-  const name=document.getElementById("plan").value, cfg=planSettings[name];
+  const name=document.getElementById("plan").value;
+  const cfg=planSettings[name];
   document.getElementById("allowance").value=cfg.allowance+" video minutes per month";
   document.getElementById("planInfo").textContent=cfg.info+" This selection is a preview; account entitlement must be verified by the server.";
-  const lang=document.getElementById("language"), previous=lang.value;
+  const lang=document.getElementById("language");
+  const previous=lang.value;
   lang.innerHTML="";
   cfg.languages.forEach(item=>{const opt=document.createElement("option");opt.value=item;opt.textContent=item;lang.appendChild(opt);});
   if(cfg.languages.includes(previous))lang.value=previous;
   document.getElementById("languageHint").textContent=name==="Basic"?"Upgrade to unlock more language options.":"Only languages supported by the connected generation and voice providers can be generated.";
 }
 function createPreview(){
-  const title=document.getElementById("title").value.trim(), story=document.getElementById("story").value.trim();
+  const title=document.getElementById("title").value.trim();
+  const story=document.getElementById("story").value.trim();
   if(!title||!story){alert("Please enter your story title and describe your idea.");return;}
-  const plan=document.getElementById("plan").value, duration=Number(document.getElementById("duration").value);
+  const plan=document.getElementById("plan").value;
+  const duration=Number(document.getElementById("duration").value);
   const allowance=planSettings[plan].allowance;
-  if(typeof allowance==="number" && duration>allowance){alert("That video duration is above your selected plan's monthly allowance. Choose a shorter duration or a higher plan.");return;}
-  const payment=document.querySelector('input[name="payment"]:checked').value;
+  if(typeof allowance==="number"&&duration>allowance){alert("That video duration is above your selected plan's monthly allowance. Choose a shorter duration or a higher plan.");return;}
+  const paymentChoice=document.querySelector('input[name="payment"]:checked');
+  const payment=paymentChoice?paymentChoice.value:"Not selected";
   const details=[
     "YOUR STORY PROJECT PREVIEW","",
-    "Title: "+title,
-    "Subscription: "+plan,
+    "Title: "+title,"Subscription preview: "+plan,
     "Monthly allowance: "+allowance+" video minutes",
     "Category: "+document.getElementById("category").value,
     "Language: "+document.getElementById("language").value,
     "Narrator: "+document.getElementById("voice").value,
     "Animation style: "+document.getElementById("style").value,
     "Requested video duration: "+(duration<1?(duration*60)+" seconds":duration+" minutes"),
-    "Preferred payment method: "+payment,"",
-    "YOUR STORY IDEA:",story,"",
+    "Preferred payment method: "+payment,"","YOUR STORY IDEA:",story,"",
     "This is a project brief only. No payment has been taken and no video has been generated."
   ];
-  const output=document.getElementById("output");output.style.display="block";output.textContent=details.join("\n");output.scrollIntoView({behavior:"smooth",block:"center"});
+  const output=document.getElementById("output");
+  output.style.display="block";output.textContent=details.join("\n");
+  output.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function getProjectFields(){
+  return {
+    title:document.getElementById("title").value.trim(),
+    story_text:document.getElementById("story").value.trim()
+  };
+}
+async function signUp(){
+  if(!supabaseClient){setAuthMessage("The database connection is not ready. Refresh the page and check your internet connection.","error");return;}
+  const displayName=document.getElementById("displayName").value.trim();
+  const email=document.getElementById("authEmail").value.trim();
+  const password=document.getElementById("authPassword").value;
+  if(!email||!password){setAuthMessage("Enter your email address and password.","error");return;}
+  if(password.length<6){setAuthMessage("Use a password with at least 6 characters.","error");return;}
+  document.getElementById("signupButton").disabled=true;
+  try{
+    const {data,error}=await supabaseClient.auth.signUp({
+      email,password,
+      options:{data:{display_name:displayName}}
+    });
+    if(error)throw error;
+    if(data.session){
+      setAuthMessage("Your account has been created and you are signed in.","success");
+    }else{
+      setAuthMessage("Registration submitted. Check your email for a confirmation link, then return here and log in.","success");
+    }
+  }catch(error){setAuthMessage(error.message||"Could not create your account.","error");}
+  finally{document.getElementById("signupButton").disabled=false;}
+}
+async function signIn(){
+  if(!supabaseClient){setAuthMessage("The database connection is not ready. Refresh the page and check your internet connection.","error");return;}
+  const email=document.getElementById("authEmail").value.trim();
+  const password=document.getElementById("authPassword").value;
+  if(!email||!password){setAuthMessage("Enter your email address and password.","error");return;}
+  document.getElementById("loginButton").disabled=true;
+  try{
+    const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    setAuthMessage("You are now logged in.","success");
+  }catch(error){setAuthMessage(error.message||"Could not log in.","error");}
+  finally{document.getElementById("loginButton").disabled=false;}
+}
+async function signOut(){
+  if(!supabaseClient)return;
+  const {error}=await supabaseClient.auth.signOut();
+  if(error)setAuthMessage(error.message,"error");
+  else setAuthMessage("You have logged out.","success");
+}
+async function updateAuthUI(user){
+  currentUser=user||null;
+  document.getElementById("authForm").hidden=!!currentUser;
+  document.getElementById("signedInPanel").hidden=!currentUser;
+  document.getElementById("signedInEmail").textContent=currentUser?"Signed in as "+currentUser.email:"";
+  document.getElementById("authStatus").textContent=currentUser?"Your account is connected. You can save and view your own story projects.":"You are not logged in. Create an account or log in to save your stories.";
+  if(currentUser)await loadSavedProjects();
+  else document.getElementById("savedProjects").innerHTML="";
+}
+async function saveProject(){
+  if(!supabaseClient){alert("The database connection is not ready.");return;}
+  if(!currentUser){setAuthMessage("Please create an account or log in before saving a story.","error");document.getElementById("authEmail").focus();return;}
+  const {title,story_text}=getProjectFields();
+  if(!title||!story_text){alert("Enter a story title and story idea before saving.");return;}
+  const button=document.getElementById("saveButton");
+  button.disabled=true;button.textContent="Saving…";
+  try{
+    // Save only columns confirmed in the existing story_projects table.
+    const {error}=await supabaseClient.from("story_projects").insert({
+      user_id:currentUser.id,title,story_text
+    });
+    if(error)throw error;
+    setAuthMessage("Your story has been saved to your account.","success");
+    await loadSavedProjects();
+  }catch(error){setAuthMessage("Could not save your story: "+(error.message||"Please try again."),"error");}
+  finally{button.disabled=false;button.textContent="Save Story to My Account";}
+}
+async function loadSavedProjects(){
+  if(!supabaseClient||!currentUser)return;
+  const container=document.getElementById("savedProjects");
+  container.textContent="Loading your saved stories…";
+  try{
+    const {data,error}=await supabaseClient.from("story_projects")
+      .select("id,title,story_text")
+      .eq("user_id",currentUser.id);
+    if(error)throw error;
+    container.innerHTML="";
+    const heading=document.createElement("h3");heading.textContent="My Saved Stories";container.appendChild(heading);
+    if(!data||data.length===0){const empty=document.createElement("p");empty.className="hint";empty.textContent="You haven't saved any stories yet.";container.appendChild(empty);return;}
+    data.forEach(project=>{
+      const item=document.createElement("article");item.className="saved-item";
+      const title=document.createElement("strong");title.textContent=project.title;
+      const story=document.createElement("p");story.textContent=project.story_text||"";
+      item.appendChild(title);item.appendChild(story);container.appendChild(item);
+    });
+  }catch(error){container.textContent="Unable to load saved stories: "+(error.message||"Please try again.");}
+}
+async function initializeSupabase(){
+  const status=document.getElementById("connectionStatus");
+  if(!window.supabase||!window.supabase.createClient){
+    status.textContent="Supabase library did not load. Check your internet connection and refresh this page.";
+    document.getElementById("authStatus").textContent="Database connection unavailable.";
+    return;
+  }
+  try{
+    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+    status.textContent="Supabase client connected. Sign in to save your story projects.";
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error)throw error;
+    await updateAuthUI(data.session?data.session.user:null);
+    supabaseClient.auth.onAuthStateChange((_event,session)=>{
+      updateAuthUI(session?session.user:null);
+    });
+  }catch(error){
+    status.textContent="Could not initialize Supabase: "+(error.message||"Check the Project URL and publishable key.");
+  }
 }
 updatePlan();
+initializeSupabase();
 </script>
 </body>
 </html>
