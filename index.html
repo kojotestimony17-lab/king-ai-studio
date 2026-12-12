@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Create AI-powered stories and videos with Kingsley AI Studio.">
+<title>Kingsley AI Studio</title>
+<style>
+:root{--bg:#090e1b;--panel:#121b2e;--panel2:#0d1526;--gold:#f3bd59;--text:#f7f8fc;--muted:#a8b2c8;--line:#293650;--purple:#7659e8;--green:#54d6a0}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+header{padding:18px 7%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(9,14,27,.94);backdrop-filter:blur(12px);z-index:5}
+.logo{font-size:20px;font-weight:900;letter-spacing:.5px}.logo span{color:var(--gold)}
+nav{display:flex;gap:24px}nav a{color:var(--muted);font-size:14px}nav a:hover{color:var(--gold)}
+button,.button{border:0;border-radius:10px;padding:13px 19px;font-weight:800;cursor:pointer;display:inline-block}
+.primary{background:var(--gold);color:#171421}.secondary{background:#293650;color:white}
+.hero{text-align:center;padding:86px 7% 78px;background:radial-gradient(ellipse at top,#29204e 0%,#090e1b 68%)}
+.tag{color:var(--gold);letter-spacing:2px;font-size:11px;font-weight:800}
+h1{font-size:clamp(38px,6vw,68px);line-height:1.08;margin:20px 0}
+h1 span{color:var(--gold)}
+.hero p{color:var(--muted);max-width:680px;line-height:1.8;margin:0 auto 28px}
+section{padding:64px 7%}
+.section-title{text-align:center;margin:0 auto 36px;max-width:700px}
+.section-title p{color:var(--muted);line-height:1.7}
+.plans{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:1200px;margin:auto}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px;position:relative}
+.plan.featured{border-color:var(--gold);box-shadow:0 0 0 1px rgba(243,189,89,.18)}
+.plan h3{margin:0 0 10px}.minutes{font-size:30px;font-weight:900;color:var(--gold)}.period{color:var(--muted);font-size:12px}
+.plan ul{padding-left:18px;color:var(--muted);line-height:1.9;font-size:13px;min-height:145px}
+.plan .button{width:100%;text-align:center}
+.workspace{max-width:900px;margin:auto;background:var(--panel);padding:clamp(20px,4vw,32px);border:1px solid var(--line);border-radius:20px}
+label{display:block;margin:18px 0 9px;font-weight:700;font-size:14px}
+input,textarea,select{width:100%;padding:14px;border-radius:10px;border:1px solid #35415c;background:#0b1324;color:white;outline:none;font:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+textarea{min-height:120px;resize:vertical}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.hint,.notice{color:var(--muted);font-size:12px;line-height:1.6}
+.output{margin-top:22px;padding:18px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);line-height:1.7;white-space:pre-wrap;display:none}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;max-width:1200px;margin:auto}
+.feature{background:var(--panel);border:1px solid var(--line);padding:23px;border-radius:15px}
+.feature h3{color:var(--gold);margin-top:0}.feature p{color:var(--muted);line-height:1.7;font-size:14px}
+.payment-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pay-option{background:#0b1324;border:1px solid var(--line);padding:13px;border-radius:10px;display:flex;align-items:center;gap:9px}
+.pay-option input{width:auto;accent-color:var(--gold)}
+.status{background:#0b1324;border:1px solid var(--line);border-radius:10px;padding:13px;margin-top:16px;color:var(--muted);font-size:13px}
+footer{text-align:center;padding:32px;color:var(--muted);border-top:1px solid var(--line)}
+@media(max-width:900px){.plans{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){header{padding:15px 5%}nav{display:none}.hero{padding:62px 6%}section{padding:48px 6%}.grid,.features,.plans,.payment-options{grid-template-columns:1fr}.plan ul{min-height:0}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#home">KINGSLEY <span>AI STUDIO</span></a>
+  <nav><a href="#home">Home</a><a href="#plans">Subscriptions</a><a href="#create">Create Video</a><a href="#features">Features</a></nav>
+  <button class="primary" onclick="goTo('plans')">View Plans</button>
+</header>
+
+<main>
+<section class="hero" id="home">
+  <div class="tag">GHANAIAN CREATIVITY MEETS ARTIFICIAL INTELLIGENCE</div>
+  <h1>Your Stories.<br><span>Your Language.</span><br>Your Imagination.</h1>
+  <p>Create stories and plan AI videos in Ghanaian and international languages. Choose a subscription that matches your creative needs.</p>
+  <button class="primary" onclick="goTo('create')">Start Creating</button>
+  <a class="button secondary" href="#plans">Explore Subscriptions</a>
+</section>
+
+<section id="plans">
+  <div class="section-title">
+    <div class="tag">CHOOSE YOUR CREATIVE POWER</div>
+    <h2>Subscription Plans</h2>
+    <p>Your allowance is measured in total generated video minutes per billing month. Pro includes a higher allowance to be set by the studio owner.</p>
+  </div>
+  <div class="plans">
+    <article class="plan">
+      <h3>Basic</h3><div class="minutes">10 min</div><div class="period">video allowance / month</div>
+      <ul><li>English language</li><li>Standard voice options</li><li>Core video styles</li><li>Monthly usage allowance</li></ul>
+      <button class="secondary" onclick="choosePlan('Basic')">Choose Basic</button>
+    </article>
+    <article class="plan">
+      <h3>Standard</h3><div class="minutes">20 min</div><div class="period">video allowance / month</div>
+      <ul><li>Basic features included</li><li>English, Twi, Ga, Ewe, Hausa</li><li>French and Spanish</li><li>More creative styles</li></ul>
+      <button class="secondary" onclick="choosePlan('Standard')">Choose Standard</button>
+    </article>
+    <article class="plan featured">
+      <h3>Premium</h3><div class="minutes">60 min</div><div class="period">video allowance / month</div>
+      <ul><li>All Standard features</li><li>All languages supported by the connected provider</li><li>Advanced voice choices</li><li>Priority generation (when enabled)</li></ul>
+      <button class="primary" onclick="choosePlan('Premium')">Choose Premium</button>
+    </article>
+    <article class="plan">
+      <h3>Pro</h3><div class="minutes">60+ min</div><div class="period">monthly allowance — set by admin</div>
+      <ul><li>All Premium features</li><li>Higher monthly allowance</li><li>Premium voice and editing tools</li><li>Advanced export options, if supported</li></ul>
+      <button class="secondary" onclick="choosePlan('Pro')">Choose Pro</button>
+    </article>
+  </div>
+  <p class="notice" style="text-align:center;margin-top:18px">Prices are not displayed yet because subscription prices have not been provided.</p>
+</section>
+
+<section id="create">
+  <div class="section-title">
+    <div class="tag">YOUR CREATIVE WORKSPACE</div>
+    <h2>Create Your Video Project</h2>
+    <p>Select a plan to preview its language access and monthly allowance.</p>
+  </div>
+  <div class="workspace">
+    <div class="grid">
+      <div><label for="plan">Your subscription plan</label>
+        <select id="plan" onchange="updatePlan()">
+          <option value="Basic">Basic — 10 minutes/month</option>
+          <option value="Standard">Standard — 20 minutes/month</option>
+          <option value="Premium">Premium — 60 minutes/month</option>
+          <option value="Pro">Pro — 60+ minutes/month</option>
+        </select>
+      </div>
+      <div><label>Monthly video allowance</label><input id="allowance" value="10 minutes per month" readonly></div>
+    </div>
+    <div class="status" id="planInfo">Basic includes English language access. This is a front-end preview, not a verified subscription.</div>
+
+    <label for="title">What is your story called?</label>
+    <input id="title" placeholder="Example: The Tortoise and the Wise King">
+    <label for="story">Describe your story or idea</label>
+    <textarea id="story" placeholder="Write your folktale or describe the video you want to create..."></textarea>
+
+    <div class="grid">
+      <div><label for="language">Choose Language</label>
+        <select id="language"></select>
+        <p class="hint" id="languageHint">Language choices depend on your selected plan.</p>
+      </div>
+      <div><label for="voice">Choose Voice</label>
+        <select id="voice"><option>Female</option><option>Male</option></select>
+      </div>
+      <div><label for="style">Video Style</label>
+        <select id="style"><option>3D Animation</option><option>Cartoon</option><option>Realistic</option><option>African Folktale Animation</option></select>
+      </div>
+      <div><label for="duration">Video Duration</label>
+        <select id="duration"><option value="0.5">30 seconds</option><option value="1">1 minute</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="60">60 minutes</option></select>
+      </div>
+    </div>
+    <label for="category">Video Category</label>
+    <select id="category"><option>African Folktale</option><option>Motivational Story</option><option>Cartoon</option><option>Business Advertisement</option><option>Educational Video</option><option>Social Media Content</option></select>
+
+    <label>Preferred payment method</label>
+    <div class="payment-options">
+      <label class="pay-option"><input type="radio" name="payment" value="MTN MoMo" checked> MTN MoMo</label>
+      <label class="pay-option"><input type="radio" name="payment" value="Telecel Cash"> Telecel Cash</label>
+      <label class="pay-option"><input type="radio" name="payment" value="AT Money"> AT Money</label>
+    </div>
+    <p class="hint">Payment methods are shown for selection. Secure payment processing and automatic activation must be connected before accepting real payments.</p>
+
+    <button class="primary" style="width:100%;margin-top:18px" onclick="createPreview()">Create Story Project Preview ✨</button>
+    <div class="output" id="output"></div>
+    <p class="notice">Prototype mode: this page creates a project brief only. Real AI writing, voice narration, video generation, secure payment verification, customer accounts and monthly usage tracking require a connected backend and AI/payment providers. Do not treat a plan selected here as proof of payment.</p>
+  </div>
+</section>
+
+<section id="features">
+  <div class="section-title"><div class="tag">WHAT WE ARE BUILDING</div><h2>Explore Your Creativity</h2><p>A creative platform designed for local stories and global audiences.</p></div>
+  <div class="features">
+    <div class="feature"><h3>📖 AI Story Writer</h3><p>Turn simple ideas into exciting stories and African folktales.</p></div>
+    <div class="feature"><h3>🎬 AI Video Creator</h3><p>Plan animated and creative video projects from written ideas.</p></div>
+    <div class="feature"><h3>🎙️ Language & Voice</h3><p>Offer Ghanaian and international languages where the connected AI provider supports them.</p></div>
+    <div class="feature"><h3>💳 Flexible Payments</h3><p>Prepare for MTN MoMo, Telecel Cash and AT Money payment integration.</p></div>
+    <div class="feature"><h3>🎨 Creative Styles</h3><p>Explore cartoons, 3D animation, realistic visuals and African storytelling.</p></div>
+    <div class="feature"><h3>📱 Share Your Videos</h3><p>Prepare content for social media and online audiences.</p></div>
+  </div>
+</section>
+</main>
+<footer><div class="logo">KINGSLEY <span>AI STUDIO</span></div><p>Your Stories. Your Language. Your Imagination.</p><p>© 2026 Kingsley AI Studio. All rights reserved.</p></footer>
+
+<script>
+const planSettings = {
+  Basic: {allowance:10, languages:["English"], info:"Basic includes 10 generated video minutes per month and English language access."},
+  Standard: {allowance:20, languages:["English","Twi (Akan)","Ga","Ewe","Hausa","French","Spanish"], info:"Standard includes 20 generated video minutes per month and the listed Ghanaian and international languages."},
+  Premium: {allowance:60, languages:["English","Twi (Akan)","Ga","Ewe","Hausa","Dagbani","Fante","French","Spanish","Arabic","Chinese (Mandarin)","German","Portuguese","Swahili","Italian","Japanese"], info:"Premium includes 60 generated video minutes per month and the available languages in the connected AI provider."},
+  Pro: {allowance:"60+", languages:["English","Twi (Akan)","Ga","Ewe","Hausa","Dagbani","Fante","French","Spanish","Arabic","Chinese (Mandarin)","German","Portuguese","Swahili","Italian","Japanese"], info:"Pro includes all Premium features, all available provider languages and a higher monthly allowance set by the studio owner."}
+};
+function goTo(id){document.getElementById(id).scrollIntoView({behavior:"smooth"});}
+function choosePlan(name){document.getElementById("plan").value=name;updatePlan();goTo("create");}
+function updatePlan(){
+  const name=document.getElementById("plan").value, cfg=planSettings[name];
+  document.getElementById("allowance").value=cfg.allowance+" video minutes per month";
+  document.getElementById("planInfo").textContent=cfg.info+" This selection is a preview; account entitlement must be verified by the server.";
+  const lang=document.getElementById("language"), previous=lang.value;
+  lang.innerHTML="";
+  cfg.languages.forEach(item=>{const opt=document.createElement("option");opt.value=item;opt.textContent=item;lang.appendChild(opt);});
+  if(cfg.languages.includes(previous))lang.value=previous;
+  document.getElementById("languageHint").textContent=name==="Basic"?"Upgrade to unlock more language options.":"Only languages supported by the connected generation and voice providers can be generated.";
+}
+function createPreview(){
+  const title=document.getElementById("title").value.trim(), story=document.getElementById("story").value.trim();
+  if(!title||!story){alert("Please enter your story title and describe your idea.");return;}
+  const plan=document.getElementById("plan").value, duration=Number(document.getElementById("duration").value);
+  const allowance=planSettings[plan].allowance;
+  if(typeof allowance==="number" && duration>allowance){alert("That video duration is above your selected plan's monthly allowance. Choose a shorter duration or a higher plan.");return;}
+  const payment=document.querySelector('input[name="payment"]:checked').value;
+  const details=[
+    "YOUR STORY PROJECT PREVIEW","",
+    "Title: "+title,
+    "Subscription: "+plan,
+    "Monthly allowance: "+allowance+" video minutes",
+    "Category: "+document.getElementById("category").value,
+    "Language: "+document.getElementById("language").value,
+    "Narrator: "+document.getElementById("voice").value,
+    "Animation style: "+document.getElementById("style").value,
+    "Requested video duration: "+(duration<1?(duration*60)+" seconds":duration+" minutes"),
+    "Preferred payment method: "+payment,"",
+    "YOUR STORY IDEA:",story,"",
+    "This is a project brief only. No payment has been taken and no video has been generated."
+  ];
+  const output=document.getElementById("output");output.style.display="block";output.textContent=details.join("\n");output.scrollIntoView({behavior:"smooth",block:"center"});
+}
+updatePlan();
+</script>
+</body>
+</html>
