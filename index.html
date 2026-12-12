@@ -165,7 +165,28 @@ footer{text-align:center;padding:32px;color:var(--muted);border-top:1px solid va
 </main>
 <footer><div class="logo">KINGSLEY <span>AI STUDIO</span></div><p>Your Stories. Your Language. Your Imagination.</p><p>© 2026 Kingsley AI Studio. All rights reserved.</p></footer>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+async function loadSupabaseLibrary(){
+  if(window.supabase && window.supabase.createClient) return true;
+  const urls=[
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://unpkg.com/@supabase/supabase-js@2"
+  ];
+  for(const url of urls){
+    try{
+      await new Promise((resolve,reject)=>{
+        const script=document.createElement("script");
+        script.src=url;
+        script.onload=resolve;
+        script.onerror=()=>reject(new Error("Could not load "+url));
+        document.head.appendChild(script);
+      });
+      if(window.supabase && window.supabase.createClient) return true;
+    }catch(error){ console.warn(error.message); }
+  }
+  return false;
+}
+</script>
 <script>
 // Use the project URL only (do not add /rest/v1/).
 const SUPABASE_URL = "https://qfppszrjwrnzqtihtclt.supabase.co";
@@ -322,22 +343,36 @@ async function loadSavedProjects(){
 }
 async function initializeSupabase(){
   const status=document.getElementById("connectionStatus");
-  if(!window.supabase||!window.supabase.createClient){
-    status.textContent="Supabase library did not load. Check your internet connection and refresh this page.";
-    document.getElementById("authStatus").textContent="Database connection unavailable.";
-    return;
-  }
+  const authStatus=document.getElementById("authStatus");
+
+  status.textContent="Loading the Supabase connection library…";
+  authStatus.textContent="Connecting to your account service…";
+
   try{
-    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-    status.textContent="Supabase client connected. Sign in to save your story projects.";
+    const libraryLoaded=await loadSupabaseLibrary();
+    if(!libraryLoaded){
+      throw new Error("The Supabase library could not load from either CDN. Check your internet connection or try opening the site in another browser.");
+    }
+
+    supabaseClient=window.supabase.createClient(
+      SUPABASE_URL.trim(),
+      SUPABASE_PUBLISHABLE_KEY.trim()
+    );
+
+    // Confirm that the client can contact Supabase Auth.
     const {data,error}=await supabaseClient.auth.getSession();
     if(error)throw error;
+
+    status.textContent="Connected to Supabase. You can now create an account or log in.";
     await updateAuthUI(data.session?data.session.user:null);
+
     supabaseClient.auth.onAuthStateChange((_event,session)=>{
       updateAuthUI(session?session.user:null);
     });
   }catch(error){
-    status.textContent="Could not initialize Supabase: "+(error.message||"Check the Project URL and publishable key.");
+    console.error("Supabase initialization error:",error);
+    status.textContent="Supabase connection failed: "+(error.message||"Check your project URL, publishable key and internet connection.");
+    authStatus.textContent="We could not connect to the account service. Please refresh the page after checking your internet connection.";
   }
 }
 updatePlan();
