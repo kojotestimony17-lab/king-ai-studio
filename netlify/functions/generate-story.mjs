@@ -1,52 +1,93 @@
-async function createPreview() {
-  const title = document.getElementById("projectTitle").value.trim();
-  const prompt = document.getElementById("storyIdea").value.trim();
-  const language = document.getElementById("language").value;
-  const output = document.getElementById("output");
-  const button = document.getElementById("previewButton");
 
-  if (!title || !prompt) {
-    alert("Please enter a project title and story idea.");
-    return;
+export const handler = async (event) => {
+  const headers = {
+    "Content-Type": "application/json"
+  };
+
+  if (event.httpMethod !== "POST") {
+    return {
+      statusCode: 405,
+      headers,
+      body: JSON.stringify({
+        error: "Only POST requests are allowed."
+      })
+    };
   }
 
-  button.disabled = true;
-  button.textContent = "Generating your story...";
-
-  output.style.display = "block";
-  output.textContent = "Please wait. Your AI story is being created...";
-
   try {
-    const response = await fetch("/.netlify/functions/generate-story", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        prompt: prompt,
-        language: language
-      })
-    });
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      throw new Error("Gemini API key is not configured in Netlify.");
+    }
+
+    const body = JSON.parse(event.body || "{}");
+    const { prompt, language = "English" } = body;
+
+    if (!prompt || typeof prompt !== "string") {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({
+          error: "Please enter a story idea."
+        })
+      };
+    }
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [{
+              text: `Write an original, engaging story in ${language}. Use this idea: ${prompt}`
+            }]
+          }]
+        })
+      }
+    );
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "Story generation failed.");
+      console.error("Gemini error:", data);
+
+      return {
+        statusCode: 502,
+        headers,
+        body: JSON.stringify({
+          error: "Gemini could not generate the story. Please check your API key, quota, and model access."
+        })
+      };
     }
 
-    if (!data.story) {
-      throw new Error("No story was returned. Please try again.");
+    const story = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("\n");
+
+    if (!story) {
+      throw new Error("Gemini returned an empty story.");
     }
 
-    output.textContent =
-      "PROJECT: " + title +
-      "\nLANGUAGE: " + language +
-      "\n\n" + data.story;
+    return {
+      statusCode: 200,
+      headers,
+      body: JSON.stringify({ story })
+    };
 
   } catch (error) {
-    output.textContent = "Error: " + error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = "Create Story Project Preview ✨";
+    console.error("Story generation error:", error);
+
+    return {
+      statusCode: 500,
+      headers,
+      body: JSON.stringify({
+        error: error.message || "Something went wrong."
+      })
+    };
   }
-}
+};
