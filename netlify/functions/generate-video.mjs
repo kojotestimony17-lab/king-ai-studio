@@ -110,10 +110,18 @@ export const handler = async (event) => {
     const { apiKey, baseUrl } = getConfig();
 
     if (event.httpMethod === "POST") {
+      if (Buffer.byteLength(event.body || "", "utf8") > 5_000_000) {
+        return reply(413, { error: "Video request is too large." });
+      }
+
       let body;
       try {
         body = JSON.parse(event.body || "{}");
       } catch {
+        return reply(400, { error: "Invalid request body." });
+      }
+
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
         return reply(400, { error: "Invalid request body." });
       }
 
