@@ -224,9 +224,9 @@ async function initializeSupabase(){
   $("authStatus").textContent="Loading account service…";
   const loaded=await loadSupabaseLibrary();if(!loaded)throw new Error("Could not load Supabase. Check your internet connection.");
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  supabaseClient.auth.onAuthStateChange((event,session)=>{updateAuthUI(session?.user||null);if(event==="PASSWORD_RECOVERY")$("passwordRecoveryForm").hidden=false});
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   await updateAuthUI(data.session?.user||null);
-  supabaseClient.auth.onAuthStateChange((event,session)=>{updateAuthUI(session?.user||null);if(event==="PASSWORD_RECOVERY")$("passwordRecoveryForm").hidden=false});
  }catch(error){$("authStatus").textContent="Account service unavailable: "+error.message}
 }
 async function updateAuthUI(user){
