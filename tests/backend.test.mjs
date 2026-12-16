@@ -840,3 +840,17 @@ test("Frontend: does not embed server-side credentials or common provider secret
     assert.doesNotMatch(html, /sk-[A-Za-z0-9]{24,}/);
   }
 });
+
+
+test("Frontend: password reset requests and recovery updates are wired on both pages", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const path of ["../public/index.html", "../public/preview/index.html"]) {
+    const html = await readFile(new URL(path, import.meta.url), "utf8");
+    assert.ok(html.includes('onclick="requestPasswordReset()"'));
+    assert.ok(html.includes('id="passwordRecoveryForm"'));
+    assert.ok(html.includes('onclick="completePasswordReset()"'));
+    assert.ok(html.includes('auth.resetPasswordForEmail(email,{redirectTo:window.location.origin})'));
+    assert.ok(html.includes('auth.updateUser({password})'));
+    assert.ok(html.includes('event==="PASSWORD_RECOVERY"'));
+  }
+});
