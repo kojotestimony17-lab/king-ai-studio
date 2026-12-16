@@ -33,3 +33,6 @@ jobs:
 
       - name: Check Video Studio function
         run: node --check netlify/functions/generate-video.mjs
+
+      - name: Run isolated backend tests
+        run: node --test tests/backend.test.mjs
