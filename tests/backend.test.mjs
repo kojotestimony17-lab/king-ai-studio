@@ -372,3 +372,13 @@ test("Frontend: inline scripts parse in both main and preview pages", async () =
     }
   }
 });
+
+
+test("Frontend: both pages clearly distinguish story credits from inactive paid plans", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const file of ["../index.html", "../preview/index.html"]) {
+    const html = await readFile(new URL(file, import.meta.url), "utf8");
+    assert.equal(html.includes("Story generation uses the Supabase credit balance configured for your account"), true);
+    assert.equal(html.includes("No prices, payments, credit deductions"), false);
+  }
+});
