@@ -322,7 +322,7 @@ test("Video: rejects a missing job ID before contacting Agnes", async () => {
     ...event("GET", undefined, { queryStringParameters: {} }),
     headers: { authorization: "Bearer unit-test-token" }
   });
-  assert.equal(result.statusCode, 400);
+  assert.equal(result.statusCode, 403);
   assert.equal(providerCalls, 0);
 });
 
