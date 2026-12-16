@@ -4,11 +4,11 @@ A browser-based creative studio with AI Story Writer, AI Video Generator, and AI
 
 ## Current implementation
 
-- Static frontend: `index.html`
-- Isolated preview page: `preview/index.html`
+- Static frontend: `public/index.html`
+- Isolated preview page: `public/preview/index.html`
 - Netlify Functions: `netlify/functions/`
 - Automated backend and frontend checks: `tests/backend.test.mjs`
-- Netlify response security headers: `_headers`
+- Netlify response security headers: `public/_headers`
 
 The preview page uses separate browser-storage keys. It is not the production page.
 
