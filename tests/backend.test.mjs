@@ -153,32 +153,52 @@ test("Audio: rejects non-POST methods", async () => {
   assert.equal(result.statusCode, 405);
 });
 
-test("Audio: rejects empty text without contacting Abena", async () => {
+test("Audio: requires a signed-in user", async () => {
+  setTestEnv();
   globalThis.fetch = async () => { throw new Error("provider must not be called"); };
-  const result = await audio(event("POST", { text: "   " }));
+  const result = await audio(event("POST", { text: "Maakye" }));
+  assert.equal(result.statusCode, 401);
+});
+
+test("Audio: rejects empty text after authentication", async () => {
+  setTestEnv();
+  globalThis.fetch = async () => jsonResponse({ id: "test-user" });
+  const result = await audio({
+    ...event("POST", { text: "   " }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
   assert.equal(result.statusCode, 400);
 });
 
 test("Audio: rejects a voice that does not belong to the selected language", async () => {
-  globalThis.fetch = async () => { throw new Error("provider must not be called"); };
-  const result = await audio(event("POST", { text: "Hello there", language: "twi", voice: "not-a-twi-voice" }));
+  setTestEnv();
+  globalThis.fetch = async () => jsonResponse({ id: "test-user" });
+  const result = await audio({
+    ...event("POST", { text: "Hello there", language: "twi", voice: "not-a-twi-voice" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
   assert.equal(result.statusCode, 400);
 });
 
 test("Audio: generates narration through Abena and returns audio data", async () => {
+  setTestEnv();
   let calls = 0;
   globalThis.fetch = async (url, options) => {
     calls++;
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
     assert.equal(String(url), "https://abena.mobobi.com/playground/api/v1/tts/synthesize/");
     const sent = JSON.parse(options.body);
     assert.equal(sent.text, "Maakye");
     assert.equal(sent.voice, "abena_twi_medium");
     return jsonResponse({ status: "success", audio_base64: "dGVzdA==", mime_type: "audio/wav" });
   };
-  const result = await audio(event("POST", { text: "Maakye", language: "twi", voice: "abena_twi_medium" }));
+  const result = await audio({
+    ...event("POST", { text: "Maakye", language: "twi", voice: "abena_twi_medium" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
   const data = JSON.parse(result.body);
   assert.equal(result.statusCode, 200);
   assert.equal(data.provider, "abena");
   assert.equal(data.audio_base64, "dGVzdA==");
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
 });
