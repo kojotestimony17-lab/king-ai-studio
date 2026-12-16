@@ -347,8 +347,8 @@ async function getAuthenticatedFunction(url){
  const response=await fetch(url,{method:"GET",headers:{"Authorization":"Bearer "+accessToken},cache:"no-store"});
  return readFunctionResponse(response);
 }
-async function checkVideoStatus(videoId){
- return getAuthenticatedFunction(API.video+"?video_id="+encodeURIComponent(videoId));
+async function checkVideoStatus(jobToken){
+ return getAuthenticatedFunction(API.video+"?job_token="+encodeURIComponent(jobToken));
 }
 async function generateVideo(){
  const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value;
@@ -368,16 +368,16 @@ async function generateVideo(){
  try{
   /* Submit exactly once. The status checks below are GET requests only. */
   const created=await postAuthenticatedFunction(API.video,payload);
-  const videoId=created.video_id||created.jobId||created.job_id||created.id;
+  const jobToken=created.job_token;
   currentVideoUrl=extractMediaUrl(created,"video");
   if(!currentVideoUrl){
-   if(!videoId)throw new Error("Agnes accepted no video ID and returned no playable video URL.");
-   $("videoJobInfo").textContent="Your video is processing. Job ID: "+videoId;
+   if(!jobToken)throw new Error("The video service did not return a secure job link.");
+   $("videoJobInfo").textContent="Your video is processing. Secure status tracking is active for your account.";
    let completed=false;
    for(let attempt=0;attempt<120;attempt++){
     await sleep(5000);
     let statusData;
-    try{statusData=await checkVideoStatus(videoId)}
+    try{statusData=await checkVideoStatus(jobToken)}
     catch(statusError){
      $("videoJobInfo").textContent="Checking video status… ("+(attempt+1)+"/120). "+statusError.message;
      continue;
