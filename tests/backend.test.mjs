@@ -550,7 +550,7 @@ test("Video: rejects unsigned job IDs without contacting Agnes", async () => {
 test("Frontend: video polling uses the account-bound job token", async () => {
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /checkVideoStatus\\(jobToken\\)/);
-  assert.match(html, /job_token=/);
-  assert.doesNotMatch(html, /checkVideoStatus\\(videoId\\)/);
+  assert.ok(html.includes("checkVideoStatus(jobToken)"));
+  assert.ok(html.includes("job_token="));
+  assert.equal(html.includes("checkVideoStatus(videoId)"), false);
 });
