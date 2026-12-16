@@ -502,7 +502,7 @@ test("Deployment: Netlify security headers protect pages from framing and MIME s
 test("Deployment: Content Security Policy allows required app services without eval", async () => {
   const { readFile } = await import("node:fs/promises");
   const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
-  const scriptPolicy = headers.split("\\n").find(line => line.includes("Content-Security-Policy:")) || "";
+  const scriptPolicy = headers.slice(headers.indexOf("Content-Security-Policy:"));
   assert.ok(scriptPolicy.includes("script-src"));
   assert.ok(scriptPolicy.includes("https://cdn.jsdelivr.net"));
   assert.ok(scriptPolicy.includes("https://unpkg.com"));
