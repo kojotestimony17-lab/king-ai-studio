@@ -740,3 +740,16 @@ test("Frontend: narration voice choices update to match the selected language", 
     "folami_yor", "james_pcm_medium"
   ]) assert.ok(audioBackend.includes(voice), "Backend does not accept voice: " + voice);
 });
+
+
+test("Frontend: local project rendering filters malformed records and unsafe media URLs", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const preview = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  for (const html of [main, preview]) {
+    assert.match(html, /Array\.isArray\(projects\)\?projects\.filter\(project=>project&&typeof project==="object"&&typeof project\.type==="string"\):\[\]/);
+    assert.match(html, /return candidates\.find\(v=>typeof v==="string"&&\/\^https:/);
+    assert.ok(html.includes('typeof project.url==="string"&&/^https:\/\//i.test(project.url)'));
+    assert.ok(html.includes('open.rel="noopener noreferrer"'));
+  }
+});
