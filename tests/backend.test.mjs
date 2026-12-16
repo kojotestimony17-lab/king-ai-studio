@@ -411,3 +411,19 @@ test("Preview frontend: app markup and logic match main apart from isolated stor
     .replaceAll("kingsley_preview_plan", "kingsley_plan");
   assert.equal(preview, mainApp);
 });
+
+
+test("Audio: sanitizes provider error details before returning them to visitors", async () => {
+  setTestEnv();
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    return jsonResponse({ message: "Internal provider stack trace and account details" }, 500);
+  };
+  const result = await audio({
+    ...event("POST", { text: "Maakye", language: "twi", voice: "abena_twi_medium" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 502);
+  assert.equal(JSON.parse(result.body).error, "The Abena voice service could not generate narration. Please try again.");
+  assert.equal(result.body.includes("Internal provider stack trace"), false);
+});
