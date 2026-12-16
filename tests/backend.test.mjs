@@ -382,3 +382,32 @@ test("Frontend: both pages clearly distinguish story credits from inactive paid 
     assert.equal(html.includes("No prices, payments, credit deductions"), false);
   }
 });
+
+ 
+test("Frontend: both pages have valid DOM references and wired inline handlers", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const file of ["../index.html", "../preview/index.html"]) {
+    const html = await readFile(new URL(file, import.meta.url), "utf8");
+    const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
+    const refs = [...html.matchAll(/\$\(["']([^"']+)["']\)/g)].map(match => match[1]);
+    const missing = [...new Set(refs.filter(id => !ids.has(id)))];
+    assert.deepEqual(missing, [], file + " contains missing element references");
+    const functions = new Set([...html.matchAll(/function\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1]));
+    const handlers = [...html.matchAll(/on(?:click|change|input|submit)=["']([^"']+)["']/gi)].map(match => match[1]);
+    const unknown = [...new Set(handlers.map(handler => handler.match(/^\s*([A-Za-z_$][\w$]*)\s*\(/)?.[1]).filter(Boolean).filter(name => !functions.has(name) && !["alert", "confirm"].includes(name)))];
+    assert.deepEqual(unknown, [], file + " contains inline handlers without a function");
+  }
+});
+
+test("Preview frontend: app markup and logic match main apart from isolated storage keys", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  let preview = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  const marker = '<div class="app">';
+  preview = preview.slice(preview.indexOf(marker));
+  const mainApp = main.slice(main.indexOf(marker));
+  preview = preview.replaceAll("kingsley_preview_projects", "kingsley_projects")
+    .replaceAll("kingsley_preview_generations", "kingsley_generations")
+    .replaceAll("kingsley_preview_plan", "kingsley_plan");
+  assert.equal(preview, mainApp);
+});
