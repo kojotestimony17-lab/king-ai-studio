@@ -80,7 +80,33 @@ export const handler = async (event) => {
       return badRequest("Please use 500 characters or fewer per narration request.");
     }
 
+
     if (ABENA_VOICES[language]) {
+      const usageId = crypto.randomUUID();
+      const dailyLimit = Number.parseInt(process.env.AUDIO_DAILY_LIMIT || "10", 10);
+      if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000) {
+        return reply(500, { error: "Audio usage limits are not configured correctly." });
+      }
+      const usageUrl = supabaseUrl + "/rest/v1/rpc/ks_media_usage_action";
+      const usageHeaders = { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" };
+      const reservation = await fetch(usageUrl, { method: "POST", headers: usageHeaders, body: JSON.stringify({
+        p_user_id: user.id, p_media_type: "audio", p_daily_limit: dailyLimit, p_reference_id: usageId, p_action: "reserve"
+      }) });
+      const reservationData = await reservation.json().catch(() => null);
+      if (!reservation.ok || reservationData?.success !== true) {
+        return reply(reservationData?.error === "daily_limit_reached" ? 429 : 503, {
+          error: reservationData?.error === "daily_limit_reached"
+            ? "You have reached your daily narration limit (" + dailyLimit + "). Try again tomorrow."
+            : "Audio usage limits are unavailable. Please try again later."
+        });
+      }
+      const finishUsage = async (action) => {
+        const result = await fetch(usageUrl, { method: "POST", headers: usageHeaders, body: JSON.stringify({
+          p_user_id: user.id, p_media_type: "audio", p_daily_limit: dailyLimit, p_reference_id: usageId, p_action: action
+        }) });
+        const resultData = await result.json().catch(() => null);
+        if (!result.ok || resultData?.success !== true) console.error("Audio quota update failed:", resultData);
+      };
       if (!ABENA_VOICES[language].includes(voice)) {
         return badRequest("That voice is not available for the selected language.");
       }
@@ -94,11 +120,13 @@ export const handler = async (event) => {
 
       if (!response.ok || data.status !== "success" || !data.audio_base64) {
         console.error("Abena TTS error:", data);
+        await finishUsage("release");
         return reply(response.status === 429 || response.status === 503 ? 503 : 502, {
           error: "The Abena voice service could not generate narration. Please try again."
         });
       }
 
+      await finishUsage("consume");
       return reply(200, {
         audio_base64: data.audio_base64,
         mime_type: data.mime_type || "audio/wav",
