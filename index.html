@@ -263,6 +263,15 @@ async function postFunction(url,payload){
  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
  return readFunctionResponse(response);
 }
+async function postAuthenticatedFunction(url,payload){
+ if(!supabaseClient)throw new Error("Account service is not ready. Please sign in and try again.");
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const accessToken=data.session?.access_token;
+ if(!accessToken)throw new Error("Please sign in before generating a story.");
+ const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify(payload)});
+ return readFunctionResponse(response);
+}
 function extractMediaUrl(data,type){
  const candidates=type==="video"
  ?[data.videoUrl,data.video_url,data.url,data.output?.url,data.video?.url,data.result?.url]
@@ -286,7 +295,7 @@ async function generateStory(){
  $("storyResult").textContent="Your AI story is being created. Please wait.";showMessage("storyMessage","Connecting to the story generation service…");
  const prompt=["Write the complete original story, not an outline.","Title: "+title,"Idea: "+idea,"Language: "+$("storyLanguage").value,"Category: "+$("storyCategory").value,"Length: "+$("storyLength").value,"Tone: "+$("storyTone").value,"Include engaging characters, dialogue, vivid visual scenes, a clear beginning, middle and ending. For folktales, respect the cultural setting and include a meaningful lesson."].join("\n");
  try{
-  const data=await postFunction(API.story,{prompt,language:$("storyLanguage").value});
+  const data=await postAuthenticatedFunction(API.story,{prompt,language:$("storyLanguage").value});
   if(typeof data.story!=="string"||!data.story.trim())throw new Error("The story service did not return a story.");
   generatedStory=data.story.trim();$("storyResult").textContent=generatedStory;addGeneration();showMessage("storyMessage","Your story has been generated.","success");
  }catch(error){$("storyResult").textContent="Story generation failed.\n\n"+error.message+"\n\nCheck that your generate-story Netlify function is deployed and its AI provider key is configured.";showMessage("storyMessage",error.message,"error")}
