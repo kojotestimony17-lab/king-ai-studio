@@ -202,6 +202,13 @@ export const handler = async (event) => {
         throw providerError;
       }
 
+      const providerStatus = typeof created.status === "string" ? created.status.toLowerCase() : "";
+      if (created.error || ["failed", "error", "cancelled"].includes(providerStatus)) {
+        await finishUsage("release");
+        console.error("Agnes rejected the video job:", providerStatus || "provider error");
+        return reply(502, { error: "Agnes could not start this video. Please try again." });
+      }
+
       const rawVideoId = created.video_id || created.id || created.task_id;
       if ((typeof rawVideoId !== "string" && typeof rawVideoId !== "number") ||
           !String(rawVideoId).trim() || String(rawVideoId).length > 200) {
