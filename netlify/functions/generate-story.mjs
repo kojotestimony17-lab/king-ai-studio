@@ -1,7 +1,8 @@
 
 export const handler = async (event) => {
   const headers = {
-    "Content-Type": "application/json"
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store"
   };
 
   const reply = (statusCode, data) => ({
@@ -125,7 +126,7 @@ export const handler = async (event) => {
 
     const debitData = await debitResponse.json().catch(() => null);
 
-    if (!debitResponse.ok) {
+    if (!debitResponse.ok || debitData?.success !== true) {
       console.error("Credit deduction failed:", debitData);
 
       return reply(402, {
