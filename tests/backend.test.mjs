@@ -78,6 +78,7 @@ test("Story: completes a generation and returns its result", async () => {
   globalThis.fetch = async (url) => {
     calls++;
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).includes("/rpc/ks_process_credits")) return jsonResponse({ success: true });
     if (String(url).includes("generativelanguage.googleapis.com")) {
       return jsonResponse({ candidates: [{ content: { parts: [{ text: "A test story." }] } }] });
@@ -125,6 +126,7 @@ test("Video: creates a text-to-video job and returns its ID", async () => {
   globalThis.fetch = async (url) => {
     calls++;
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).endsWith("/v1/videos")) return jsonResponse({ video_id: "video-test-123", status: "queued" });
     throw new Error("Unexpected URL: " + url);
   };
@@ -135,13 +137,14 @@ test("Video: creates a text-to-video job and returns its ID", async () => {
   assert.equal(result.statusCode, 200);
   assert.equal(typeof JSON.parse(result.body).job_token, "string");
   assert.equal(JSON.parse(result.body).video_id, undefined);
-  assert.equal(calls, 2);
+  assert.equal(calls, 4);
 });
 
 test("Video: polls an existing job and normalizes its response", async () => {
   setTestEnv();
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).includes("/agnesapi?")) return jsonResponse({ status: "completed", progress: 100, url: "https://example.invalid/video.mp4" });
     throw new Error("Unexpected URL: " + url);
   };
@@ -194,6 +197,7 @@ test("Audio: generates narration through Abena and returns audio data", async ()
   globalThis.fetch = async (url, options) => {
     calls++;
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     assert.equal(String(url), "https://abena.mobobi.com/playground/api/v1/tts/synthesize/");
     const sent = JSON.parse(options.body);
     assert.equal(sent.text, "Maakye");
@@ -208,7 +212,7 @@ test("Audio: generates narration through Abena and returns audio data", async ()
   assert.equal(result.statusCode, 200);
   assert.equal(data.provider, "abena");
   assert.equal(data.audio_base64, "dGVzdA==");
-  assert.equal(calls, 2);
+  assert.equal(calls, 4);
 });
 
 
@@ -219,6 +223,7 @@ test("Story: refunds reserved credits when Gemini fails", async () => {
   globalThis.fetch = async (url, options = {}) => {
     calls++;
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).includes("/rpc/ks_process_credits")) {
       const payload = JSON.parse(options.body);
       if (payload.p_type === "refund") refundPayload = payload;
@@ -244,6 +249,7 @@ test("Video: rejects an invalid reference image before contacting Agnes", async 
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("Agnes must not be called");
   };
@@ -259,6 +265,7 @@ test("Video: reports provider failures without exposing provider internals", asy
   setTestEnv();
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     return jsonResponse({ message: "Simulated Agnes outage" }, 503);
   };
   const result = await video({
@@ -298,6 +305,7 @@ test("Story: stops before Gemini when credit reservation is rejected", async () 
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).includes("/rpc/ks_process_credits")) return jsonResponse({ success: false }, 402);
     if (String(url).includes("generativelanguage.googleapis.com")) providerCalls++;
     throw new Error("Unexpected request");
@@ -315,6 +323,7 @@ test("Video: rejects a missing job ID before contacting Agnes", async () => {
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("Agnes must not be called");
   };
@@ -331,6 +340,7 @@ test("Audio: rejects narration over 500 characters before calling Abena", async 
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("Abena must not be called");
   };
@@ -356,6 +366,7 @@ test("Story: does not call Gemini when credit RPC returns success false with HTT
   let geminiCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).includes("/rpc/ks_process_credits")) return jsonResponse({ success: false });
     if (String(url).includes("generativelanguage.googleapis.com")) geminiCalls++;
     throw new Error("Unexpected request");
@@ -425,6 +436,7 @@ test("Audio: sanitizes provider error details before returning them to visitors"
   setTestEnv();
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     return jsonResponse({ message: "Internal provider stack trace and account details" }, 500);
   };
   const result = await audio({
@@ -442,6 +454,7 @@ test("Story: rejects malformed JSON without reserving credits", async () => {
   let creditCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).includes("/rpc/ks_process_credits")) creditCalls++;
     throw new Error("Unexpected request");
   };
@@ -459,6 +472,7 @@ test("Video: rejects malformed JSON without creating a paid job", async () => {
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("Provider must not be called");
   };
@@ -476,6 +490,7 @@ test("Audio: rejects malformed JSON without contacting Abena", async () => {
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("Provider must not be called");
   };
@@ -535,6 +550,7 @@ test("Video: rejects unsigned job IDs without contacting Agnes", async () => {
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("Agnes must not be called for unsigned job IDs");
   };
@@ -565,6 +581,7 @@ test("Story: reports a failed credit refund even when the RPC returns HTTP 200",
   };
   globalThis.fetch = async (url, options = {}) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).includes("/rpc/ks_process_credits")) {
       const payload = JSON.parse(options.body);
       return payload.p_type === "refund"
@@ -593,6 +610,7 @@ test("Video: sanitizes provider status errors and rejects insecure media URLs", 
   setTestEnv();
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).includes("/agnesapi?")) {
       return jsonResponse({
         status: "failed",
@@ -624,6 +642,7 @@ test("Story: rejects oversized JSON before calling Gemini or the credit RPC", as
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("No provider or credit call expected");
   };
@@ -640,6 +659,7 @@ test("Story: rejects unsupported language values", async () => {
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("No provider or credit call expected");
   };
@@ -656,6 +676,7 @@ test("Video: rejects oversized request bodies before contacting Agnes", async ()
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("No provider call expected");
   };
@@ -672,6 +693,7 @@ test("Video: rejects non-object JSON payloads", async () => {
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("No provider call expected");
   };
@@ -689,6 +711,7 @@ test("Audio: rejects oversized request bodies before contacting Abena", async ()
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("No provider call expected");
   };
@@ -705,6 +728,7 @@ test("Audio: rejects non-object JSON payloads", async () => {
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("No provider call expected");
   };
@@ -760,6 +784,7 @@ test("Video: rejects malformed base64 image data before contacting Agnes", async
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("Agnes must not be called for malformed image data");
   };
@@ -780,6 +805,7 @@ test("Video: rejects malformed provider job IDs before issuing a job token", asy
   setTestEnv();
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     if (String(url).endsWith("/v1/videos")) return jsonResponse({ video_id: { internal: "object" } });
     throw new Error("Unexpected URL: " + url);
   };
@@ -803,6 +829,7 @@ test("Video: rejects expired job tokens before contacting Agnes", async () => {
   let providerCalls = 0;
   globalThis.fetch = async (url) => {
     if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_media_usage_action")) return jsonResponse({ success: true });
     providerCalls++;
     throw new Error("Agnes must not be called for expired jobs");
   };
