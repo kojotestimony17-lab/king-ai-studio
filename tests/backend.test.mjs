@@ -427,3 +427,55 @@ test("Audio: sanitizes provider error details before returning them to visitors"
   assert.equal(JSON.parse(result.body).error, "The Abena voice service could not generate narration. Please try again.");
   assert.equal(result.body.includes("Internal provider stack trace"), false);
 });
+
+
+test("Story: rejects malformed JSON without reserving credits", async () => {
+  setTestEnv();
+  let creditCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_process_credits")) creditCalls++;
+    throw new Error("Unexpected request");
+  };
+  const result = await story({
+    ...event("POST"),
+    body: "{not-json",
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(creditCalls, 0);
+});
+
+test("Video: rejects malformed JSON without creating a paid job", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("Provider must not be called");
+  };
+  const result = await video({
+    ...event("POST"),
+    body: "{not-json",
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
+
+test("Audio: rejects malformed JSON without contacting Abena", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("Provider must not be called");
+  };
+  const result = await audio({
+    ...event("POST"),
+    body: "{not-json",
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
