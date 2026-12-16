@@ -287,7 +287,7 @@ test("Audio: rejects an expired session without calling Abena", async () => {
 
 test("Frontend: Voice Studio sends an authenticated request", async () => {
   const { readFile } = await import("node:fs/promises");
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /postAuthenticatedFunction\(API\.audio,payload\)/);
   assert.doesNotMatch(html, /postFunction\(API\.audio,payload\)/);
 });
@@ -345,7 +345,7 @@ test("Audio: rejects narration over 500 characters before calling Abena", async 
 
 test("Preview frontend: Voice Studio sends an authenticated request", async () => {
   const { readFile } = await import("node:fs/promises");
-  const html = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/preview/index.html", import.meta.url), "utf8");
   assert.equal(html.includes("postAuthenticatedFunction(API.audio,payload)"), true);
   assert.equal(html.includes("postFunction(API.audio,payload)"), false);
 });
@@ -371,7 +371,7 @@ test("Story: does not call Gemini when credit RPC returns success false with HTT
 test("Frontend: inline scripts parse in both main and preview pages", async () => {
   const { readFile } = await import("node:fs/promises");
   const vm = await import("node:vm");
-  for (const file of ["../index.html", "../preview/index.html"]) {
+  for (const file of ["../public/index.html", "../public/preview/index.html"]) {
     const html = await readFile(new URL(file, import.meta.url), "utf8");
     const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
     assert.ok(scripts.length > 0, file + " should contain an inline script");
@@ -384,7 +384,7 @@ test("Frontend: inline scripts parse in both main and preview pages", async () =
 
 test("Frontend: both pages clearly distinguish story credits from inactive paid plans", async () => {
   const { readFile } = await import("node:fs/promises");
-  for (const file of ["../index.html", "../preview/index.html"]) {
+  for (const file of ["../public/index.html", "../public/preview/index.html"]) {
     const html = await readFile(new URL(file, import.meta.url), "utf8");
     assert.equal(html.includes("Story generation uses the Supabase credit balance configured for your account"), true);
     assert.equal(html.includes("No prices, payments, credit deductions"), false);
@@ -394,7 +394,7 @@ test("Frontend: both pages clearly distinguish story credits from inactive paid 
  
 test("Frontend: both pages have valid DOM references and wired inline handlers", async () => {
   const { readFile } = await import("node:fs/promises");
-  for (const file of ["../index.html", "../preview/index.html"]) {
+  for (const file of ["../public/index.html", "../public/preview/index.html"]) {
     const html = await readFile(new URL(file, import.meta.url), "utf8");
     const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
     const refs = [...html.matchAll(/\$\(["']([^"']+)["']\)/g)].map(match => match[1]);
@@ -409,8 +409,8 @@ test("Frontend: both pages have valid DOM references and wired inline handlers",
 
 test("Preview frontend: app markup and logic match main apart from isolated storage keys", async () => {
   const { readFile } = await import("node:fs/promises");
-  const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  let preview = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  const main = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  let preview = await readFile(new URL("../public/preview/index.html", import.meta.url), "utf8");
   const marker = '<div class="app">';
   preview = preview.slice(preview.indexOf(marker));
   const mainApp = main.slice(main.indexOf(marker));
@@ -491,7 +491,7 @@ test("Audio: rejects malformed JSON without contacting Abena", async () => {
 
 test("Deployment: Netlify security headers protect pages from framing and MIME sniffing", async () => {
   const { readFile } = await import("node:fs/promises");
-  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  const headers = await readFile(new URL("../public/_headers", import.meta.url), "utf8");
   assert.ok(headers.includes("X-Content-Type-Options: nosniff"));
   assert.ok(headers.includes("X-Frame-Options: DENY"));
   assert.ok(headers.includes("frame-ancestors 'none'"));
@@ -501,7 +501,7 @@ test("Deployment: Netlify security headers protect pages from framing and MIME s
 
 test("Deployment: Content Security Policy allows required app services without eval", async () => {
   const { readFile } = await import("node:fs/promises");
-  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  const headers = await readFile(new URL("../public/_headers", import.meta.url), "utf8");
   const scriptPolicy = headers.slice(headers.indexOf("Content-Security-Policy:"));
   assert.ok(scriptPolicy.includes("script-src"));
   assert.ok(scriptPolicy.includes("https://cdn.jsdelivr.net"));
@@ -549,7 +549,7 @@ test("Video: rejects unsigned job IDs without contacting Agnes", async () => {
 
 test("Frontend: video polling uses the account-bound job token", async () => {
   const { readFile } = await import("node:fs/promises");
-  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("checkVideoStatus(jobToken)"));
   assert.ok(html.includes("job_token="));
   assert.equal(html.includes("checkVideoStatus(videoId)"), false);
@@ -720,8 +720,8 @@ test("Audio: rejects non-object JSON payloads", async () => {
 
 test("Frontend: narration voice choices update to match the selected language", async () => {
   const { readFile } = await import("node:fs/promises");
-  const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const preview = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  const main = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const preview = await readFile(new URL("../public/preview/index.html", import.meta.url), "utf8");
   const audioBackend = await readFile(new URL("../netlify/functions/generate-audio.mjs", import.meta.url), "utf8");
   for (const html of [main, preview]) {
     assert.ok(html.includes('id="audioLanguage" onchange="updateAudioVoices()"'));
@@ -744,8 +744,8 @@ test("Frontend: narration voice choices update to match the selected language", 
 
 test("Frontend: local project rendering filters malformed records and unsafe media URLs", async () => {
   const { readFile } = await import("node:fs/promises");
-  const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  const preview = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  const main = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const preview = await readFile(new URL("../public/preview/index.html", import.meta.url), "utf8");
   for (const html of [main, preview]) {
     assert.match(html, /Array\.isArray\(projects\)\?projects\.filter\(project=>project&&typeof project==="object"&&typeof project\.type==="string"\):\[\]/);
     assert.match(html, /return candidates\.find\(v=>typeof v==="string"&&\/\^https:/);
