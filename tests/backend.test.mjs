@@ -790,3 +790,26 @@ test("Video: rejects malformed provider job IDs before issuing a job token", asy
   assert.equal(result.statusCode, 502);
   assert.equal(JSON.parse(result.body).job_token, undefined);
 });
+
+
+test("Video: rejects expired job tokens before contacting Agnes", async () => {
+  setTestEnv();
+  const payload = Buffer.from(JSON.stringify({
+    sub: "test-user",
+    videoId: "expired-video",
+    exp: Math.floor(Date.now() / 1000) - 1
+  })).toString("base64url");
+  const signature = createHmac("sha256", "unit-test-service-key").update(payload).digest("base64url");
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("Agnes must not be called for expired jobs");
+  };
+  const result = await video({
+    ...event("GET", undefined, { queryStringParameters: { job_token: payload + "." + signature } }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 403);
+  assert.equal(providerCalls, 0);
+});
