@@ -282,3 +282,53 @@ test("Frontend: Voice Studio sends an authenticated request", async () => {
   assert.match(html, /postAuthenticatedFunction\(API\.audio,payload\)/);
   assert.doesNotMatch(html, /postFunction\(API\.audio,payload\)/);
 });
+
+
+test("Story: stops before Gemini when credit reservation is rejected", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_process_credits")) return jsonResponse({ success: false }, 402);
+    if (String(url).includes("generativelanguage.googleapis.com")) providerCalls++;
+    throw new Error("Unexpected request");
+  };
+  const result = await story({
+    ...event("POST", { prompt: "A story that should not be generated" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 402);
+  assert.equal(providerCalls, 0);
+});
+
+test("Video: rejects a missing job ID before contacting Agnes", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("Agnes must not be called");
+  };
+  const result = await video({
+    ...event("GET", undefined, { queryStringParameters: {} }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
+
+test("Audio: rejects narration over 500 characters before calling Abena", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("Abena must not be called");
+  };
+  const result = await audio({
+    ...event("POST", { text: "a".repeat(501), language: "twi", voice: "abena_twi_medium" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
