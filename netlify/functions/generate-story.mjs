@@ -213,11 +213,9 @@ export const handler = async (event) => {
           }
         );
 
-        if (!refundResponse.ok) {
-          console.error(
-            "IMPORTANT: Story refund failed:",
-            await refundResponse.text()
-          );
+        const refundData = await refundResponse.json().catch(() => null);
+        if (!refundResponse.ok || refundData?.success !== true) {
+          console.error("IMPORTANT: Story refund failed:", refundData);
         }
       } catch (refundError) {
         console.error("Story refund error:", refundError);
