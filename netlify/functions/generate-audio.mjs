@@ -30,7 +30,39 @@ export const handler = async (event) => {
   }
 
   try {
-    const body = JSON.parse(event.body || "{}");
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceKey) {
+      return reply(500, { error: "Supabase server configuration is missing." });
+    }
+
+    const authHeader = event.headers?.authorization || event.headers?.Authorization;
+    if (!authHeader?.startsWith("Bearer ")) {
+      return reply(401, { error: "Please sign in before generating narration." });
+    }
+
+    const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        apikey: serviceKey,
+        Authorization: authHeader
+      }
+    });
+    if (!authResponse.ok) {
+      return reply(401, { error: "Your session is invalid or expired. Please sign in again." });
+    }
+
+    const user = await authResponse.json();
+    if (!user.id) {
+      return reply(401, { error: "Unable to verify your account." });
+    }
+
+    let body;
+    try {
+      body = JSON.parse(event.body || "{}");
+    } catch {
+      return badRequest("Invalid request body.");
+    }
+
     const text = typeof body.text === "string" ? body.text.trim() : "";
     const language = body.language || "twi";
     const voice = body.voice || "abena_twi_medium";
