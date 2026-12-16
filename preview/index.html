@@ -127,7 +127,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="page-heading"><div><div class="eyebrow">VOICE AND NARRATION</div><h1>AI Voice Studio</h1><p>Prepare narration and request generated speech from your connected audio service.</p></div></div>
 <div class="workspace-grid">
 <div class="card"><h3>🎙️ Voice settings</h3><label for="audioText">Text to narrate</label><textarea id="audioText" maxlength="500" placeholder="Write or paste the narration you want the AI voice to speak..."></textarea><div class="field-hint"><span id="charCount">0</span>/500 characters. The connected narration service may have a 500-character request limit.</div>
-<div class="form-grid"><div><label for="audioLanguage">Language</label><select id="audioLanguage"><option value="twi" selected>Twi (Akan)</option><option value="en">English (Ghanaian)</option><option value="fan">Fante</option><option value="gpe">Ghanaian Pidgin</option><option value="ewe">Ewe</option><option value="hau">Hausa</option><option value="swh">Swahili</option><option value="yor">Yoruba</option><option value="pcm">Nigerian Pidgin</option></select></div><div><label for="audioVoice">Voice</label><select id="audioVoice"><option value="abena_twi_medium">Abena (female)</option><option value="ama_twi_medium">Ama (female)</option><option value="yaa_twi_medium">Yaa (female)</option><option value="kofi_twi_medium">Kofi (male)</option></select></div></div>
+<div class="form-grid"><div><label for="audioLanguage">Language</label><select id="audioLanguage" onchange="updateAudioVoices()"><option value="twi" selected>Twi (Akan)</option><option value="en">English (Ghanaian)</option><option value="fan">Fante</option><option value="gpe">Ghanaian Pidgin</option><option value="ewe">Ewe</option><option value="hau">Hausa</option><option value="swh">Swahili</option><option value="yor">Yoruba</option><option value="pcm">Nigerian Pidgin</option></select></div><div><label for="audioVoice">Voice</label><select id="audioVoice"><option value="abena_twi_medium">Abena (female)</option><option value="ama_twi_medium">Ama (female)</option><option value="yaa_twi_medium">Yaa (female)</option><option value="kofi_twi_medium">Kofi (male)</option></select></div></div>
 <button class="btn btn-primary btn-block" id="audioGenerate" onclick="generateAudio()">🎙️ Generate Narration</button><div class="message" id="audioMessage" aria-live="polite"></div><div class="notice">Voice generation requires a working Netlify audio function and a configured speech provider. Language and voice availability depend on that provider.</div>
 </div>
 <div class="card"><h3>🔊 Audio preview</h3><div class="preview-box" id="audioPreview"><div class="preview-placeholder"><span class="big">🎧</span>Your generated narration will appear here.</div></div><div class="result-actions" id="audioActions" hidden><a class="btn btn-primary" id="audioDownload" href="#" download target="_blank" rel="noopener">Download Audio</a><button class="btn btn-secondary" onclick="saveCurrentMedia('audio')">Save to Projects</button></div></div>
@@ -438,6 +438,29 @@ function updateAudioVoices(){
 $("audioLanguage").addEventListener("change",updateAudioVoices);
 updateAudioVoices();
 
+const AUDIO_VOICE_OPTIONS={
+ twi:[["abena_twi_medium","Abena (female)"],["ama_twi_medium","Ama (female)"],["yaa_twi_medium","Yaa (female)"],["kofi_twi_medium","Kofi (male)"]],
+ en:[["akua_eng_medium","Akua (female)"],["kwabena_eng_medium","Kwabena (male)"]],
+ fan:[["maame_fante_medium","Maame (female)"]],
+ gpe:[["kobby_gpe_medium","Kobby (male)"]],
+ ewe:[["mawuli_ewe","Mawuli"]],
+ hau:[["abubakar_hau","Abubakar"]],
+ swh:[["amani_swh","Amani"]],
+ yor:[["folami_yor","Folami"]],
+ pcm:[["james_pcm_medium","James"]]
+};
+function updateAudioVoices(){
+ const language=$("audioLanguage").value;
+ const voices=AUDIO_VOICE_OPTIONS[language]||[];
+ const select=$("audioVoice");
+ const previous=select.value;
+ select.replaceChildren();
+ voices.forEach(([value,label])=>{
+  const option=document.createElement("option");
+  option.value=value;option.textContent=label;select.appendChild(option);
+ });
+ if(voices.some(([value])=>value===previous))select.value=previous;
+}
 async function generateAudio(){
  const text=$("audioText").value.trim();
  if(!text){showMessage("audioMessage","Enter the narration text first.","error");return}
