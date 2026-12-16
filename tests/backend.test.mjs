@@ -852,5 +852,6 @@ test("Frontend: password reset requests and recovery updates are wired on both p
     assert.ok(html.includes('auth.resetPasswordForEmail(email,{redirectTo:window.location.origin})'));
     assert.ok(html.includes('auth.updateUser({password})'));
     assert.ok(html.includes('event==="PASSWORD_RECOVERY"'));
+    assert.ok(html.indexOf("auth.onAuthStateChange") < html.indexOf("auth.getSession()"));
   }
 });
