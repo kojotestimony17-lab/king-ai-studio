@@ -182,11 +182,23 @@ export const handler = async (event) => {
       model_name: MODEL
     });
     const result = await agnesRequest(baseUrl + "/agnesapi?" + query.toString(), apiKey);
+    const status = typeof result.status === "string" ? result.status : "processing";
+    const rawVideoUrl = result.url || result.video_url || result.video?.url || "";
+    let videoUrl = "";
+    try {
+      const parsedUrl = new URL(rawVideoUrl);
+      if (parsedUrl.protocol === "https:") videoUrl = parsedUrl.href;
+    } catch {}
+    const numericProgress = Number(result.progress);
     return reply(200, {
-      status: result.status || "processing",
-      progress: result.progress,
-      video_url: result.url || result.video_url || result.video?.url || "",
-      error: result.error || null
+      status,
+      progress: Number.isFinite(numericProgress)
+        ? Math.max(0, Math.min(100, numericProgress))
+        : null,
+      video_url: videoUrl,
+      error: result.error || ["failed", "error", "cancelled"].includes(status.toLowerCase())
+        ? "Agnes could not complete this video. Please try again."
+        : null
     });
   } catch (error) {
     console.error("Agnes video function error:", error);
