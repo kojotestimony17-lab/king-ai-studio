@@ -137,6 +137,33 @@ export const handler = async (event) => {
         return reply(400, { error: "Video duration must be between 4 and 12 seconds." });
       }
 
+
+      const usageId = crypto.randomUUID();
+      const dailyLimit = Number.parseInt(process.env.VIDEO_DAILY_LIMIT || "3", 10);
+      if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000) {
+        return reply(500, { error: "Video usage limits are not configured correctly." });
+      }
+      const usageUrl = process.env.SUPABASE_URL + "/rest/v1/rpc/ks_media_usage_action";
+      const usageHeaders = { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json" };
+      const reservation = await fetch(usageUrl, { method: "POST", headers: usageHeaders, body: JSON.stringify({
+        p_user_id: userId, p_media_type: "video", p_daily_limit: dailyLimit, p_reference_id: usageId, p_action: "reserve"
+      }) });
+      const reservationData = await reservation.json().catch(() => null);
+      if (!reservation.ok || reservationData?.success !== true) {
+        return reply(reservationData?.error === "daily_limit_reached" ? 429 : 503, {
+          error: reservationData?.error === "daily_limit_reached"
+            ? "You have reached your daily video limit (" + dailyLimit + "). Try again tomorrow."
+            : "Video usage limits are unavailable. Please try again later."
+        });
+      }
+      const finishUsage = async (action) => {
+        const result = await fetch(usageUrl, { method: "POST", headers: usageHeaders, body: JSON.stringify({
+          p_user_id: userId, p_media_type: "video", p_daily_limit: dailyLimit, p_reference_id: usageId, p_action: action
+        }) });
+        const resultData = await result.json().catch(() => null);
+        if (!result.ok || resultData?.success !== true) console.error("Video quota update failed:", resultData);
+      };
+
       const requestBody = {
         model: MODEL,
         prompt: prompt + (body.style ? "\\nVisual style: " + String(body.style).slice(0, 80) : "") +
@@ -163,18 +190,26 @@ export const handler = async (event) => {
         requestBody.first_frame = body.imageData;
       }
 
-      const created = await agnesRequest(baseUrl + "/v1/videos", apiKey, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody)
-      });
+      let created;
+      try {
+        created = await agnesRequest(baseUrl + "/v1/videos", apiKey, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(requestBody)
+        });
+      } catch (providerError) {
+        await finishUsage("release");
+        throw providerError;
+      }
 
       const rawVideoId = created.video_id || created.id || created.task_id;
       if ((typeof rawVideoId !== "string" && typeof rawVideoId !== "number") ||
           !String(rawVideoId).trim() || String(rawVideoId).length > 200) {
         console.error("Agnes create response did not include a valid video ID.");
+        await finishUsage("release");
         return reply(502, { error: "Agnes did not return a valid video job ID." });
       }
+      await finishUsage("consume");
       return reply(200, {
         job_token: signJobToken(userId, String(rawVideoId)),
         status: typeof created.status === "string" ? created.status : "queued"
