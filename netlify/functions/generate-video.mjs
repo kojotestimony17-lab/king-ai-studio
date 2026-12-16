@@ -154,7 +154,7 @@ export const handler = async (event) => {
         requestBody.aspect_ratio = ratio;
       } else {
         if (typeof body.imageData !== "string" ||
-            !/^data:image\/(png|jpeg|webp);base64,/i.test(body.imageData)) {
+            !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(body.imageData)) {
           return reply(400, { error: "Please upload a valid PNG, JPG or WebP reference image." });
         }
         if (body.imageData.length > 4_500_000) {
@@ -169,14 +169,15 @@ export const handler = async (event) => {
         body: JSON.stringify(requestBody)
       });
 
-      const videoId = created.video_id || created.id || created.task_id;
-      if (!videoId) {
-        console.error("Agnes create response did not include a video ID:", created);
-        return reply(502, { error: "Agnes did not return a video job ID." });
+      const rawVideoId = created.video_id || created.id || created.task_id;
+      if ((typeof rawVideoId !== "string" && typeof rawVideoId !== "number") ||
+          !String(rawVideoId).trim() || String(rawVideoId).length > 200) {
+        console.error("Agnes create response did not include a valid video ID.");
+        return reply(502, { error: "Agnes did not return a valid video job ID." });
       }
       return reply(200, {
-        job_token: signJobToken(userId, String(videoId)),
-        status: created.status || "queued"
+        job_token: signJobToken(userId, String(rawVideoId)),
+        status: typeof created.status === "string" ? created.status : "queued"
       });
     }
 
