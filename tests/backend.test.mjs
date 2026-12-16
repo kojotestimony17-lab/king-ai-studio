@@ -1,0 +1,184 @@
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { handler as story } from "../netlify/functions/generate-story.mjs";
+import { handler as video } from "../netlify/functions/generate-video.mjs";
+import { handler as audio } from "../netlify/functions/generate-audio.mjs";
+
+const originalFetch = globalThis.fetch;
+const originalEnv = { ...process.env };
+
+function setTestEnv() {
+  process.env.SUPABASE_URL = "https://unit-test.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "unit-test-service-key";
+  process.env.GEMINI_API_KEY = "unit-test-gemini-key";
+  process.env.STORY_CREDIT_COST = "2";
+  process.env.AGNES_API_KEY = "unit-test-agnes-key";
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" }
+  });
+}
+
+function event(method, body, extra = {}) {
+  return {
+    httpMethod: method,
+    headers: {},
+    body: body === undefined ? undefined : JSON.stringify(body),
+    ...extra
+  };
+}
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  for (const key of Object.keys(process.env)) {
+    if (!(key in originalEnv)) delete process.env[key];
+  }
+  Object.assign(process.env, originalEnv);
+});
+
+test("Story: rejects non-POST methods without calling providers", async () => {
+  setTestEnv();
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("unexpected fetch"); };
+  const result = await story(event("GET"));
+  assert.equal(result.statusCode, 405);
+  assert.equal(calls, 0);
+});
+
+test("Story: requires a signed-in user", async () => {
+  setTestEnv();
+  globalThis.fetch = async () => { throw new Error("fetch should not be called"); };
+  const result = await story(event("POST", { prompt: "A story" }));
+  assert.equal(result.statusCode, 401);
+});
+
+test("Story: rejects an empty prompt after authentication", async () => {
+  setTestEnv();
+  globalThis.fetch = async () => jsonResponse({ id: "test-user" });
+  const result = await story({
+    ...event("POST", { prompt: "  " }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+});
+
+test("Story: completes a generation and returns its result", async () => {
+  setTestEnv();
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    calls++;
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_process_credits")) return jsonResponse({ success: true });
+    if (String(url).includes("generativelanguage.googleapis.com")) {
+      return jsonResponse({ candidates: [{ content: { parts: [{ text: "A test story." }] } }] });
+    }
+    throw new Error("Unexpected URL: " + url);
+  };
+  const result = await story({
+    ...event("POST", { prompt: "A brave child saves a village", language: "English" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  const data = JSON.parse(result.body);
+  assert.equal(result.statusCode, 200);
+  assert.equal(data.story, "A test story.");
+  assert.equal(data.creditsUsed, 2);
+  assert.ok(data.generationId);
+  assert.equal(calls, 3);
+});
+
+test("Video: rejects unsupported methods", async () => {
+  setTestEnv();
+  const result = await video(event("PUT"));
+  assert.equal(result.statusCode, 405);
+});
+
+test("Video: requires authentication before contacting Agnes", async () => {
+  setTestEnv();
+  globalThis.fetch = async () => { throw new Error("provider must not be called"); };
+  const result = await video(event("POST", { prompt: "A short scene", duration: 4 }));
+  assert.equal(result.statusCode, 401);
+});
+
+test("Video: validates prompt and duration without creating a paid job", async () => {
+  setTestEnv();
+  globalThis.fetch = async () => jsonResponse({ id: "test-user" });
+  const result = await video({
+    ...event("POST", { prompt: "tiny", duration: 4 }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+});
+
+test("Video: creates a text-to-video job and returns its ID", async () => {
+  setTestEnv();
+  let calls = 0;
+  globalThis.fetch = async (url) => {
+    calls++;
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).endsWith("/v1/videos")) return jsonResponse({ video_id: "video-test-123", status: "queued" });
+    throw new Error("Unexpected URL: " + url);
+  };
+  const result = await video({
+    ...event("POST", { prompt: "A cinematic sunrise over Accra", duration: 4, aspectRatio: "16:9" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 200);
+  assert.equal(JSON.parse(result.body).video_id, "video-test-123");
+  assert.equal(calls, 2);
+});
+
+test("Video: polls an existing job and normalizes its response", async () => {
+  setTestEnv();
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/agnesapi?")) return jsonResponse({ status: "completed", progress: 100, url: "https://example.invalid/video.mp4" });
+    throw new Error("Unexpected URL: " + url);
+  };
+  const result = await video({
+    ...event("GET", undefined, { queryStringParameters: { video_id: "video-test-123" } }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  const data = JSON.parse(result.body);
+  assert.equal(result.statusCode, 200);
+  assert.equal(data.status, "completed");
+  assert.equal(data.progress, 100);
+  assert.equal(data.video_url, "https://example.invalid/video.mp4");
+});
+
+test("Audio: rejects non-POST methods", async () => {
+  const result = await audio(event("GET"));
+  assert.equal(result.statusCode, 405);
+});
+
+test("Audio: rejects empty text without contacting Abena", async () => {
+  globalThis.fetch = async () => { throw new Error("provider must not be called"); };
+  const result = await audio(event("POST", { text: "   " }));
+  assert.equal(result.statusCode, 400);
+});
+
+test("Audio: rejects a voice that does not belong to the selected language", async () => {
+  globalThis.fetch = async () => { throw new Error("provider must not be called"); };
+  const result = await audio(event("POST", { text: "Hello there", language: "twi", voice: "not-a-twi-voice" }));
+  assert.equal(result.statusCode, 400);
+});
+
+test("Audio: generates narration through Abena and returns audio data", async () => {
+  let calls = 0;
+  globalThis.fetch = async (url, options) => {
+    calls++;
+    assert.equal(String(url), "https://abena.mobobi.com/playground/api/v1/tts/synthesize/");
+    const sent = JSON.parse(options.body);
+    assert.equal(sent.text, "Maakye");
+    assert.equal(sent.voice, "abena_twi_medium");
+    return jsonResponse({ status: "success", audio_base64: "dGVzdA==", mime_type: "audio/wav" });
+  };
+  const result = await audio(event("POST", { text: "Maakye", language: "twi", voice: "abena_twi_medium" }));
+  const data = JSON.parse(result.body);
+  assert.equal(result.statusCode, 200);
+  assert.equal(data.provider, "abena");
+  assert.equal(data.audio_base64, "dGVzdA==");
+  assert.equal(calls, 1);
+});
