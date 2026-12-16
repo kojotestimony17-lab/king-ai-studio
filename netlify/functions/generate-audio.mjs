@@ -87,7 +87,7 @@ export const handler = async (event) => {
       if (!response.ok || data.status !== "success" || !data.audio_base64) {
         console.error("Abena TTS error:", data);
         return reply(response.status === 429 || response.status === 503 ? 503 : 502, {
-          error: data.message || data.error || "The Abena voice service could not generate narration."
+          error: "The Abena voice service could not generate narration. Please try again."
         });
       }
 
