@@ -1,16 +1,14 @@
 const ABENA_URL = "https://abena.mobobi.com/playground/api/v1/tts/synthesize/";
-const KHAYA_URL = "https://api.khaya.ai/tts/v1/synthesize";
-
 const ABENA_VOICES = {
   twi: ["abena_twi_medium", "ama_twi_medium", "yaa_twi_medium", "kofi_twi_medium"],
   en: ["akua_eng_medium", "kwabena_eng_medium"],
+  fan: ["maame_fante_medium"],
+  gpe: ["kobby_gpe_medium"],
   ewe: ["mawuli_ewe"],
-  hau: ["abubakar_hau"]
-};
-
-const KHAYA_LANGUAGES = {
-  gaa: "gaa",
-  fra: "fra"
+  hau: ["abubakar_hau"],
+  swh: ["amani_swh"],
+  yor: ["folami_yor"],
+  pcm: ["james_pcm_medium"]
 };
 
 const reply = (statusCode, data) => ({
@@ -70,54 +68,7 @@ export const handler = async (event) => {
       });
     }
 
-    if (KHAYA_LANGUAGES[language]) {
-      const apiKey = process.env.KHAYA_API_KEY;
-      if (!apiKey) {
-        return reply(503, {
-          error: "Ga and French narration need a KHAYA_API_KEY configured in Netlify. Your Twi, English, Ewe and Hausa options can use Abena."
-        });
-      }
-
-      const speaker = ["female", "male_low", "male_high"].includes(body.speaker)
-        ? body.speaker
-        : "female";
-
-      const response = await fetch(KHAYA_URL, {
-        method: "POST",
-        headers: {
-          "Authorization": `Bearer ${apiKey}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          text,
-          language: KHAYA_LANGUAGES[language],
-          speaker_id: speaker,
-          format: "wav"
-        })
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Khaya TTS error:", response.status, errorText.slice(0, 1000));
-        return reply(response.status === 429 || response.status === 402 || response.status === 403 ? response.status : 502, {
-          error: "Khaya could not generate the narration (HTTP " + response.status + "). Check the Khaya API key and available credits."
-        });
-      }
-
-      const audioBuffer = Buffer.from(await response.arrayBuffer());
-      if (!audioBuffer.length) {
-        return reply(502, { error: "Khaya returned an empty audio file." });
-      }
-
-      return reply(200, {
-        audio_base64: audioBuffer.toString("base64"),
-        mime_type: response.headers.get("content-type") || "audio/wav",
-        voice: speaker,
-        provider: "khaya"
-      });
-    }
-
-    return badRequest("Choose one of the supported languages: English, Twi, Ga, Ewe, Hausa or French.");
+    return badRequest("Choose a language supported by Abena: English, Twi, Fante, Ghanaian Pidgin, Ewe, Hausa, Swahili, Yoruba or Nigerian Pidgin.");
   } catch (error) {
     console.error("Narration error:", error);
     return reply(500, {
