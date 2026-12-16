@@ -56,10 +56,18 @@ export const handler = async (event) => {
       return reply(401, { error: "Unable to verify your account." });
     }
 
+    if (Buffer.byteLength(event.body || "", "utf8") > 16_000) {
+      return reply(413, { error: "Narration request is too large." });
+    }
+
     let body;
     try {
       body = JSON.parse(event.body || "{}");
     } catch {
+      return badRequest("Invalid request body.");
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
       return badRequest("Invalid request body.");
     }
 
