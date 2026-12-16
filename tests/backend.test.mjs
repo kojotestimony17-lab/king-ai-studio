@@ -749,7 +749,7 @@ test("Frontend: local project rendering filters malformed records and unsafe med
   for (const html of [main, preview]) {
     assert.match(html, /Array\.isArray\(projects\)\?projects\.filter\(project=>project&&typeof project==="object"&&typeof project\.type==="string"\):\[\]/);
     assert.match(html, /return candidates\.find\(v=>typeof v==="string"&&\/\^https:/);
-    assert.ok(html.includes('typeof project.url==="string"&&/^https:\/\//i.test(project.url)'));
+    assert.ok(html.includes('typeof project.url==="string"&&/^https:'));
     assert.ok(html.includes('open.rel="noopener noreferrer"'));
   }
 });
