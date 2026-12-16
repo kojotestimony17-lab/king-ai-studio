@@ -138,32 +138,6 @@ export const handler = async (event) => {
       }
 
 
-      const usageId = crypto.randomUUID();
-      const dailyLimit = Number.parseInt(process.env.VIDEO_DAILY_LIMIT || "3", 10);
-      if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000) {
-        return reply(500, { error: "Video usage limits are not configured correctly." });
-      }
-      const usageUrl = process.env.SUPABASE_URL + "/rest/v1/rpc/ks_media_usage_action";
-      const usageHeaders = { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json" };
-      const reservation = await fetch(usageUrl, { method: "POST", headers: usageHeaders, body: JSON.stringify({
-        p_user_id: userId, p_media_type: "video", p_daily_limit: dailyLimit, p_reference_id: usageId, p_action: "reserve"
-      }) });
-      const reservationData = await reservation.json().catch(() => null);
-      if (!reservation.ok || reservationData?.success !== true) {
-        return reply(reservationData?.error === "daily_limit_reached" ? 429 : 503, {
-          error: reservationData?.error === "daily_limit_reached"
-            ? "You have reached your daily video limit (" + dailyLimit + "). Try again tomorrow."
-            : "Video usage limits are unavailable. Please try again later."
-        });
-      }
-      const finishUsage = async (action) => {
-        const result = await fetch(usageUrl, { method: "POST", headers: usageHeaders, body: JSON.stringify({
-          p_user_id: userId, p_media_type: "video", p_daily_limit: dailyLimit, p_reference_id: usageId, p_action: action
-        }) });
-        const resultData = await result.json().catch(() => null);
-        if (!result.ok || resultData?.success !== true) console.error("Video quota update failed:", resultData);
-      };
-
       const requestBody = {
         model: MODEL,
         prompt: prompt + (body.style ? "\\nVisual style: " + String(body.style).slice(0, 80) : "") +
@@ -189,6 +163,32 @@ export const handler = async (event) => {
         }
         requestBody.first_frame = body.imageData;
       }
+
+      const usageId = crypto.randomUUID();
+      const dailyLimit = Number.parseInt(process.env.VIDEO_DAILY_LIMIT || "3", 10);
+      if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000) {
+        return reply(500, { error: "Video usage limits are not configured correctly." });
+      }
+      const usageUrl = process.env.SUPABASE_URL + "/rest/v1/rpc/ks_media_usage_action";
+      const usageHeaders = { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: "Bearer " + process.env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json" };
+      const reservation = await fetch(usageUrl, { method: "POST", headers: usageHeaders, body: JSON.stringify({
+        p_user_id: userId, p_media_type: "video", p_daily_limit: dailyLimit, p_reference_id: usageId, p_action: "reserve"
+      }) });
+      const reservationData = await reservation.json().catch(() => null);
+      if (!reservation.ok || reservationData?.success !== true) {
+        return reply(reservationData?.error === "daily_limit_reached" ? 429 : 503, {
+          error: reservationData?.error === "daily_limit_reached"
+            ? "You have reached your daily video limit (" + dailyLimit + "). Try again tomorrow."
+            : "Video usage limits are unavailable. Please try again later."
+        });
+      }
+      const finishUsage = async (action) => {
+        const result = await fetch(usageUrl, { method: "POST", headers: usageHeaders, body: JSON.stringify({
+          p_user_id: userId, p_media_type: "video", p_daily_limit: dailyLimit, p_reference_id: usageId, p_action: action
+        }) });
+        const resultData = await result.json().catch(() => null);
+        if (!result.ok || resultData?.success !== true) console.error("Video quota update failed:", resultData);
+      };
 
       let created;
       try {
