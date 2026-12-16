@@ -150,8 +150,10 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="page-heading"><div><div class="eyebrow">PROFILE AND SECURITY</div><h1>My Account</h1><p>Create an account or log in to save your stories online.</p></div></div>
 <div class="auth-wrap">
 <div class="card"><h3>Account connection</h3><div class="info-box" id="authStatus">Connecting to Supabase…</div>
-<div id="authForm"><label for="displayName">Your name</label><input id="displayName" autocomplete="name" placeholder="Your name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"><div class="btn-row"><button class="btn btn-primary" id="signupButton" onclick="signUp()">Create Account</button><button class="btn btn-secondary" id="loginButton" onclick="signIn()">Log In</button></div><p class="small">If email confirmation is enabled, check your email after registration.</p></div>
-<div id="signedInPanel" hidden><p id="signedInEmail"></p><button class="btn btn-danger" onclick="signOut()">Log Out</button></div><div class="message" id="authMessage" aria-live="polite"></div>
+<div id="authForm"><label for="displayName">Your name</label><input id="displayName" autocomplete="name" placeholder="Your name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"><div class="btn-row"><button class="btn btn-primary" id="signupButton" onclick="signUp()">Create Account</button><button class="btn btn-secondary" id="loginButton" onclick="signIn()">Log In</button></div><p class="small">If email confirmation is enabled, check your email after registration.</p><button class="btn btn-secondary" type="button" onclick="requestPasswordReset()">Forgot password?</button></div>
+<div id="signedInPanel" hidden><p id="signedInEmail"></p><button class="btn btn-danger" onclick="signOut()">Log Out</button></div>
+<div id="passwordRecoveryForm" hidden><label for="recoveryPassword">New password</label><input id="recoveryPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters"><button class="btn btn-primary" type="button" onclick="completePasswordReset()">Save New Password</button></div>
+<div class="message" id="authMessage" aria-live="polite"></div>
 </div>
 <div class="card"><h3>Current plan selection</h3><p class="muted" id="accountPlan">Basic</p><label for="accountPlanSelect">Change plan preview</label><select id="accountPlanSelect" onchange="selectPlan(this.value)"><option>Basic</option><option>Standard</option><option>Premium</option><option>Pro</option></select><p class="small">This only saves a local preference. It does not activate a paid plan.</p></div>
 </div>
@@ -224,7 +226,7 @@ async function initializeSupabase(){
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   await updateAuthUI(data.session?.user||null);
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
+  supabaseClient.auth.onAuthStateChange((event,session)=>{updateAuthUI(session?.user||null);if(event==="PASSWORD_RECOVERY")$("passwordRecoveryForm").hidden=false});
  }catch(error){$("authStatus").textContent="Account service unavailable: "+error.message}
 }
 async function updateAuthUI(user){
@@ -249,6 +251,27 @@ async function signIn(){
  $("loginButton").disabled=true;
  try{const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;showMessage("authMessage","You are signed in.","success")}
  catch(error){showMessage("authMessage",error.message,"error")}finally{$("loginButton").disabled=false}
+}
+async function requestPasswordReset(){
+ if(!supabaseClient){showMessage("authMessage","Account service is not ready.","error");return}
+ const email=$("authEmail").value.trim();
+ if(!email){showMessage("authMessage","Enter your account email address first.","error");return}
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+  if(error)throw error;
+  showMessage("authMessage","If an account exists for that address, a password reset link has been sent.","success");
+ }catch(error){showMessage("authMessage",error.message,"error")}
+}
+async function completePasswordReset(){
+ if(!supabaseClient)return;
+ const password=$("recoveryPassword").value;
+ if(password.length<6){showMessage("authMessage","Use a password with at least 6 characters.","error");return}
+ try{
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  $("recoveryPassword").value="";$("passwordRecoveryForm").hidden=true;
+  showMessage("authMessage","Your password has been updated.","success");
+ }catch(error){showMessage("authMessage",error.message,"error")}
 }
 async function signOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();showMessage("authMessage",error?error.message:"You have signed out.",error?"error":"success")}
 
