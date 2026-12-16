@@ -111,11 +111,17 @@ export const handler = async (event) => {
         return badRequest("That voice is not available for the selected language.");
       }
 
-      const response = await fetch(ABENA_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, voice, speed: 1.0 })
-      });
+      let response;
+      try {
+        response = await fetch(ABENA_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, voice, speed: 1.0 })
+        });
+      } catch (providerError) {
+        await finishUsage("release");
+        throw providerError;
+      }
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || data.status !== "success" || !data.audio_base64) {
