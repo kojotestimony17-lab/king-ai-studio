@@ -202,3 +202,83 @@ test("Audio: generates narration through Abena and returns audio data", async ()
   assert.equal(data.audio_base64, "dGVzdA==");
   assert.equal(calls, 2);
 });
+
+
+test("Story: refunds reserved credits when Gemini fails", async () => {
+  setTestEnv();
+  let calls = 0;
+  let refundPayload;
+  globalThis.fetch = async (url, options = {}) => {
+    calls++;
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_process_credits")) {
+      const payload = JSON.parse(options.body);
+      if (payload.p_type === "refund") refundPayload = payload;
+      return jsonResponse({ success: true });
+    }
+    if (String(url).includes("generativelanguage.googleapis.com")) {
+      return jsonResponse({ error: { message: "Simulated provider failure" } }, 500);
+    }
+    throw new Error("Unexpected URL: " + url);
+  };
+  const result = await story({
+    ...event("POST", { prompt: "A story that will fail" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 500);
+  assert.equal(calls, 4);
+  assert.equal(refundPayload.p_amount, 2);
+  assert.equal(refundPayload.p_type, "refund");
+});
+
+test("Video: rejects an invalid reference image before contacting Agnes", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("Agnes must not be called");
+  };
+  const result = await video({
+    ...event("POST", { prompt: "Animate this reference image", duration: 4, mode: "image", imageData: "not-an-image" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
+
+test("Video: reports provider failures without exposing provider internals", async () => {
+  setTestEnv();
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    return jsonResponse({ message: "Simulated Agnes outage" }, 503);
+  };
+  const result = await video({
+    ...event("POST", { prompt: "A cinematic mountain sunrise", duration: 4, aspectRatio: "16:9" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 500);
+  assert.match(JSON.parse(result.body).error, /Simulated Agnes outage/);
+});
+
+test("Audio: rejects an expired session without calling Abena", async () => {
+  setTestEnv();
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return jsonResponse({ message: "Invalid token" }, 401);
+  };
+  const result = await audio({
+    ...event("POST", { text: "Maakye" }),
+    headers: { authorization: "Bearer expired-token" }
+  });
+  assert.equal(result.statusCode, 401);
+  assert.equal(calls, 1);
+});
+
+test("Frontend: Voice Studio sends an authenticated request", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /postAuthenticatedFunction\(API\.audio,payload\)/);
+  assert.doesNotMatch(html, /postFunction\(API\.audio,payload\)/);
+});
