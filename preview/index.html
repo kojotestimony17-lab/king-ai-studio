@@ -187,7 +187,7 @@ let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",cu
 
 function $(id){return document.getElementById(id)}
 function showMessage(id,message,type=""){const el=$(id);if(!el)return;el.textContent=message;el.className="message "+type}
-function readProjects(){try{return JSON.parse(localStorage.getItem("kingsley_preview_projects")||"[]")}catch(e){return []}}
+function readProjects(){try{const projects=JSON.parse(localStorage.getItem("kingsley_preview_projects")||"[]");return Array.isArray(projects)?projects.filter(project=>project&&typeof project==="object"&&typeof project.type==="string"):[]}catch(e){return []}}
 function writeProjects(){localStorage.setItem("kingsley_preview_projects",JSON.stringify(localProjects));updateDashboardStats()}
 function readCount(){return Number(localStorage.getItem("kingsley_preview_generations")||0)}
 function addGeneration(){localStorage.setItem("kingsley_preview_generations",String(readCount()+1));updateDashboardStats()}
@@ -281,7 +281,7 @@ function extractMediaUrl(data,type){
  const candidates=type==="video"
  ?[data.videoUrl,data.video_url,data.url,data.output?.url,data.video?.url,data.result?.url]
  :[data.audioUrl,data.audio_url,data.url,data.output?.url,data.audio?.url,data.result?.url];
- return candidates.find(v=>typeof v==="string"&&/^https?:\/\//i.test(v))||"";
+ return candidates.find(v=>typeof v==="string"&&/^https:\/\//i.test(v))||"";
 }
 function addProject(project){
  localProjects.unshift({...project,id:Date.now()+"-"+Math.random().toString(16).slice(2),createdAt:new Date().toISOString()});
@@ -499,8 +499,8 @@ function refreshProjects(){
   if(project.type==="story"){
    const open=document.createElement("button");open.className="btn btn-secondary";open.textContent="Open";
    open.onclick=()=>{generatedStory=project.content||"";$("storyTitle").value=project.title||"";$("storyResult").textContent=generatedStory;showView("story")};actions.appendChild(open);
-  }else if(project.url){
-   const open=document.createElement("a");open.className="btn btn-secondary";open.textContent="Open media";open.href=project.url;open.target="_blank";open.rel="noopener";actions.appendChild(open);
+  }else if(typeof project.url==="string"&&/^https:\/\//i.test(project.url)){
+   const open=document.createElement("a");open.className="btn btn-secondary";open.textContent="Open media";open.href=project.url;open.target="_blank";open.rel="noopener noreferrer";actions.appendChild(open);
   }
   const del=document.createElement("button");del.className="btn btn-danger";del.textContent="Delete";
   del.onclick=()=>{if(confirm("Delete this saved project from this browser?")){localProjects=localProjects.filter(p=>p.id!==project.id);writeProjects();refreshProjects()}};
