@@ -617,3 +617,102 @@ test("Video: sanitizes provider status errors and rejects insecure media URLs", 
   assert.equal(data.error, "Agnes could not complete this video. Please try again.");
   assert.equal(result.body.includes("Internal provider diagnostics"), false);
 });
+
+
+test("Story: rejects oversized JSON before calling Gemini or the credit RPC", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("No provider or credit call expected");
+  };
+  const result = await story({
+    ...event("POST", { prompt: "x".repeat(21_000) }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 413);
+  assert.equal(providerCalls, 0);
+});
+
+test("Story: rejects unsupported language values", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("No provider or credit call expected");
+  };
+  const result = await story({
+    ...event("POST", { prompt: "A valid story prompt", language: "javascript:malicious" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
+
+test("Video: rejects oversized request bodies before contacting Agnes", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("No provider call expected");
+  };
+  const result = await video({
+    ...event("POST", { prompt: "x".repeat(5_000_100), duration: 8 }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 413);
+  assert.equal(providerCalls, 0);
+});
+
+test("Video: rejects non-object JSON payloads", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("No provider call expected");
+  };
+  const result = await video({
+    httpMethod: "POST",
+    headers: { authorization: "Bearer unit-test-token" },
+    body: JSON.stringify(["not", "an", "object"])
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
+
+test("Audio: rejects oversized request bodies before contacting Abena", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("No provider call expected");
+  };
+  const result = await audio({
+    ...event("POST", { text: "x".repeat(16_100) }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 413);
+  assert.equal(providerCalls, 0);
+});
+
+test("Audio: rejects non-object JSON payloads", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("No provider call expected");
+  };
+  const result = await audio({
+    httpMethod: "POST",
+    headers: { authorization: "Bearer unit-test-token" },
+    body: JSON.stringify(["not", "an", "object"])
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
