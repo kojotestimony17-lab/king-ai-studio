@@ -24,6 +24,8 @@ Set these in the Netlify site's environment-variable settings. Never commit real
 | `GEMINI_API_KEY` | Story function | Google Gemini API key |
 | `AGNES_API_KEY` | Video function | Agnes API key |
 | `AGNES_BASE_URL` | Video function | Optional; defaults to `https://apihub.agnes-ai.com` |
+| `VIDEO_DAILY_LIMIT` | Video function | Optional; default 3 successful/reserved video jobs per account per UTC day |
+| `AUDIO_DAILY_LIMIT` | Audio function | Optional; default 10 successful/reserved narration requests per account per UTC day |
 
 The Supabase URL and publishable key used by the browser are currently configured in the HTML. The publishable key is intended for browser use; the service-role key is not.
 
@@ -34,7 +36,7 @@ The Supabase URL and publishable key used by the browser are currently configure
 3. Verify transaction safety, duplicate-reference handling, insufficient-credit handling, and atomic balance updates.
 4. Verify how new accounts receive credits and how balances are displayed.
 5. Verify RLS policies and ownership for `story_projects`.
-6. Decide and implement durable per-user usage limits for Video and Audio. They are not currently charged against the Story credit balance.
+6. Apply `supabase/migrations/202612160001_media_usage_quotas.sql` to the correct Supabase project. Video and Audio functions fail closed until the `ks_media_usage_action` RPC is installed. Default daily caps are 3 video jobs and 10 audio narrations per account per UTC day; configure `VIDEO_DAILY_LIMIT` and `AUDIO_DAILY_LIMIT` if needed.
 7. Verify Supabase Auth email confirmation, password recovery, redirect URLs, and allowed site URLs.
 
 Do not enable public launch until these checks are completed against the actual Supabase project.
@@ -42,8 +44,8 @@ Do not enable public launch until these checks are completed against the actual 
 ## Provider and usage notes
 
 - Story requests debit `STORY_CREDIT_COST` credits through Supabase before calling Gemini. A failed generation attempts a refund.
-- Video generation uses the configured Agnes account. A signed, user-bound job token is required to poll a video job.
-- Audio generation uses the Abena TTS endpoint. The backend validates the user's Supabase session, but currently has no durable per-user usage quota.
+- Video generation uses the configured Agnes account. A signed, user-bound job token is required to poll a video job. New video jobs reserve and consume a durable per-user daily quota.
+- Audio generation uses the Abena TTS endpoint. The backend validates the user's Supabase session and reserves usage against the durable Supabase daily quota before provider requests.
 - Provider calls are not covered by the automated mocked tests. Live calls may consume provider credits or incur charges and require explicit approval.
 - Paid plans, checkout, and recurring subscriptions are not implemented. Plan labels in the interface are preferences only, not enforced entitlements.
 - Projects are saved in the current browser. Story cloud saving uses the existing `story_projects` table if its schema and RLS permit it. Video/audio files are not uploaded to cloud storage.
@@ -64,8 +66,8 @@ The GitHub Actions workflow runs these checks on pushes and pull requests.
 ## Launch checklist
 
 - [ ] Verify Supabase schema, RPC behavior, RLS, auth settings, and initial credit allocation.
-- [ ] Implement durable per-user Video and Audio quotas.
-- [ ] Complete privacy policy and terms with the real operator identity, contact route, provider disclosures, and data-retention practices.
+- [ ] Apply the media-usage SQL migration to the actual Supabase project and verify the RPC permissions and atomic quota behavior.
+- [ ] Complete the draft Privacy Policy and Terms pages with the real operator identity, contact route, governing law, age requirements, and verified provider/data-retention practices.
 - [ ] Confirm Gemini, Agnes, and Abena credentials and account permissions.
 - [ ] Run approved live integration tests with a known test account and explicit provider-cost approval.
 - [ ] Configure all Netlify environment variables on the new site.
