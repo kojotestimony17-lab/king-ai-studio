@@ -1,5 +1,6 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { handler as story } from "../netlify/functions/generate-story.mjs";
 import { handler as video } from "../netlify/functions/generate-video.mjs";
 import { handler as audio } from "../netlify/functions/generate-audio.mjs";
@@ -13,6 +14,12 @@ function setTestEnv() {
   process.env.GEMINI_API_KEY = "unit-test-gemini-key";
   process.env.STORY_CREDIT_COST = "2";
   process.env.AGNES_API_KEY = "unit-test-agnes-key";
+}
+
+function signTestJobToken(userId, videoId) {
+  const payload = Buffer.from(JSON.stringify({ sub: userId, videoId, exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url");
+  const signature = createHmac("sha256", "unit-test-service-key").update(payload).digest("base64url");
+  return payload + "." + signature;
 }
 
 function jsonResponse(data, status = 200) {
@@ -126,7 +133,8 @@ test("Video: creates a text-to-video job and returns its ID", async () => {
     headers: { authorization: "Bearer unit-test-token" }
   });
   assert.equal(result.statusCode, 200);
-  assert.equal(JSON.parse(result.body).video_id, "video-test-123");
+  assert.equal(typeof JSON.parse(result.body).job_token, "string");
+  assert.equal(JSON.parse(result.body).video_id, undefined);
   assert.equal(calls, 2);
 });
 
@@ -138,7 +146,7 @@ test("Video: polls an existing job and normalizes its response", async () => {
     throw new Error("Unexpected URL: " + url);
   };
   const result = await video({
-    ...event("GET", undefined, { queryStringParameters: { video_id: "video-test-123" } }),
+    ...event("GET", undefined, { queryStringParameters: { job_token: signTestJobToken("test-user", "video-test-123") } }),
     headers: { authorization: "Bearer unit-test-token" }
   });
   const data = JSON.parse(result.body);
@@ -501,4 +509,39 @@ test("Deployment: Content Security Policy allows required app services without e
   assert.ok(scriptPolicy.includes("https://*.supabase.co"));
   assert.ok(scriptPolicy.includes("media-src"));
   assert.equal(scriptPolicy.includes("unsafe-eval"), false);
+});
+
+
+test("Video: refuses to poll a job token issued to another account", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "different-user" });
+    providerCalls++;
+    throw new Error("Agnes must not be called for another user's job");
+  };
+  const result = await video({
+    ...event("GET", undefined, {
+      queryStringParameters: { job_token: signTestJobToken("test-user", "private-video-123") }
+    }),
+    headers: { authorization: "Bearer another-user-token" }
+  });
+  assert.equal(result.statusCode, 403);
+  assert.equal(providerCalls, 0);
+});
+
+test("Video: rejects unsigned job IDs without contacting Agnes", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("Agnes must not be called for unsigned job IDs");
+  };
+  const result = await video({
+    ...event("GET", undefined, { queryStringParameters: { video_id: "guessable-id" } }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 403);
+  assert.equal(providerCalls, 0);
 });
