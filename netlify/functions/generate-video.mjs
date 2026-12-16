@@ -1,3 +1,5 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 const MODEL = "agnes-video-2.5-flash";
 const DEFAULT_BASE_URL = "https://apihub.agnes-ai.com";
 
@@ -26,7 +28,44 @@ async function verifyUser(event) {
       Authorization: authHeader
     }
   });
-  return response.ok;
+  if (!response.ok) return null;
+  const user = await response.json().catch(() => null);
+  return user?.id ? user.id : null;
+}
+
+function signJobToken(userId, videoId) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId,
+    videoId,
+    exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60
+  })).toString("base64url");
+  const signature = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY)
+    .update(payload)
+    .digest("base64url");
+  return payload + "." + signature;
+}
+
+function verifyJobToken(token, userId) {
+  if (typeof token !== "string" || token.length > 2048) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, suppliedSignature] = parts;
+  const expectedSignature = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY)
+    .update(payload)
+    .digest();
+  let actualSignature;
+  try { actualSignature = Buffer.from(suppliedSignature, "base64url"); } catch { return null; }
+  if (actualSignature.length !== expectedSignature.length ||
+      !timingSafeEqual(actualSignature, expectedSignature)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (data.sub !== userId || typeof data.videoId !== "string" ||
+        !data.videoId.trim() || data.videoId.length > 200 ||
+        !Number.isInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
+    return data.videoId;
+  } catch {
+    return null;
+  }
 }
 
 function getConfig() {
@@ -63,8 +102,8 @@ export const handler = async (event) => {
   }
 
   try {
-    const authenticated = await verifyUser(event);
-    if (!authenticated) {
+    const userId = await verifyUser(event);
+    if (!userId) {
       return reply(401, { error: "Please sign in before generating or checking a video." });
     }
 
@@ -127,12 +166,15 @@ export const handler = async (event) => {
         console.error("Agnes create response did not include a video ID:", created);
         return reply(502, { error: "Agnes did not return a video job ID." });
       }
-      return reply(200, { video_id: videoId, status: created.status || "queued" });
+      return reply(200, {
+        job_token: signJobToken(userId, String(videoId)),
+        status: created.status || "queued"
+      });
     }
 
-    const videoId = event.queryStringParameters?.video_id;
-    if (typeof videoId !== "string" || !videoId.trim() || videoId.length > 200) {
-      return reply(400, { error: "A valid video_id is required." });
+    const videoId = verifyJobToken(event.queryStringParameters?.job_token, userId);
+    if (!videoId) {
+      return reply(403, { error: "This video job link is invalid, expired, or belongs to another account." });
     }
 
     const query = new URLSearchParams({
