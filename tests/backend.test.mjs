@@ -827,3 +827,16 @@ test("Deployment: Netlify publishes only the public directory and keeps function
   await stat(new URL("../netlify/functions/generate-video.mjs", import.meta.url));
   await stat(new URL("../netlify/functions/generate-audio.mjs", import.meta.url));
 });
+
+
+test("Frontend: does not embed server-side credentials or common provider secret keys", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const path of ["../public/index.html", "../public/preview/index.html"]) {
+    const html = await readFile(new URL(path, import.meta.url), "utf8");
+    assert.doesNotMatch(html, /SUPABASE_SERVICE_ROLE_KEY\s*=/);
+    assert.doesNotMatch(html, /GEMINI_API_KEY\s*=/);
+    assert.doesNotMatch(html, /AGNES_API_KEY\s*=/);
+    assert.doesNotMatch(html, /AIza[0-9A-Za-z_-]{25,}/);
+    assert.doesNotMatch(html, /sk-[A-Za-z0-9]{24,}/);
+  }
+});
