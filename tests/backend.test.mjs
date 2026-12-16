@@ -753,3 +753,40 @@ test("Frontend: local project rendering filters malformed records and unsafe med
     assert.ok(html.includes('open.rel="noopener noreferrer"'));
   }
 });
+
+
+test("Video: rejects malformed base64 image data before contacting Agnes", async () => {
+  setTestEnv();
+  let providerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    providerCalls++;
+    throw new Error("Agnes must not be called for malformed image data");
+  };
+  const result = await video({
+    ...event("POST", {
+      prompt: "Animate this reference image",
+      duration: 4,
+      mode: "image",
+      imageData: "data:image/png;base64,not valid base64!"
+    }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 400);
+  assert.equal(providerCalls, 0);
+});
+
+test("Video: rejects malformed provider job IDs before issuing a job token", async () => {
+  setTestEnv();
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).endsWith("/v1/videos")) return jsonResponse({ video_id: { internal: "object" } });
+    throw new Error("Unexpected URL: " + url);
+  };
+  const result = await video({
+    ...event("POST", { prompt: "A cinematic sunrise over Accra", duration: 4, aspectRatio: "16:9" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 502);
+  assert.equal(JSON.parse(result.body).job_token, undefined);
+});
