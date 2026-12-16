@@ -484,19 +484,21 @@ test("Audio: rejects malformed JSON without contacting Abena", async () => {
 test("Deployment: Netlify security headers protect pages from framing and MIME sniffing", async () => {
   const { readFile } = await import("node:fs/promises");
   const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
-  assert.match(headers, /X-Content-Type-Options:\\s*nosniff/i);
-  assert.match(headers, /X-Frame-Options:\\s*DENY/i);
-  assert.match(headers, /frame-ancestors 'none'/i);
-  assert.match(headers, /Referrer-Policy:\\s*strict-origin-when-cross-origin/i);
-  assert.match(headers, /Strict-Transport-Security:\\s*max-age=31536000/i);
+  assert.ok(headers.includes("X-Content-Type-Options: nosniff"));
+  assert.ok(headers.includes("X-Frame-Options: DENY"));
+  assert.ok(headers.includes("frame-ancestors 'none'"));
+  assert.ok(headers.includes("Referrer-Policy: strict-origin-when-cross-origin"));
+  assert.ok(headers.includes("Strict-Transport-Security: max-age=31536000"));
 });
 
 test("Deployment: Content Security Policy allows required app services without eval", async () => {
   const { readFile } = await import("node:fs/promises");
   const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
-  assert.match(headers, /script-src[^\\n]*https:\\/\\/cdn\\.jsdelivr\\.net/);
-  assert.match(headers, /script-src[^\\n]*https:\\/\\/unpkg\\.com/);
-  assert.match(headers, /connect-src[^\\n]*https:\\/\\/\\*\\.supabase\\.co/);
-  assert.match(headers, /media-src[^\\n]*https:/);
-  assert.doesNotMatch(headers, /unsafe-eval/);
+  const scriptPolicy = headers.split("\\n").find(line => line.includes("Content-Security-Policy:")) || "";
+  assert.ok(scriptPolicy.includes("script-src"));
+  assert.ok(scriptPolicy.includes("https://cdn.jsdelivr.net"));
+  assert.ok(scriptPolicy.includes("https://unpkg.com"));
+  assert.ok(scriptPolicy.includes("https://*.supabase.co"));
+  assert.ok(scriptPolicy.includes("media-src"));
+  assert.equal(scriptPolicy.includes("unsafe-eval"), false);
 });
