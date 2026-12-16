@@ -258,7 +258,8 @@ test("Video: reports provider failures without exposing provider internals", asy
     headers: { authorization: "Bearer unit-test-token" }
   });
   assert.equal(result.statusCode, 500);
-  assert.match(JSON.parse(result.body).error, /Simulated Agnes outage/);
+  assert.equal(JSON.parse(result.body).error, "Video generation failed. Please try again.");
+  assert.equal(JSON.stringify(result.body).includes("Simulated Agnes outage"), false);
 });
 
 test("Audio: rejects an expired session without calling Abena", async () => {
@@ -331,4 +332,12 @@ test("Audio: rejects narration over 500 characters before calling Abena", async 
   });
   assert.equal(result.statusCode, 400);
   assert.equal(providerCalls, 0);
+});
+
+
+test("Preview frontend: Voice Studio sends an authenticated request", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  assert.equal(html.includes("postAuthenticatedFunction(API.audio,payload)"), true);
+  assert.equal(html.includes("postFunction(API.audio,payload)"), false);
 });
