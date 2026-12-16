@@ -587,3 +587,33 @@ test("Story: reports a failed credit refund even when the RPC returns HTTP 200",
     console.error = originalConsoleError;
   }
 });
+
+
+test("Video: sanitizes provider status errors and rejects insecure media URLs", async () => {
+  setTestEnv();
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/agnesapi?")) {
+      return jsonResponse({
+        status: "failed",
+        progress: 150,
+        url: "http://unsafe.example/video.mp4",
+        error: "Internal provider diagnostics and account data"
+      });
+    }
+    throw new Error("Unexpected URL: " + url);
+  };
+  const result = await video({
+    ...event("GET", undefined, {
+      queryStringParameters: { job_token: signTestJobToken("test-user", "video-test-456") }
+    }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  const data = JSON.parse(result.body);
+  assert.equal(result.statusCode, 200);
+  assert.equal(data.status, "failed");
+  assert.equal(data.progress, 100);
+  assert.equal(data.video_url, "");
+  assert.equal(data.error, "Agnes could not complete this video. Please try again.");
+  assert.equal(result.body.includes("Internal provider diagnostics"), false);
+});
