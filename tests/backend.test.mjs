@@ -341,3 +341,34 @@ test("Preview frontend: Voice Studio sends an authenticated request", async () =
   assert.equal(html.includes("postAuthenticatedFunction(API.audio,payload)"), true);
   assert.equal(html.includes("postFunction(API.audio,payload)"), false);
 });
+
+
+test("Story: does not call Gemini when credit RPC returns success false with HTTP 200", async () => {
+  setTestEnv();
+  let geminiCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_process_credits")) return jsonResponse({ success: false });
+    if (String(url).includes("generativelanguage.googleapis.com")) geminiCalls++;
+    throw new Error("Unexpected request");
+  };
+  const result = await story({
+    ...event("POST", { prompt: "A story that must not run without credits" }),
+    headers: { authorization: "Bearer unit-test-token" }
+  });
+  assert.equal(result.statusCode, 402);
+  assert.equal(geminiCalls, 0);
+});
+
+test("Frontend: inline scripts parse in both main and preview pages", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const vm = await import("node:vm");
+  for (const file of ["../index.html", "../preview/index.html"]) {
+    const html = await readFile(new URL(file, import.meta.url), "utf8");
+    const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
+    assert.ok(scripts.length > 0, file + " should contain an inline script");
+    for (const block of scripts) {
+      if (block[1].trim()) new vm.Script(block[1], { filename: file });
+    }
+  }
+});
