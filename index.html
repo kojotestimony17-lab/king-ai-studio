@@ -268,7 +268,7 @@ async function postAuthenticatedFunction(url,payload){
  const {data,error}=await supabaseClient.auth.getSession();
  if(error)throw error;
  const accessToken=data.session?.access_token;
- if(!accessToken)throw new Error("Please sign in before generating a story.");
+ if(!accessToken)throw new Error("Please sign in before using this generator.");
  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify(payload)});
  return readFunctionResponse(response);
 }
