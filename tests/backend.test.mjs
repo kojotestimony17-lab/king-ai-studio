@@ -716,3 +716,27 @@ test("Audio: rejects non-object JSON payloads", async () => {
   assert.equal(result.statusCode, 400);
   assert.equal(providerCalls, 0);
 });
+
+
+test("Frontend: narration voice choices update to match the selected language", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const preview = await readFile(new URL("../preview/index.html", import.meta.url), "utf8");
+  const audioBackend = await readFile(new URL("../netlify/functions/generate-audio.mjs", import.meta.url), "utf8");
+  for (const html of [main, preview]) {
+    assert.ok(html.includes('id="audioLanguage" onchange="updateAudioVoices()"'));
+    assert.ok(html.includes("function updateAudioVoices()"));
+    for (const voice of [
+      "abena_twi_medium", "ama_twi_medium", "yaa_twi_medium", "kofi_twi_medium",
+      "akua_eng_medium", "kwabena_eng_medium", "maame_fante_medium",
+      "kobby_gpe_medium", "mawuli_ewe", "abubakar_hau", "amani_swh",
+      "folami_yor", "james_pcm_medium"
+    ]) assert.ok(html.includes(voice), "Missing frontend voice: " + voice);
+  }
+  for (const voice of [
+    "abena_twi_medium", "ama_twi_medium", "yaa_twi_medium", "kofi_twi_medium",
+    "akua_eng_medium", "kwabena_eng_medium", "maame_fante_medium",
+    "kobby_gpe_medium", "mawuli_ewe", "abubakar_hau", "amani_swh",
+    "folami_yor", "james_pcm_medium"
+  ]) assert.ok(audioBackend.includes(voice), "Backend does not accept voice: " + voice);
+});
