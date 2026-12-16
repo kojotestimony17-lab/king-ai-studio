@@ -82,6 +82,10 @@ export const handler = async (event) => {
 
 
     if (ABENA_VOICES[language]) {
+      if (!ABENA_VOICES[language].includes(voice)) {
+        return badRequest("That voice is not available for the selected language.");
+      }
+
       const usageId = crypto.randomUUID();
       const dailyLimit = Number.parseInt(process.env.AUDIO_DAILY_LIMIT || "10", 10);
       if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 1000) {
@@ -107,9 +111,6 @@ export const handler = async (event) => {
         const resultData = await result.json().catch(() => null);
         if (!result.ok || resultData?.success !== true) console.error("Audio quota update failed:", resultData);
       };
-      if (!ABENA_VOICES[language].includes(voice)) {
-        return badRequest("That voice is not available for the selected language.");
-      }
 
       let response;
       try {
