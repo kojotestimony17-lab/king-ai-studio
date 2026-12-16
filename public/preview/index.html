@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Kingsley AI Studio — create AI stories, videos and voice narration.">
+<meta name="theme-color" content="#080d18">
+<title>Kingsley AI Studio</title>
+<style>
+:root{--bg:#080d18;--sidebar:#0c1322;--panel:#111c2e;--panel2:#152238;--purple:#8065ef;--purple2:#927cf5;--gold:#f3bd59;--green:#48d5a0;--red:#ff8585;--text:#f5f7fc;--muted:#aab7ca;--line:#253550}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}a{color:inherit;text-decoration:none}[hidden]{display:none!important}
+.sidebar{position:fixed;inset:0 auto 0 0;width:245px;background:var(--sidebar);border-right:1px solid var(--line);padding:22px 15px;z-index:20;display:flex;flex-direction:column;overflow-y:auto}
+.brand{font-size:18px;font-weight:900;letter-spacing:.5px;padding:8px 10px 25px}.brand span{color:var(--gold)}.side-label{font-size:10px;color:#71829b;font-weight:800;letter-spacing:1.5px;padding:15px 12px 8px}
+.nav-btn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid transparent;background:transparent;color:var(--muted);padding:12px;border-radius:10px;margin:2px 0;font-weight:650;font-size:13px}.nav-btn:hover,.nav-btn.active{background:#1b2540;color:white;border-color:#34365e}.nav-btn.active{box-shadow:inset 3px 0 var(--purple)}.nav-icon{width:22px;text-align:center;font-size:17px}.sidebar-bottom{margin-top:auto;padding-top:20px}.profile-mini{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:13px}.profile-mini small{display:block;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+.main{margin-left:245px;min-height:100vh}.topbar{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(8,13,24,.94);position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}.topbar-title{font-size:14px;font-weight:800}.topbar-right{display:flex;align-items:center;gap:12px}.status-dot{width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block;margin-right:6px}
+.content{max-width:1450px;margin:auto;padding:30px}.view{display:none}.view.active{display:block}.page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:25px}.page-heading h1{font-size:28px;margin:0 0 8px}.page-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}.eyebrow{color:var(--gold);font-size:10px;font-weight:900;letter-spacing:1.8px;margin-bottom:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:21px}.card h2,.card h3{margin-top:0}.card h3{font-size:15px}.muted{color:var(--muted)}.small{font-size:12px;line-height:1.6;color:var(--muted)}
+.btn{border:0;border-radius:9px;padding:12px 16px;font-weight:800;font-size:13px;display:inline-flex;justify-content:center;align-items:center;gap:8px}.btn-primary{background:var(--purple);color:white}.btn-primary:hover{background:var(--purple2)}.btn-secondary{background:var(--panel2);color:white;border:1px solid var(--line)}.btn-danger{background:#48232e;color:#ffb0b0;border:1px solid #713747}.btn-block{width:100%}.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid var(--line);border-radius:9px;padding:13px;outline:none}input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 2px #8065ef22}textarea{resize:vertical;min-height:125px;line-height:1.6}label{display:block;font-size:12px;font-weight:750;margin:16px 0 8px}.field-hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.form-grid.three{grid-template-columns:repeat(3,1fr)}
+.hero{border:1px solid #443879;border-radius:18px;padding:35px;background:radial-gradient(ellipse at 75% 0%,#39276c 0%,#172039 43%,#111c2e 100%);margin-bottom:22px}.hero h1{font-size:clamp(28px,4vw,45px);line-height:1.12;margin:10px 0}.hero p{color:#c0c9da;max-width:650px;line-height:1.7;font-size:14px}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px}.stat strong{display:block;font-size:23px;margin:8px 0;color:var(--gold)}.stat span{font-size:11px;color:var(--muted)}
+.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.quick-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;cursor:pointer;transition:.2s}.quick-card:hover{border-color:var(--purple);transform:translateY(-2px)}.quick-card .emoji{font-size:25px}.quick-card h3{font-size:15px;margin:13px 0 7px}.quick-card p{font-size:12px;color:var(--muted);line-height:1.6;margin:0}
+.workspace-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px;align-items:start}.preview-box{background:#070b13;border:1px dashed #394761;border-radius:12px;min-height:280px;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;overflow:hidden}.preview-box video,.preview-box img,.preview-box audio{max-width:100%;max-height:420px;border-radius:9px}.preview-placeholder{color:var(--muted);font-size:13px;line-height:1.8}.preview-placeholder .big{font-size:38px;display:block;margin-bottom:8px}.output-text{white-space:pre-wrap;line-height:1.75;font-size:13px;overflow-wrap:anywhere}
+.notice{padding:13px;border:1px solid #594a2b;background:#2a2418;color:#e9d39e;border-radius:10px;font-size:11px;line-height:1.6;margin-top:14px}.info-box{padding:13px;border:1px solid var(--line);background:#0b1324;color:var(--muted);border-radius:10px;font-size:12px;line-height:1.6;margin-top:12px}.message{font-size:12px;line-height:1.6;margin-top:12px;color:var(--muted);overflow-wrap:anywhere}.message.error{color:var(--red)}.message.success{color:var(--green)}
+.file-drop{border:1px dashed #52617c;border-radius:12px;padding:18px;text-align:center;background:#0b1324}.file-drop input{border:0;padding:8px;background:transparent}.result-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.history-list{display:grid;gap:10px}.history-item{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:13px}.history-item strong{font-size:13px}.history-item small{display:block;color:var(--muted);margin-top:5px;font-size:11px}
+.plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.plan-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.plan-card.featured{border-color:var(--purple)}.plan-card h3{margin:0 0 12px}.plan-number{font-size:26px;color:var(--gold);font-weight:900}.plan-card ul{padding-left:18px;color:var(--muted);font-size:12px;line-height:2;min-height:130px}.auth-wrap{max-width:620px;margin:auto}.auth-wrap .card{margin-bottom:15px}footer{border-top:1px solid var(--line);padding:25px 30px;text-align:center;color:var(--muted);font-size:11px}.mobile-menu{display:none}
+@media(max-width:1050px){.sidebar{width:210px}.main{margin-left:210px}.stat-grid{grid-template-columns:repeat(2,1fr)}.plan-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.sidebar{transform:translateX(-100%);transition:transform .25s;width:250px}.sidebar.open{transform:translateX(0);box-shadow:15px 0 50px #0009}.main{margin-left:0}.mobile-menu{display:inline-flex}.topbar{padding:0 15px}.content{padding:19px 14px}.workspace-grid{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr 1fr}.form-grid.three{grid-template-columns:1fr 1fr}.page-heading h1{font-size:23px}.hero{padding:25px}}
+@media(max-width:480px){.quick-grid,.form-grid,.form-grid.three,.plan-grid{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}.history-item{align-items:flex-start;flex-direction:column}.hero h1{font-size:30px}}
+</style>
+</head>
+<body>
+<div id="previewBanner" style="position:sticky;top:0;z-index:9999;background:#7c2d12;color:#fff;padding:12px 16px;text-align:center;font:600 13px/1.5 system-ui,sans-serif;border-bottom:1px solid #fdba74">
+🧪 TESTING PREVIEW — Separate workspace. This is not the main Kingsley AI Studio website.
+<span style="display:block;font-weight:400">Story, video and audio require sign-in. Video and audio generation may use provider credits. Test only when you are ready to submit a real request.</span>
+</div>
+
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">KINGSLEY <span>AI STUDIO</span></div>
+<div class="side-label">WORKSPACE</div>
+<button class="nav-btn active" data-view="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
+<button class="nav-btn" data-view="story"><span class="nav-icon">📖</span>AI Story Writer</button>
+<button class="nav-btn" data-view="video"><span class="nav-icon">🎬</span>AI Video Generator</button>
+<button class="nav-btn" data-view="audio"><span class="nav-icon">🎙️</span>AI Voice Studio</button>
+<div class="side-label">MY STUDIO</div>
+<button class="nav-btn" data-view="projects"><span class="nav-icon">📁</span>My Projects</button>
+<button class="nav-btn" data-view="plans"><span class="nav-icon">💎</span>Plans & Credits</button>
+<button class="nav-btn" data-view="account"><span class="nav-icon">👤</span>My Account</button>
+<button class="nav-btn" data-view="help"><span class="nav-icon">❔</span>Help & Information</button>
+<div class="sidebar-bottom"><div class="profile-mini"><strong id="sideUser">Guest account</strong><small id="sideEmail">Log in to save your projects</small></div></div>
+</aside>
+<div class="main">
+<header class="topbar">
+<div class="topbar-right"><button class="btn btn-secondary mobile-menu" onclick="toggleMenu()">☰</button><span class="topbar-title" id="topTitle">Dashboard</span></div>
+<div class="topbar-right"><span class="small"><span class="status-dot"></span>Studio</span><button class="btn btn-secondary" onclick="showView('account')">My Account</button></div>
+</header>
+<div class="content">
+
+<section class="view active" id="view-dashboard">
+<div class="hero"><div class="eyebrow">WELCOME TO YOUR CREATIVE STUDIO</div><h1>Make your ideas<br><span style="color:var(--purple2)">come alive.</span></h1><p>Create stories, generate AI video clips, and make voice narration from one workspace. Start with a story or go directly to the video generator.</p><div class="hero-actions"><button class="btn btn-primary" onclick="showView('video')">🎬 Create a Video</button><button class="btn btn-secondary" onclick="showView('story')">✍️ Write a Story</button></div></div>
+<div class="stat-grid">
+<div class="stat"><span>MY ACCOUNT</span><strong id="dashAccount">Guest</strong><span>Account status</span></div>
+<div class="stat"><span>SELECTED PLAN</span><strong id="dashPlan">Basic</strong><span>Plan selection preview</span></div>
+<div class="stat"><span>SAVED PROJECTS</span><strong id="dashProjects">0</strong><span>Saved in this browser</span></div>
+<div class="stat"><span>GENERATIONS</span><strong id="dashGenerations">0</strong><span>Local activity history</span></div>
+</div>
+<div class="page-heading"><div><div class="eyebrow">CREATE SOMETHING NEW</div><h1 style="font-size:21px">Your creative tools</h1><p>Choose a workspace to begin.</p></div></div>
+<div class="quick-grid">
+<div class="quick-card" onclick="showView('story')"><div class="emoji">📖</div><h3>AI Story Writer</h3><p>Turn your idea into a complete story, script or folktale.</p></div>
+<div class="quick-card" onclick="showView('video')"><div class="emoji">🎬</div><h3>AI Video Generator</h3><p>Create video clips from text prompts or a reference image.</p></div>
+<div class="quick-card" onclick="showView('audio')"><div class="emoji">🎙️</div><h3>AI Voice Studio</h3><p>Turn your narration text into spoken audio where supported.</p></div>
+<div class="quick-card" onclick="showView('projects')"><div class="emoji">📁</div><h3>My Projects</h3><p>Find recent work and generated media saved in this browser.</p></div>
+<div class="quick-card" onclick="showView('plans')"><div class="emoji">💎</div><h3>Plans & Credits</h3><p>Review the proposed plans and allowance information.</p></div>
+<div class="quick-card" onclick="showView('account')"><div class="emoji">👤</div><h3>My Account</h3><p>Create an account or sign in to save your stories online.</p></div>
+</div>
+<div class="notice">Generation availability depends on your connected AI provider, API credentials, provider limits and Netlify function configuration. Plan allowances shown here are previews, not active billing or credit balances.</div>
+</section>
+
+<section class="view" id="view-story">
+<div class="page-heading"><div><div class="eyebrow">WRITE WITH AI</div><h1>AI Story Writer</h1><p>Create folktales, scripts, educational stories and creative ideas.</p></div></div>
+<div class="workspace-grid">
+<div class="card"><h3>✍️ Story details</h3>
+<label for="storyTitle">Story title</label><input id="storyTitle" placeholder="The Magical Golden Drum">
+<label for="storyIdea">Describe your story idea</label><textarea id="storyIdea" placeholder="Describe the characters, setting, events and what you want the story to teach..."></textarea>
+<div class="form-grid">
+<div><label for="storyLanguage">Language</label><select id="storyLanguage"><option>English</option><option>Twi (Akan)</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>Fante</option><option>Dagbani</option><option>French</option><option>Spanish</option></select></div>
+<div><label for="storyCategory">Category</label><select id="storyCategory"><option>African Folktale</option><option>Motivational Story</option><option>Children's Story</option><option>Educational</option><option>Adventure</option><option>Business Advertisement</option></select></div>
+<div><label for="storyLength">Story length</label><select id="storyLength"><option>Short</option><option selected>Medium</option><option>Long</option></select></div>
+<div><label for="storyTone">Story tone</label><select id="storyTone"><option>Entertaining</option><option>Inspirational</option><option>Funny</option><option>Emotional</option><option>Educational</option></select></div>
+</div>
+<button class="btn btn-primary btn-block" id="storyGenerate" onclick="generateStory()">✨ Generate My Story</button><div class="message" id="storyMessage" aria-live="polite"></div>
+</div>
+<div class="card"><h3>📄 Your generated story</h3><div class="preview-box" style="min-height:350px;display:block;text-align:left"><div id="storyResult" class="preview-placeholder"><span class="big">📖</span>Your generated story will appear here.</div></div>
+<div class="result-actions"><button class="btn btn-secondary" onclick="copyStory()">Copy Story</button><button class="btn btn-secondary" onclick="downloadStory()">Download TXT</button><button class="btn btn-primary" onclick="saveStory()">Save Project</button><button class="btn btn-secondary" onclick="useStoryForVideo()">Use for Video</button></div>
+<div class="small" style="margin-top:12px">Save Project stores this result in your browser and, when signed in, in your Supabase story account.</div>
+</div>
+</div>
+</section>
+
+<section class="view" id="view-video">
+<div class="page-heading"><div><div class="eyebrow">AI VIDEO WORKSPACE</div><h1>Video Generator</h1><p>Describe a scene or upload an image to create a video clip.</p></div></div>
+<div class="workspace-grid">
+<div class="card"><h3>🎬 Create your video</h3>
+<label for="videoMode">Generation mode</label><select id="videoMode" onchange="changeVideoMode()"><option value="text">Text to Video</option><option value="image">Image to Video</option></select>
+<label for="videoPrompt">Describe the video you want</label><textarea id="videoPrompt" placeholder="Example: A beautiful 3D animated African village at sunrise, children walking to school, warm cinematic lighting..."></textarea>
+<div id="imageUploadArea" hidden><label for="referenceImage">Upload a reference image</label><div class="file-drop"><p class="small">Choose a JPG, PNG or WebP image. Use an image you have permission to use.</p><input type="file" id="referenceImage" accept="image/png,image/jpeg,image/webp" onchange="previewReferenceImage()"><div id="referencePreview" class="small"></div></div></div>
+<div class="form-grid">
+<div><label for="videoStyle">Visual style</label><select id="videoStyle"><option>3D Animation</option><option>Cartoon</option><option>Realistic</option><option>African Folktale Animation</option><option>Cinematic</option><option>Anime</option></select></div>
+<div><label for="videoDuration">Clip duration</label><select id="videoDuration"><option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option></select></div>
+<div><label for="videoRatio">Aspect ratio</label><select id="videoRatio"><option value="16:9">Landscape 16:9</option><option value="9:16">Portrait 9:16</option><option value="1:1">Square 1:1</option></select></div>
+<div><label for="videoQuality">Quality</label><select id="videoQuality"><option value="720p">720p</option></select><div class="field-hint">Agnes Video 2.5 Flash currently supports 720p.</div></div>
+</div>
+<label for="videoNegative">Things to avoid (optional)</label><input id="videoNegative" placeholder="Blurry image, distorted faces, text...">
+<div class="notice">This generator submits one short clip per request. Video generation may use Agnes provider credits or incur provider charges. Check your provider account and pricing before generating.</div>
+<button class="btn btn-primary btn-block" id="videoGenerate" style="margin-top:16px" onclick="generateVideo()">🎥 Generate Video</button>
+<div class="message" id="videoMessage" aria-live="polite"></div>
+</div>
+<div class="card"><h3>▶ Video preview</h3><div class="preview-box" id="videoPreview"><div class="preview-placeholder"><span class="big">🎞️</span>Your generated video will appear here.</div></div>
+<div class="result-actions" id="videoActions" hidden><a class="btn btn-primary" id="videoDownload" href="#" download target="_blank" rel="noopener">Download Video</a><button class="btn btn-secondary" onclick="saveCurrentMedia('video')">Save to Projects</button></div>
+<div class="info-box" id="videoJobInfo">Your video will appear here after generation is complete.</div>
+</div>
+</div>
+</section>
+
+<section class="view" id="view-audio">
+<div class="page-heading"><div><div class="eyebrow">VOICE AND NARRATION</div><h1>AI Voice Studio</h1><p>Prepare narration and request generated speech from your connected audio service.</p></div></div>
+<div class="workspace-grid">
+<div class="card"><h3>🎙️ Voice settings</h3><label for="audioText">Text to narrate</label><textarea id="audioText" maxlength="500" placeholder="Write or paste the narration you want the AI voice to speak..."></textarea><div class="field-hint"><span id="charCount">0</span>/500 characters. The connected narration service may have a 500-character request limit.</div>
+<div class="form-grid"><div><label for="audioLanguage">Language</label><select id="audioLanguage" onchange="updateAudioVoices()"><option value="twi" selected>Twi (Akan)</option><option value="en">English (Ghanaian)</option><option value="fan">Fante</option><option value="gpe">Ghanaian Pidgin</option><option value="ewe">Ewe</option><option value="hau">Hausa</option><option value="swh">Swahili</option><option value="yor">Yoruba</option><option value="pcm">Nigerian Pidgin</option></select></div><div><label for="audioVoice">Voice</label><select id="audioVoice"><option value="abena_twi_medium">Abena (female)</option><option value="ama_twi_medium">Ama (female)</option><option value="yaa_twi_medium">Yaa (female)</option><option value="kofi_twi_medium">Kofi (male)</option></select></div></div>
+<button class="btn btn-primary btn-block" id="audioGenerate" onclick="generateAudio()">🎙️ Generate Narration</button><div class="message" id="audioMessage" aria-live="polite"></div><div class="notice">Voice generation requires a working Netlify audio function and a configured speech provider. Language and voice availability depend on that provider.</div>
+</div>
+<div class="card"><h3>🔊 Audio preview</h3><div class="preview-box" id="audioPreview"><div class="preview-placeholder"><span class="big">🎧</span>Your generated narration will appear here.</div></div><div class="result-actions" id="audioActions" hidden><a class="btn btn-primary" id="audioDownload" href="#" download target="_blank" rel="noopener">Download Audio</a><button class="btn btn-secondary" onclick="saveCurrentMedia('audio')">Save to Projects</button></div></div>
+</div>
+</section>
+
+<section class="view" id="view-projects">
+<div class="page-heading"><div><div class="eyebrow">YOUR CREATIVE LIBRARY</div><h1>My Projects</h1><p>Recent stories and media links saved in this browser.</p></div><button class="btn btn-secondary" onclick="refreshProjects()">↻ Refresh</button></div>
+<div class="card"><div class="history-list" id="projectList"><p class="small">No projects saved yet.</p></div></div>
+<div class="notice">Browser history is stored on this device. A generated video or audio file is not automatically uploaded to Supabase storage. Keep a copy of important downloads.</div>
+</section>
+
+<section class="view" id="view-plans">
+<div class="page-heading"><div><div class="eyebrow">MEMBERSHIP</div><h1>Plans & Credits</h1><p>Review proposed plans. Selecting a plan does not charge you or activate a subscription.</p></div></div>
+<div class="plan-grid">
+<div class="plan-card"><h3>Basic</h3><div class="plan-number">10 min</div><p class="small">Proposed video allowance per month</p><ul><li>Story writing</li><li>Core creative tools</li><li>English option</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Basic')">Select Basic</button></div>
+<div class="plan-card"><h3>Standard</h3><div class="plan-number">20 min</div><p class="small">Proposed video allowance per month</p><ul><li>Basic features</li><li>More language options</li><li>Creative styles</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Standard')">Select Standard</button></div>
+<div class="plan-card featured"><h3>Premium</h3><div class="plan-number">60 min</div><p class="small">Proposed video allowance per month</p><ul><li>Standard features</li><li>More voice options</li><li>Expanded allowance</li></ul><button class="btn btn-primary btn-block" onclick="selectPlan('Premium')">Select Premium</button></div>
+<div class="plan-card"><h3>Pro</h3><div class="plan-number">Custom</div><p class="small">Allowance to be configured</p><ul><li>Premium features</li><li>Higher allowance</li><li>Advanced tools if supported</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Pro')">Select Pro</button></div>
+</div>
+<div class="notice">Paid plans, checkout and recurring subscriptions are not active. Story generation uses the Supabase credit balance configured for your account; video and audio requests may use provider credits or incur provider charges. Plan allowances shown above are not enforced. Never enter mobile money PINs or passwords on this page.</div>
+</section>
+
+<section class="view" id="view-account">
+<div class="page-heading"><div><div class="eyebrow">PROFILE AND SECURITY</div><h1>My Account</h1><p>Create an account or log in to save your stories online.</p></div></div>
+<div class="auth-wrap">
+<div class="card"><h3>Account connection</h3><div class="info-box" id="authStatus">Connecting to Supabase…</div>
+<div id="authForm"><label for="displayName">Your name</label><input id="displayName" autocomplete="name" placeholder="Your name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"><div class="btn-row"><button class="btn btn-primary" id="signupButton" onclick="signUp()">Create Account</button><button class="btn btn-secondary" id="loginButton" onclick="signIn()">Log In</button></div><p class="small">If email confirmation is enabled, check your email after registration.</p></div>
+<div id="signedInPanel" hidden><p id="signedInEmail"></p><button class="btn btn-danger" onclick="signOut()">Log Out</button></div><div class="message" id="authMessage" aria-live="polite"></div>
+</div>
+<div class="card"><h3>Current plan selection</h3><p class="muted" id="accountPlan">Basic</p><label for="accountPlanSelect">Change plan preview</label><select id="accountPlanSelect" onchange="selectPlan(this.value)"><option>Basic</option><option>Standard</option><option>Premium</option><option>Pro</option></select><p class="small">This only saves a local preference. It does not activate a paid plan.</p></div>
+</div>
+</section>
+
+<section class="view" id="view-help">
+<div class="page-heading"><div><div class="eyebrow">SUPPORT CENTRE</div><h1>Help & Information</h1><p>Important information about using Kingsley AI Studio.</p></div></div>
+<div class="card">
+<h3>How do I create a video?</h3><p class="small">Open AI Video Generator, choose Text to Video or Image to Video, describe the scene, choose the settings and press Generate Video.</p><hr>
+<h3>Why might generation fail?</h3><p class="small">The Netlify function may be missing, the AI provider may reject the request, the API key may not be configured, or the provider may have usage limits. Check the function logs in Netlify if an error appears.</p><hr>
+<h3>Where are my projects saved?</h3><p class="small">Projects saved from this version are stored in this browser. Stories can also be saved to the existing Supabase story_projects table when you are signed in. Video and audio files are not automatically uploaded to cloud storage.</p><hr>
+<h3>Are payments active?</h3><p class="small">No. Plan selection is only a preview. Real payments and subscription management must be securely integrated before charging customers.</p><hr>
+<h3>Can I create a long movie?</h3><p class="small">The video generator requests short clips. Longer films require multiple generated clips, narration, editing and joining them with a video editor or a supported rendering service.</p>
+</div>
+</section>
+</div>
+<footer>KINGSLEY AI STUDIO · Your Stories. Your Language. Your Imagination.</footer>
+</div>
+</div>
+
+<script>
+/* KINGSLEY AI STUDIO */
+const SUPABASE_URL="https://qfppszrjwrnzqtihtclt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
+const API={story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",audio:"/.netlify/functions/generate-audio"};
+
+let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects();
+
+function $(id){return document.getElementById(id)}
+function showMessage(id,message,type=""){const el=$(id);if(!el)return;el.textContent=message;el.className="message "+type}
+function readProjects(){try{const projects=JSON.parse(localStorage.getItem("kingsley_preview_projects")||"[]");return Array.isArray(projects)?projects.filter(project=>project&&typeof project==="object"&&typeof project.type==="string"):[]}catch(e){return []}}
+function writeProjects(){localStorage.setItem("kingsley_preview_projects",JSON.stringify(localProjects));updateDashboardStats()}
+function readCount(){return Number(localStorage.getItem("kingsley_preview_generations")||0)}
+function addGeneration(){localStorage.setItem("kingsley_preview_generations",String(readCount()+1));updateDashboardStats()}
+
+function showView(name){
+ document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+ document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+ const view=$("view-"+name);if(view)view.classList.add("active");
+ const titles={dashboard:"Dashboard",story:"AI Story Writer",video:"AI Video Generator",audio:"AI Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
+ $("topTitle").textContent=titles[name]||"Kingsley AI Studio";$("sidebar").classList.remove("open");
+ if(name==="projects")refreshProjects();window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
+function toggleMenu(){$("sidebar").classList.toggle("open")}
+function updateDashboardStats(){
+ $("dashProjects").textContent=localProjects.length;$("dashGenerations").textContent=readCount();
+ $("dashAccount").textContent=currentUser?"Signed in":"Guest";
+ $("dashPlan").textContent=localStorage.getItem("kingsley_preview_plan")||"Basic";
+}
+function selectPlan(plan){
+ localStorage.setItem("kingsley_preview_plan",plan);$("accountPlan").textContent=plan;$("accountPlanSelect").value=plan;updateDashboardStats();
+ alert(plan+" selected as your plan preference. No payment or subscription has been activated.");
+}
+$("accountPlanSelect").value=localStorage.getItem("kingsley_preview_plan")||"Basic";$("accountPlan").textContent=$("accountPlanSelect").value;updateDashboardStats();
+
+async function loadSupabaseLibrary(){
+ if(window.supabase?.createClient)return true;
+ const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
+ for(const url of urls){
+  try{await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=url;script.onload=resolve;script.onerror=reject;document.head.appendChild(script)});if(window.supabase?.createClient)return true}
+  catch(e){console.warn("Supabase library load failed",e)}
+ }
+ return false;
+}
+async function initializeSupabase(){
+ try{
+  $("authStatus").textContent="Loading account service…";
+  const loaded=await loadSupabaseLibrary();if(!loaded)throw new Error("Could not load Supabase. Check your internet connection.");
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+  await updateAuthUI(data.session?.user||null);
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
+ }catch(error){$("authStatus").textContent="Account service unavailable: "+error.message}
+}
+async function updateAuthUI(user){
+ currentUser=user||null;$("authForm").hidden=!!currentUser;$("signedInPanel").hidden=!currentUser;
+ $("signedInEmail").textContent=currentUser?"Signed in as "+currentUser.email:"";
+ $("authStatus").textContent=currentUser?"Your account is connected. You can save stories to your Supabase account.":"You are not signed in. Log in or create an account to save stories online.";
+ $("sideUser").textContent=currentUser?(currentUser.user_metadata?.display_name||"My Account"):"Guest account";
+ $("sideEmail").textContent=currentUser?currentUser.email:"Log in to save stories online";updateDashboardStats();
+}
+async function signUp(){
+ if(!supabaseClient){showMessage("authMessage","Account service is not ready.","error");return}
+ const email=$("authEmail").value.trim(),password=$("authPassword").value,name=$("displayName").value.trim();
+ if(!email||password.length<6){showMessage("authMessage","Enter a valid email and a password of at least 6 characters.","error");return}
+ $("signupButton").disabled=true;
+ try{const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name:name}}});if(error)throw error;showMessage("authMessage",data.session?"Account created and signed in.":"Registration submitted. Check your email for a confirmation link.","success")}
+ catch(error){showMessage("authMessage",error.message,"error")}finally{$("signupButton").disabled=false}
+}
+async function signIn(){
+ if(!supabaseClient){showMessage("authMessage","Account service is not ready.","error");return}
+ const email=$("authEmail").value.trim(),password=$("authPassword").value;
+ if(!email||!password){showMessage("authMessage","Enter your email and password.","error");return}
+ $("loginButton").disabled=true;
+ try{const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;showMessage("authMessage","You are signed in.","success")}
+ catch(error){showMessage("authMessage",error.message,"error")}finally{$("loginButton").disabled=false}
+}
+async function signOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();showMessage("authMessage",error?error.message:"You have signed out.",error?"error":"success")}
+
+/* Reliable JSON handling for Netlify functions */
+async function readFunctionResponse(response){
+ const raw=await response.text();let data;
+ try{data=JSON.parse(raw)}catch(e){throw new Error("Server returned a non-JSON response (HTTP "+response.status+"). "+raw.slice(0,180))}
+ if(!response.ok||data.error)throw new Error(data.error||data.message||("Request failed with HTTP "+response.status));
+ return data;
+}
+async function postFunction(url,payload){
+ const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ return readFunctionResponse(response);
+}
+async function postAuthenticatedFunction(url,payload){
+ if(!supabaseClient)throw new Error("Account service is not ready. Please sign in and try again.");
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const accessToken=data.session?.access_token;
+ if(!accessToken)throw new Error("Please sign in before using this generator.");
+ const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify(payload)});
+ return readFunctionResponse(response);
+}
+function extractMediaUrl(data,type){
+ const candidates=type==="video"
+ ?[data.videoUrl,data.video_url,data.url,data.output?.url,data.video?.url,data.result?.url]
+ :[data.audioUrl,data.audio_url,data.url,data.output?.url,data.audio?.url,data.result?.url];
+ return candidates.find(v=>typeof v==="string"&&/^https:\/\//i.test(v))||"";
+}
+function addProject(project){
+ localProjects.unshift({...project,id:Date.now()+"-"+Math.random().toString(16).slice(2),createdAt:new Date().toISOString()});
+ localProjects=localProjects.slice(0,100);writeProjects();refreshProjects();
+}
+function saveTextFile(filename,text){
+ const blob=new Blob([text],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+}
+function safeFilename(name){return(name||"kingsley-project").replace(/[^a-z0-9-_]/gi,"-").slice(0,60)||"kingsley-project"}
+
+async function generateStory(){
+ const title=$("storyTitle").value.trim(),idea=$("storyIdea").value.trim();
+ if(!title||!idea){showMessage("storyMessage","Enter a title and describe your story idea.","error");return}
+ const button=$("storyGenerate");button.disabled=true;button.textContent="Writing your story…";
+ $("storyResult").textContent="Your AI story is being created. Please wait.";showMessage("storyMessage","Connecting to the story generation service…");
+ const prompt=["Write the complete original story, not an outline.","Title: "+title,"Idea: "+idea,"Language: "+$("storyLanguage").value,"Category: "+$("storyCategory").value,"Length: "+$("storyLength").value,"Tone: "+$("storyTone").value,"Include engaging characters, dialogue, vivid visual scenes, a clear beginning, middle and ending. For folktales, respect the cultural setting and include a meaningful lesson."].join("\n");
+ try{
+  const data=await postAuthenticatedFunction(API.story,{prompt,language:$("storyLanguage").value});
+  if(typeof data.story!=="string"||!data.story.trim())throw new Error("The story service did not return a story.");
+  generatedStory=data.story.trim();$("storyResult").textContent=generatedStory;addGeneration();showMessage("storyMessage","Your story has been generated.","success");
+ }catch(error){$("storyResult").textContent="Story generation failed.\n\n"+error.message+"\n\nCheck that your generate-story Netlify function is deployed and its AI provider key is configured.";showMessage("storyMessage",error.message,"error")}
+ finally{button.disabled=false;button.textContent="✨ Generate My Story"}
+}
+function copyStory(){
+ if(!generatedStory){alert("Generate a story first.");return}
+ if(navigator.clipboard?.writeText){navigator.clipboard.writeText(generatedStory).then(()=>alert("Story copied.")).catch(()=>alert("Copy is unavailable in this browser."))}
+ else alert("Copy is unavailable in this browser.");
+}
+function downloadStory(){if(!generatedStory){alert("Generate a story first.");return}saveTextFile(safeFilename($("storyTitle").value)+".txt",generatedStory)}
+function saveStory(){
+ if(!generatedStory){alert("Generate a story first.");return}
+ const title=$("storyTitle").value.trim()||"Untitled Story";addProject({type:"story",title,content:generatedStory});
+ if(currentUser&&supabaseClient){
+  supabaseClient.from("story_projects").insert({user_id:currentUser.id,title,story_text:generatedStory})
+  .then(({error})=>{if(error)showMessage("storyMessage","Saved in this browser, but cloud saving failed: "+error.message,"error");else showMessage("storyMessage","Saved in this browser and your account.","success")});
+ }else showMessage("storyMessage","Saved in this browser. Log in to use cloud story saving.","success");
+}
+function useStoryForVideo(){if(!generatedStory){alert("Generate a story first.");return}$("videoPrompt").value=generatedStory.slice(0,5000);showView("video")}
+
+/* VIDEO GENERATOR */
+function changeVideoMode(){
+ const imageMode=$("videoMode").value==="image";$("imageUploadArea").hidden=!imageMode;
+}
+function previewReferenceImage(){
+ const file=$("referenceImage").files[0];referenceImageData="";referenceImageName="";$("referencePreview").textContent="";
+ if(!file)return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Choose a JPG, PNG or WebP image.");$("referenceImage").value="";return}
+ /* Keep the encoded request comfortably below typical function payload limits. */
+ if(file.size>3*1024*1024){alert("Please choose an image smaller than 3 MB.");$("referenceImage").value="";return}
+ const reader=new FileReader();
+ reader.onload=()=>{referenceImageData=reader.result;referenceImageName=file.name;$("referencePreview").textContent="Selected: "+file.name};
+ reader.onerror=()=>alert("Could not read this image.");
+ reader.readAsDataURL(file);
+}
+function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+async function getAuthenticatedFunction(url){
+ if(!supabaseClient)throw new Error("Account service is not ready. Please sign in and try again.");
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const accessToken=data.session?.access_token;
+ if(!accessToken)throw new Error("Please sign in before generating or checking a video.");
+ const response=await fetch(url,{method:"GET",headers:{"Authorization":"Bearer "+accessToken},cache:"no-store"});
+ return readFunctionResponse(response);
+}
+async function checkVideoStatus(jobToken){
+ return getAuthenticatedFunction(API.video+"?job_token="+encodeURIComponent(jobToken));
+}
+async function generateVideo(){
+ const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value;
+ if(!prompt){showMessage("videoMessage","Describe the video you want to create.","error");return}
+ if(mode==="image"&&!referenceImageData){showMessage("videoMessage","Upload a reference image for Image to Video.","error");return}
+ const button=$("videoGenerate");button.disabled=true;button.textContent="Submitting video request…";
+ $("videoPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Submitting your video request…</div>';
+ $("videoActions").hidden=true;$("videoJobInfo").textContent="Connecting to Agnes AI…";
+ showMessage("videoMessage","Submitting your request. Do not close this page while the video is processing.");
+ currentVideoUrl="";
+ const payload={
+  prompt,mode,style:$("videoStyle").value,duration:Number($("videoDuration").value),
+  aspectRatio:$("videoRatio").value,quality:$("videoQuality").value,
+  negativePrompt:$("videoNegative").value.trim()
+ };
+ if(mode==="image"){payload.imageData=referenceImageData;payload.imageName=referenceImageName}
+ try{
+  /* Submit exactly once. The status checks below are GET requests only. */
+  const created=await postAuthenticatedFunction(API.video,payload);
+  const jobToken=created.job_token;
+  currentVideoUrl=extractMediaUrl(created,"video");
+  if(!currentVideoUrl){
+   if(!jobToken)throw new Error("The video service did not return a secure job link.");
+   $("videoJobInfo").textContent="Your video is processing. Secure status tracking is active for your account.";
+   let completed=false;
+   for(let attempt=0;attempt<120;attempt++){
+    await sleep(5000);
+    let statusData;
+    try{statusData=await checkVideoStatus(jobToken)}
+    catch(statusError){
+     $("videoJobInfo").textContent="Checking video status… ("+(attempt+1)+"/120). "+statusError.message;
+     continue;
+    }
+    const status=String(statusData.status||"processing").toLowerCase();
+    const progress=Number(statusData.progress);
+    $("videoJobInfo").textContent="Video status: "+status+
+      (Number.isFinite(progress)&&statusData.progress!==null?" · "+progress+"% complete":"")+
+      " · Check "+(attempt+1)+" of 120";
+    if(["failed","error","cancelled"].includes(status)){
+     throw new Error(statusData.error||"Agnes could not complete this video. Please check your provider account.");
+    }
+    const foundUrl=statusData.video_url||statusData.url||"";
+    if(["completed","succeeded","success"].includes(status)){
+     if(!foundUrl)throw new Error("Agnes marked the video complete but did not return a video URL.");
+     currentVideoUrl=foundUrl;completed=true;break;
+    }
+    if(foundUrl){currentVideoUrl=foundUrl;completed=true;break}
+    button.textContent="Generating video… "+(attempt+1)+"/120";
+   }
+   if(!completed)throw new Error("Video generation is taking longer than expected. Your request was submitted, but the automatic status check timed out. Check again later.");
+  }
+  if(!/^https?:\/\//i.test(currentVideoUrl))throw new Error("The video service returned an invalid video URL.");
+  $("videoPreview").innerHTML="";
+  const video=document.createElement("video");video.src=currentVideoUrl;video.controls=true;video.playsInline=true;video.preload="metadata";
+  $("videoPreview").appendChild(video);$("videoDownload").href=currentVideoUrl;$("videoActions").hidden=false;
+  $("videoJobInfo").textContent="Your video is ready. You can preview and download it.";
+  showMessage("videoMessage","Video generation completed successfully.","success");addGeneration();
+ }catch(error){
+  $("videoPreview").innerHTML='<div class="preview-placeholder"><span class="big">⚠️</span>Video generation did not complete.</div>';
+  $("videoJobInfo").textContent=error.message;showMessage("videoMessage",error.message,"error");
+ }finally{button.disabled=false;button.textContent="🎥 Generate Video"}
+}
+
+/* AUDIO GENERATOR */
+$("audioText").addEventListener("input",()=>{$("charCount").textContent=$("audioText").value.length});
+
+const AUDIO_VOICES = {
+ twi:[["abena_twi_medium","Abena (female)"],["ama_twi_medium","Ama (female)"],["yaa_twi_medium","Yaa (female)"],["kofi_twi_medium","Kofi (male)"]],
+ en:[["akua_eng_medium","Akua (female, Ghanaian English)"],["kwabena_eng_medium","Kwabena (male, Ghanaian English)"]],
+ fan:[["maame_fante_medium","Maame (female, Fante)"]],
+ gpe:[["kobby_gpe_medium","Kobby (male, Ghanaian Pidgin)"]],
+ ewe:[["mawuli_ewe","Mawuli (male, Ewe)"]],
+ hau:[["abubakar_hau","Abubakar (male, Hausa)"]],
+ swh:[["amani_swh","Amani (female, Swahili)"]],
+ yor:[["folami_yor","Folami (female, Yoruba)"]],
+ pcm:[["james_pcm_medium","James (male, Nigerian Pidgin)"]]
+};
+function updateAudioVoices(){
+ const language=$("audioLanguage").value;
+ const options=AUDIO_VOICES[language]||AUDIO_VOICES.twi;
+ const select=$("audioVoice");
+ select.innerHTML="";
+ options.forEach(([value,label])=>{
+  const option=document.createElement("option");option.value=value;option.textContent=label;select.appendChild(option);
+ });
+}
+$("audioLanguage").addEventListener("change",updateAudioVoices);
+updateAudioVoices();
+
+const AUDIO_VOICE_OPTIONS={
+ twi:[["abena_twi_medium","Abena (female)"],["ama_twi_medium","Ama (female)"],["yaa_twi_medium","Yaa (female)"],["kofi_twi_medium","Kofi (male)"]],
+ en:[["akua_eng_medium","Akua (female)"],["kwabena_eng_medium","Kwabena (male)"]],
+ fan:[["maame_fante_medium","Maame (female)"]],
+ gpe:[["kobby_gpe_medium","Kobby (male)"]],
+ ewe:[["mawuli_ewe","Mawuli"]],
+ hau:[["abubakar_hau","Abubakar"]],
+ swh:[["amani_swh","Amani"]],
+ yor:[["folami_yor","Folami"]],
+ pcm:[["james_pcm_medium","James"]]
+};
+function updateAudioVoices(){
+ const language=$("audioLanguage").value;
+ const voices=AUDIO_VOICE_OPTIONS[language]||[];
+ const select=$("audioVoice");
+ const previous=select.value;
+ select.replaceChildren();
+ voices.forEach(([value,label])=>{
+  const option=document.createElement("option");
+  option.value=value;option.textContent=label;select.appendChild(option);
+ });
+ if(voices.some(([value])=>value===previous))select.value=previous;
+}
+async function generateAudio(){
+ const text=$("audioText").value.trim();
+ if(!text){showMessage("audioMessage","Enter the narration text first.","error");return}
+ if(text.length>500){showMessage("audioMessage","Keep narration to 500 characters or fewer for this service.","error");return}
+ const button=$("audioGenerate");button.disabled=true;button.textContent="Generating voice…";
+ $("audioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Generating narration…</div>';
+ $("audioActions").hidden=true;currentAudioUrl="";
+ try{
+  const language=$("audioLanguage").value;const voice=$("audioVoice").value;const payload={text,language,voice};const data=await postAuthenticatedFunction(API.audio,payload);
+  if(typeof data.audio_base64!=="string"||!data.audio_base64.trim())throw new Error("The audio function did not return audio data.");
+  const mimeType=typeof data.mime_type==="string"&&data.mime_type.startsWith("audio/")?data.mime_type:"audio/wav";
+  currentAudioUrl="data:"+mimeType+";base64,"+data.audio_base64;
+  $("audioPreview").innerHTML="";const audio=document.createElement("audio");audio.src=currentAudioUrl;audio.controls=true;
+  $("audioPreview").appendChild(audio);$("audioDownload").href=currentAudioUrl;$("audioActions").hidden=false;
+  showMessage("audioMessage","Narration generated. You can listen or download it.","success");addGeneration();
+ }catch(error){
+  $("audioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⚠️</span>Audio generation did not complete.</div>';
+  showMessage("audioMessage",error.message+" Check the generate-audio function and provider configuration in Netlify.","error");
+ }finally{button.disabled=false;button.textContent="🎙️ Generate Narration"}
+}
+
+function saveCurrentMedia(type){
+ const url=type==="video"?currentVideoUrl:currentAudioUrl;
+ if(!url){alert("There is no generated media URL to save.");return}
+ addProject({type,title:(type==="video"?"Video project ":"Audio project ")+new Date().toLocaleString(),url,content:"Generated "+type+" media"});
+ alert("Project link saved in this browser. Download the media as a backup.");
+}
+function refreshProjects(){
+ localProjects=readProjects();const list=$("projectList");list.innerHTML="";
+ if(!localProjects.length){list.innerHTML='<p class="small">No projects saved yet. Create a story, video or narration to get started.</p>';updateDashboardStats();return}
+ localProjects.forEach(project=>{
+  const item=document.createElement("div");item.className="history-item";const info=document.createElement("div");
+  const title=document.createElement("strong");title.textContent=project.title||"Untitled project";
+  const meta=document.createElement("small");meta.textContent=(project.type||"project").toUpperCase()+" · "+new Date(project.createdAt).toLocaleString();
+  info.append(title,meta);const actions=document.createElement("div");actions.className="btn-row";
+  if(project.type==="story"){
+   const open=document.createElement("button");open.className="btn btn-secondary";open.textContent="Open";
+   open.onclick=()=>{generatedStory=project.content||"";$("storyTitle").value=project.title||"";$("storyResult").textContent=generatedStory;showView("story")};actions.appendChild(open);
+  }else if(typeof project.url==="string"&&/^https:\/\//i.test(project.url)){
+   const open=document.createElement("a");open.className="btn btn-secondary";open.textContent="Open media";open.href=project.url;open.target="_blank";open.rel="noopener noreferrer";actions.appendChild(open);
+  }
+  const del=document.createElement("button");del.className="btn btn-danger";del.textContent="Delete";
+  del.onclick=()=>{if(confirm("Delete this saved project from this browser?")){localProjects=localProjects.filter(p=>p.id!==project.id);writeProjects();refreshProjects()}};
+  actions.appendChild(del);item.append(info,actions);list.appendChild(item);
+ });
+ updateDashboardStats();
+}
+
+/* Start up */
+changeVideoMode();
+initializeSupabase();
+refreshProjects();
+</script>
+</body>
+</html>
