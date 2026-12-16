@@ -479,3 +479,24 @@ test("Audio: rejects malformed JSON without contacting Abena", async () => {
   assert.equal(result.statusCode, 400);
   assert.equal(providerCalls, 0);
 });
+
+
+test("Deployment: Netlify security headers protect pages from framing and MIME sniffing", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  assert.match(headers, /X-Content-Type-Options:\\s*nosniff/i);
+  assert.match(headers, /X-Frame-Options:\\s*DENY/i);
+  assert.match(headers, /frame-ancestors 'none'/i);
+  assert.match(headers, /Referrer-Policy:\\s*strict-origin-when-cross-origin/i);
+  assert.match(headers, /Strict-Transport-Security:\\s*max-age=31536000/i);
+});
+
+test("Deployment: Content Security Policy allows required app services without eval", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const headers = await readFile(new URL("../_headers", import.meta.url), "utf8");
+  assert.match(headers, /script-src[^\\n]*https:\\/\\/cdn\\.jsdelivr\\.net/);
+  assert.match(headers, /script-src[^\\n]*https:\\/\\/unpkg\\.com/);
+  assert.match(headers, /connect-src[^\\n]*https:\\/\\/\\*\\.supabase\\.co/);
+  assert.match(headers, /media-src[^\\n]*https:/);
+  assert.doesNotMatch(headers, /unsafe-eval/);
+});
