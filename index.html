@@ -333,9 +333,17 @@ function previewReferenceImage(){
  reader.readAsDataURL(file);
 }
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
-async function checkVideoStatus(videoId){
- const response=await fetch(API.video+"?video_id="+encodeURIComponent(videoId),{method:"GET",cache:"no-store"});
+async function getAuthenticatedFunction(url){
+ if(!supabaseClient)throw new Error("Account service is not ready. Please sign in and try again.");
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const accessToken=data.session?.access_token;
+ if(!accessToken)throw new Error("Please sign in before generating or checking a video.");
+ const response=await fetch(url,{method:"GET",headers:{"Authorization":"Bearer "+accessToken},cache:"no-store"});
  return readFunctionResponse(response);
+}
+async function checkVideoStatus(videoId){
+ return getAuthenticatedFunction(API.video+"?video_id="+encodeURIComponent(videoId));
 }
 async function generateVideo(){
  const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value;
@@ -354,7 +362,7 @@ async function generateVideo(){
  if(mode==="image"){payload.imageData=referenceImageData;payload.imageName=referenceImageName}
  try{
   /* Submit exactly once. The status checks below are GET requests only. */
-  const created=await postFunction(API.video,payload);
+  const created=await postAuthenticatedFunction(API.video,payload);
   const videoId=created.video_id||created.jobId||created.job_id||created.id;
   currentVideoUrl=extractMediaUrl(created,"video");
   if(!currentVideoUrl){
