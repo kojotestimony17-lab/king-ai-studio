@@ -79,6 +79,10 @@ export const handler = async (event) => {
       });
     }
 
+    if (Buffer.byteLength(event.body || "", "utf8") > 20_000) {
+      return reply(413, { error: "Story request is too large." });
+    }
+
     let body;
 
     try {
@@ -89,8 +93,16 @@ export const handler = async (event) => {
       });
     }
 
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return reply(400, { error: "Invalid request." });
+    }
+
     const prompt = body.prompt;
+    const allowedLanguages = ["English", "Twi (Akan)", "Ga", "Ewe", "Hausa", "Fante", "Dagbani", "French", "Spanish"];
     const language = body.language || "English";
+    if (typeof language !== "string" || !allowedLanguages.includes(language)) {
+      return reply(400, { error: "Please choose a supported story language." });
+    }
 
     if (
       typeof prompt !== "string" ||
