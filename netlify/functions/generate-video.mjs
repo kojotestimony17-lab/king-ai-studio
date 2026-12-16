@@ -148,6 +148,6 @@ export const handler = async (event) => {
     });
   } catch (error) {
     console.error("Agnes video function error:", error);
-    return reply(500, { error: error.message || "Video generation failed." });
+    return reply(500, { error: "Video generation failed. Please try again." });
   }
 };
