@@ -554,3 +554,36 @@ test("Frontend: video polling uses the account-bound job token", async () => {
   assert.ok(html.includes("job_token="));
   assert.equal(html.includes("checkVideoStatus(videoId)"), false);
 });
+
+
+test("Story: reports a failed credit refund even when the RPC returns HTTP 200", async () => {
+  setTestEnv();
+  const originalConsoleError = console.error;
+  let refundFailureLogged = false;
+  console.error = (...args) => {
+    if (String(args[0]).includes("Story refund failed")) refundFailureLogged = true;
+  };
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).includes("/auth/v1/user")) return jsonResponse({ id: "test-user" });
+    if (String(url).includes("/rpc/ks_process_credits")) {
+      const payload = JSON.parse(options.body);
+      return payload.p_type === "refund"
+        ? jsonResponse({ success: false })
+        : jsonResponse({ success: true });
+    }
+    if (String(url).includes("generativelanguage.googleapis.com")) {
+      return jsonResponse({ error: { message: "Simulated generation failure" } }, 500);
+    }
+    throw new Error("Unexpected URL: " + url);
+  };
+  try {
+    const result = await story({
+      ...event("POST", { prompt: "A story whose refund fails" }),
+      headers: { authorization: "Bearer unit-test-token" }
+    });
+    assert.equal(result.statusCode, 500);
+    assert.equal(refundFailureLogged, true);
+  } finally {
+    console.error = originalConsoleError;
+  }
+});
