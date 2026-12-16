@@ -813,3 +813,17 @@ test("Video: rejects expired job tokens before contacting Agnes", async () => {
   assert.equal(result.statusCode, 403);
   assert.equal(providerCalls, 0);
 });
+
+
+test("Deployment: Netlify publishes only the public directory and keeps functions outside it", async () => {
+  const { readFile, stat } = await import("node:fs/promises");
+  const config = await readFile(new URL("../netlify.toml", import.meta.url), "utf8");
+  assert.match(config, /publish\s*=\s*"public"/);
+  assert.match(config, /functions\s*=\s*"netlify\/functions"/);
+  await stat(new URL("../public/index.html", import.meta.url));
+  await stat(new URL("../public/preview/index.html", import.meta.url));
+  await stat(new URL("../public/_headers", import.meta.url));
+  await stat(new URL("../netlify/functions/generate-story.mjs", import.meta.url));
+  await stat(new URL("../netlify/functions/generate-video.mjs", import.meta.url));
+  await stat(new URL("../netlify/functions/generate-audio.mjs", import.meta.url));
+});
