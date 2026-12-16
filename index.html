@@ -372,7 +372,7 @@ async function generateVideo(){
    for(let attempt=0;attempt<120;attempt++){
     await sleep(5000);
     let statusData;
-    try{statusData=await checkVideoStatus(videoId)}
+    try{statusData=await checkVideoStatus(jobToken)}
     catch(statusError){
      $("videoJobInfo").textContent="Checking video status… ("+(attempt+1)+"/120). "+statusError.message;
      continue;
