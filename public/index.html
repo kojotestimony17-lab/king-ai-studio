@@ -122,7 +122,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="page-heading"><div><div class="eyebrow">VOICE AND NARRATION</div><h1>AI Voice Studio</h1><p>Prepare narration and request generated speech from your connected audio service.</p></div></div>
 <div class="workspace-grid">
 <div class="card"><h3>🎙️ Voice settings</h3><label for="audioText">Text to narrate</label><textarea id="audioText" maxlength="500" placeholder="Write or paste the narration you want the AI voice to speak..."></textarea><div class="field-hint"><span id="charCount">0</span>/500 characters. The connected narration service may have a 500-character request limit.</div>
-<div class="form-grid"><div><label for="audioLanguage">Language</label><select id="audioLanguage"><option>English</option><option>Twi (Akan)</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>French</option></select></div><div><label for="audioVoice">Voice</label><select id="audioVoice"><option value="female">Female</option><option value="male">Male</option></select></div></div>
+<div class="form-grid"><div><label for="audioLanguage">Language</label><select id="audioLanguage" onchange="updateAudioVoices()"><option value="twi" selected>Twi (Akan)</option><option value="en">English (Ghanaian)</option><option value="fan">Fante</option><option value="gpe">Ghanaian Pidgin</option><option value="ewe">Ewe</option><option value="hau">Hausa</option><option value="swh">Swahili</option><option value="yor">Yoruba</option><option value="pcm">Nigerian Pidgin</option></select></div><div><label for="audioVoice">Voice</label><select id="audioVoice"><option value="abena_twi_medium">Abena (female)</option><option value="ama_twi_medium">Ama (female)</option><option value="yaa_twi_medium">Yaa (female)</option><option value="kofi_twi_medium">Kofi (male)</option></select></div></div>
 <button class="btn btn-primary btn-block" id="audioGenerate" onclick="generateAudio()">🎙️ Generate Narration</button><div class="message" id="audioMessage" aria-live="polite"></div><div class="notice">Voice generation requires a working Netlify audio function and a configured speech provider. Language and voice availability depend on that provider.</div>
 </div>
 <div class="card"><h3>🔊 Audio preview</h3><div class="preview-box" id="audioPreview"><div class="preview-placeholder"><span class="big">🎧</span>Your generated narration will appear here.</div></div><div class="result-actions" id="audioActions" hidden><a class="btn btn-primary" id="audioDownload" href="#" download target="_blank" rel="noopener">Download Audio</a><button class="btn btn-secondary" onclick="saveCurrentMedia('audio')">Save to Projects</button></div></div>
@@ -143,15 +143,17 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="plan-card featured"><h3>Premium</h3><div class="plan-number">60 min</div><p class="small">Proposed video allowance per month</p><ul><li>Standard features</li><li>More voice options</li><li>Expanded allowance</li></ul><button class="btn btn-primary btn-block" onclick="selectPlan('Premium')">Select Premium</button></div>
 <div class="plan-card"><h3>Pro</h3><div class="plan-number">Custom</div><p class="small">Allowance to be configured</p><ul><li>Premium features</li><li>Higher allowance</li><li>Advanced tools if supported</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Pro')">Select Pro</button></div>
 </div>
-<div class="notice">No prices, payments, credit deductions, recurring subscriptions or usage limits are active yet. Those require a payment provider and secure server-side subscription/usage records. Never enter mobile money PINs or passwords on this page.</div>
+<div class="notice">Paid plans, checkout and recurring subscriptions are not active. Story generation uses the Supabase credit balance configured for your account; video and audio requests may use provider credits or incur provider charges. Plan allowances shown above are not enforced. Never enter mobile money PINs or passwords on this page.</div>
 </section>
 
 <section class="view" id="view-account">
 <div class="page-heading"><div><div class="eyebrow">PROFILE AND SECURITY</div><h1>My Account</h1><p>Create an account or log in to save your stories online.</p></div></div>
 <div class="auth-wrap">
 <div class="card"><h3>Account connection</h3><div class="info-box" id="authStatus">Connecting to Supabase…</div>
-<div id="authForm"><label for="displayName">Your name</label><input id="displayName" autocomplete="name" placeholder="Your name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"><div class="btn-row"><button class="btn btn-primary" id="signupButton" onclick="signUp()">Create Account</button><button class="btn btn-secondary" id="loginButton" onclick="signIn()">Log In</button></div><p class="small">If email confirmation is enabled, check your email after registration.</p></div>
-<div id="signedInPanel" hidden><p id="signedInEmail"></p><button class="btn btn-danger" onclick="signOut()">Log Out</button></div><div class="message" id="authMessage" aria-live="polite"></div>
+<div id="authForm"><label for="displayName">Your name</label><input id="displayName" autocomplete="name" placeholder="Your name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"><div class="btn-row"><button class="btn btn-primary" id="signupButton" onclick="signUp()">Create Account</button><button class="btn btn-secondary" id="loginButton" onclick="signIn()">Log In</button></div><p class="small">If email confirmation is enabled, check your email after registration.</p><button class="btn btn-secondary" type="button" onclick="requestPasswordReset()">Forgot password?</button></div>
+<div id="signedInPanel" hidden><p id="signedInEmail"></p><button class="btn btn-danger" onclick="signOut()">Log Out</button></div>
+<div id="passwordRecoveryForm" hidden><label for="recoveryPassword">New password</label><input id="recoveryPassword" type="password" autocomplete="new-password" placeholder="At least 6 characters"><button class="btn btn-primary" type="button" onclick="completePasswordReset()">Save New Password</button></div>
+<div class="message" id="authMessage" aria-live="polite"></div>
 </div>
 <div class="card"><h3>Current plan selection</h3><p class="muted" id="accountPlan">Basic</p><label for="accountPlanSelect">Change plan preview</label><select id="accountPlanSelect" onchange="selectPlan(this.value)"><option>Basic</option><option>Standard</option><option>Premium</option><option>Pro</option></select><p class="small">This only saves a local preference. It does not activate a paid plan.</p></div>
 </div>
@@ -168,7 +170,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 </div>
 </section>
 </div>
-<footer>KINGSLEY AI STUDIO · Your Stories. Your Language. Your Imagination.</footer>
+<footer>KINGSLEY AI STUDIO · Your Stories. Your Language. Your Imagination.<br><a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Use</a></footer>
 </div>
 </div>
 
@@ -182,7 +184,7 @@ let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",cu
 
 function $(id){return document.getElementById(id)}
 function showMessage(id,message,type=""){const el=$(id);if(!el)return;el.textContent=message;el.className="message "+type}
-function readProjects(){try{return JSON.parse(localStorage.getItem("kingsley_projects")||"[]")}catch(e){return []}}
+function readProjects(){try{const projects=JSON.parse(localStorage.getItem("kingsley_projects")||"[]");return Array.isArray(projects)?projects.filter(project=>project&&typeof project==="object"&&typeof project.type==="string"):[]}catch(e){return []}}
 function writeProjects(){localStorage.setItem("kingsley_projects",JSON.stringify(localProjects));updateDashboardStats()}
 function readCount(){return Number(localStorage.getItem("kingsley_generations")||0)}
 function addGeneration(){localStorage.setItem("kingsley_generations",String(readCount()+1));updateDashboardStats()}
@@ -222,9 +224,9 @@ async function initializeSupabase(){
   $("authStatus").textContent="Loading account service…";
   const loaded=await loadSupabaseLibrary();if(!loaded)throw new Error("Could not load Supabase. Check your internet connection.");
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  supabaseClient.auth.onAuthStateChange((event,session)=>{updateAuthUI(session?.user||null);if(event==="PASSWORD_RECOVERY")$("passwordRecoveryForm").hidden=false});
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   await updateAuthUI(data.session?.user||null);
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
  }catch(error){$("authStatus").textContent="Account service unavailable: "+error.message}
 }
 async function updateAuthUI(user){
@@ -250,6 +252,27 @@ async function signIn(){
  try{const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;showMessage("authMessage","You are signed in.","success")}
  catch(error){showMessage("authMessage",error.message,"error")}finally{$("loginButton").disabled=false}
 }
+async function requestPasswordReset(){
+ if(!supabaseClient){showMessage("authMessage","Account service is not ready.","error");return}
+ const email=$("authEmail").value.trim();
+ if(!email){showMessage("authMessage","Enter your account email address first.","error");return}
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});
+  if(error)throw error;
+  showMessage("authMessage","If an account exists for that address, a password reset link has been sent.","success");
+ }catch(error){showMessage("authMessage",error.message,"error")}
+}
+async function completePasswordReset(){
+ if(!supabaseClient)return;
+ const password=$("recoveryPassword").value;
+ if(password.length<6){showMessage("authMessage","Use a password with at least 6 characters.","error");return}
+ try{
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  $("recoveryPassword").value="";$("passwordRecoveryForm").hidden=true;
+  showMessage("authMessage","Your password has been updated.","success");
+ }catch(error){showMessage("authMessage",error.message,"error")}
+}
 async function signOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();showMessage("authMessage",error?error.message:"You have signed out.",error?"error":"success")}
 
 /* Reliable JSON handling for Netlify functions */
@@ -263,11 +286,20 @@ async function postFunction(url,payload){
  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
  return readFunctionResponse(response);
 }
+async function postAuthenticatedFunction(url,payload){
+ if(!supabaseClient)throw new Error("Account service is not ready. Please sign in and try again.");
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const accessToken=data.session?.access_token;
+ if(!accessToken)throw new Error("Please sign in before using this generator.");
+ const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify(payload)});
+ return readFunctionResponse(response);
+}
 function extractMediaUrl(data,type){
  const candidates=type==="video"
  ?[data.videoUrl,data.video_url,data.url,data.output?.url,data.video?.url,data.result?.url]
  :[data.audioUrl,data.audio_url,data.url,data.output?.url,data.audio?.url,data.result?.url];
- return candidates.find(v=>typeof v==="string"&&/^https?:\/\//i.test(v))||"";
+ return candidates.find(v=>typeof v==="string"&&/^https:\/\//i.test(v))||"";
 }
 function addProject(project){
  localProjects.unshift({...project,id:Date.now()+"-"+Math.random().toString(16).slice(2),createdAt:new Date().toISOString()});
@@ -286,7 +318,7 @@ async function generateStory(){
  $("storyResult").textContent="Your AI story is being created. Please wait.";showMessage("storyMessage","Connecting to the story generation service…");
  const prompt=["Write the complete original story, not an outline.","Title: "+title,"Idea: "+idea,"Language: "+$("storyLanguage").value,"Category: "+$("storyCategory").value,"Length: "+$("storyLength").value,"Tone: "+$("storyTone").value,"Include engaging characters, dialogue, vivid visual scenes, a clear beginning, middle and ending. For folktales, respect the cultural setting and include a meaningful lesson."].join("\n");
  try{
-  const data=await postFunction(API.story,{prompt,language:$("storyLanguage").value});
+  const data=await postAuthenticatedFunction(API.story,{prompt,language:$("storyLanguage").value});
   if(typeof data.story!=="string"||!data.story.trim())throw new Error("The story service did not return a story.");
   generatedStory=data.story.trim();$("storyResult").textContent=generatedStory;addGeneration();showMessage("storyMessage","Your story has been generated.","success");
  }catch(error){$("storyResult").textContent="Story generation failed.\n\n"+error.message+"\n\nCheck that your generate-story Netlify function is deployed and its AI provider key is configured.";showMessage("storyMessage",error.message,"error")}
@@ -324,9 +356,17 @@ function previewReferenceImage(){
  reader.readAsDataURL(file);
 }
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
-async function checkVideoStatus(videoId){
- const response=await fetch(API.video+"?video_id="+encodeURIComponent(videoId),{method:"GET",cache:"no-store"});
+async function getAuthenticatedFunction(url){
+ if(!supabaseClient)throw new Error("Account service is not ready. Please sign in and try again.");
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const accessToken=data.session?.access_token;
+ if(!accessToken)throw new Error("Please sign in before generating or checking a video.");
+ const response=await fetch(url,{method:"GET",headers:{"Authorization":"Bearer "+accessToken},cache:"no-store"});
  return readFunctionResponse(response);
+}
+async function checkVideoStatus(jobToken){
+ return getAuthenticatedFunction(API.video+"?job_token="+encodeURIComponent(jobToken));
 }
 async function generateVideo(){
  const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value;
@@ -345,17 +385,17 @@ async function generateVideo(){
  if(mode==="image"){payload.imageData=referenceImageData;payload.imageName=referenceImageName}
  try{
   /* Submit exactly once. The status checks below are GET requests only. */
-  const created=await postFunction(API.video,payload);
-  const videoId=created.video_id||created.jobId||created.job_id||created.id;
+  const created=await postAuthenticatedFunction(API.video,payload);
+  const jobToken=created.job_token;
   currentVideoUrl=extractMediaUrl(created,"video");
   if(!currentVideoUrl){
-   if(!videoId)throw new Error("Agnes accepted no video ID and returned no playable video URL.");
-   $("videoJobInfo").textContent="Your video is processing. Job ID: "+videoId;
+   if(!jobToken)throw new Error("The video service did not return a secure job link.");
+   $("videoJobInfo").textContent="Your video is processing. Secure status tracking is active for your account.";
    let completed=false;
    for(let attempt=0;attempt<120;attempt++){
     await sleep(5000);
     let statusData;
-    try{statusData=await checkVideoStatus(videoId)}
+    try{statusData=await checkVideoStatus(jobToken)}
     catch(statusError){
      $("videoJobInfo").textContent="Checking video status… ("+(attempt+1)+"/120). "+statusError.message;
      continue;
@@ -392,6 +432,53 @@ async function generateVideo(){
 
 /* AUDIO GENERATOR */
 $("audioText").addEventListener("input",()=>{$("charCount").textContent=$("audioText").value.length});
+
+const AUDIO_VOICES = {
+ twi:[["abena_twi_medium","Abena (female)"],["ama_twi_medium","Ama (female)"],["yaa_twi_medium","Yaa (female)"],["kofi_twi_medium","Kofi (male)"]],
+ en:[["akua_eng_medium","Akua (female, Ghanaian English)"],["kwabena_eng_medium","Kwabena (male, Ghanaian English)"]],
+ fan:[["maame_fante_medium","Maame (female, Fante)"]],
+ gpe:[["kobby_gpe_medium","Kobby (male, Ghanaian Pidgin)"]],
+ ewe:[["mawuli_ewe","Mawuli (male, Ewe)"]],
+ hau:[["abubakar_hau","Abubakar (male, Hausa)"]],
+ swh:[["amani_swh","Amani (female, Swahili)"]],
+ yor:[["folami_yor","Folami (female, Yoruba)"]],
+ pcm:[["james_pcm_medium","James (male, Nigerian Pidgin)"]]
+};
+function updateAudioVoices(){
+ const language=$("audioLanguage").value;
+ const options=AUDIO_VOICES[language]||AUDIO_VOICES.twi;
+ const select=$("audioVoice");
+ select.innerHTML="";
+ options.forEach(([value,label])=>{
+  const option=document.createElement("option");option.value=value;option.textContent=label;select.appendChild(option);
+ });
+}
+$("audioLanguage").addEventListener("change",updateAudioVoices);
+updateAudioVoices();
+
+const AUDIO_VOICE_OPTIONS={
+ twi:[["abena_twi_medium","Abena (female)"],["ama_twi_medium","Ama (female)"],["yaa_twi_medium","Yaa (female)"],["kofi_twi_medium","Kofi (male)"]],
+ en:[["akua_eng_medium","Akua (female)"],["kwabena_eng_medium","Kwabena (male)"]],
+ fan:[["maame_fante_medium","Maame (female)"]],
+ gpe:[["kobby_gpe_medium","Kobby (male)"]],
+ ewe:[["mawuli_ewe","Mawuli"]],
+ hau:[["abubakar_hau","Abubakar"]],
+ swh:[["amani_swh","Amani"]],
+ yor:[["folami_yor","Folami"]],
+ pcm:[["james_pcm_medium","James"]]
+};
+function updateAudioVoices(){
+ const language=$("audioLanguage").value;
+ const voices=AUDIO_VOICE_OPTIONS[language]||[];
+ const select=$("audioVoice");
+ const previous=select.value;
+ select.replaceChildren();
+ voices.forEach(([value,label])=>{
+  const option=document.createElement("option");
+  option.value=value;option.textContent=label;select.appendChild(option);
+ });
+ if(voices.some(([value])=>value===previous))select.value=previous;
+}
 async function generateAudio(){
  const text=$("audioText").value.trim();
  if(!text){showMessage("audioMessage","Enter the narration text first.","error");return}
@@ -400,9 +487,10 @@ async function generateAudio(){
  $("audioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Generating narration…</div>';
  $("audioActions").hidden=true;currentAudioUrl="";
  try{
-  const data=await postFunction(API.audio,{text,prompt:text,language:$("audioLanguage").value,voice:$("audioVoice").value});
-  currentAudioUrl=extractMediaUrl(data,"audio");
-  if(!currentAudioUrl)throw new Error("The audio function did not return a recognised audio URL.");
+  const language=$("audioLanguage").value;const voice=$("audioVoice").value;const payload={text,language,voice};const data=await postAuthenticatedFunction(API.audio,payload);
+  if(typeof data.audio_base64!=="string"||!data.audio_base64.trim())throw new Error("The audio function did not return audio data.");
+  const mimeType=typeof data.mime_type==="string"&&data.mime_type.startsWith("audio/")?data.mime_type:"audio/wav";
+  currentAudioUrl="data:"+mimeType+";base64,"+data.audio_base64;
   $("audioPreview").innerHTML="";const audio=document.createElement("audio");audio.src=currentAudioUrl;audio.controls=true;
   $("audioPreview").appendChild(audio);$("audioDownload").href=currentAudioUrl;$("audioActions").hidden=false;
   showMessage("audioMessage","Narration generated. You can listen or download it.","success");addGeneration();
@@ -429,8 +517,8 @@ function refreshProjects(){
   if(project.type==="story"){
    const open=document.createElement("button");open.className="btn btn-secondary";open.textContent="Open";
    open.onclick=()=>{generatedStory=project.content||"";$("storyTitle").value=project.title||"";$("storyResult").textContent=generatedStory;showView("story")};actions.appendChild(open);
-  }else if(project.url){
-   const open=document.createElement("a");open.className="btn btn-secondary";open.textContent="Open media";open.href=project.url;open.target="_blank";open.rel="noopener";actions.appendChild(open);
+  }else if(typeof project.url==="string"&&/^https:\/\//i.test(project.url)){
+   const open=document.createElement("a");open.className="btn btn-secondary";open.textContent="Open media";open.href=project.url;open.target="_blank";open.rel="noopener noreferrer";actions.appendChild(open);
   }
   const del=document.createElement("button");del.className="btn btn-danger";del.textContent="Delete";
   del.onclick=()=>{if(confirm("Delete this saved project from this browser?")){localProjects=localProjects.filter(p=>p.id!==project.id);writeProjects();refreshProjects()}};

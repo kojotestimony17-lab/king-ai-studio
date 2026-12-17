@@ -1,0 +1,38 @@
+name: Kingsley AI Studio checks
+
+on:
+  push:
+    branches:
+      - fix/story-auth-token
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  syntax-check:
+    name: Check serverless function syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Check Story Writer function
+        run: node --check netlify/functions/generate-story.mjs
+
+      - name: Check Voice Studio function
+        run: node --check netlify/functions/generate-audio.mjs
+
+      - name: Check Video Studio function
+        run: node --check netlify/functions/generate-video.mjs
+
+      - name: Run isolated backend tests
+        run: node --test tests/backend.test.mjs
