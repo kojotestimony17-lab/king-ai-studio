@@ -88,7 +88,7 @@ export const handler = async (event) => {
       if (body.action === "test_agnes") {
         const testKey = process.env.AGNES_API_KEY;
         if (!testKey) return reply(500, { error: "Agnes API key is missing from Netlify." });
-        const testBaseUrl = (process.env.AGNES_BASE_URL || DEFAULT_BASE_URL).replace(/\\/+$/, "");
+        const testBaseUrl = (process.env.AGNES_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
         try {
           const result = await agnesRequest(testBaseUrl + "/v1/chat/completions", testKey, {
             method: "POST",
