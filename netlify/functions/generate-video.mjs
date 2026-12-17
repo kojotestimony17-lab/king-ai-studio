@@ -80,6 +80,36 @@ export const handler = async (event) => {
       return reply(200, { ok: true, authenticated: true, agnes_configured: Boolean(process.env.AGNES_API_KEY) });
     }
 
+    // Explicit, low-cost provider authentication test. Uses chat only; never creates a video job.
+    if (event.httpMethod === "POST") {
+      let body;
+      try { body = JSON.parse(event.body || "{}"); }
+      catch { return reply(400, { error: "Invalid request body." }); }
+      if (body.action === "test_agnes") {
+        const testKey = process.env.AGNES_API_KEY;
+        if (!testKey) return reply(500, { error: "Agnes API key is missing from Netlify." });
+        const testBaseUrl = (process.env.AGNES_BASE_URL || DEFAULT_BASE_URL).replace(/\\/+$/, "");
+        try {
+          const result = await agnesRequest(testBaseUrl + "/v1/chat/completions", testKey, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: "agnes-2.5-flash",
+              messages: [{ role: "user", content: "Reply with one short sentence confirming the Agnes AI API works." }]
+            })
+          });
+          const message = result.choices?.[0]?.message?.content;
+          if (typeof message !== "string" || !message.trim()) {
+            return reply(502, { error: "Agnes responded, but the test reply was empty." });
+          }
+          return reply(200, { ok: true, provider: "Agnes AI", message: message.trim().slice(0, 300) });
+        } catch (error) {
+          console.error("Agnes API test failed:", error);
+          return reply(502, { error: error.message || "Agnes API test failed." });
+        }
+      }
+    }
+
     const apiKey = process.env.AGNES_API_KEY;
     if (!apiKey) return reply(500, { error: "Agnes API key is missing from Netlify." });
     const baseUrl = (process.env.AGNES_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
