@@ -75,6 +75,11 @@ export const handler = async (event) => {
     const userId = await verifyUser(event);
     if (!userId) return reply(401, { error: "Please sign in before generating or checking a video." });
 
+    // Safe authenticated health check: never contacts Agnes or creates a video job.
+    if (event.httpMethod === "GET" && event.queryStringParameters?.auth_check === "1") {
+      return reply(200, { ok: true, authenticated: true });
+    }
+
     const apiKey = process.env.AGNES_API_KEY;
     if (!apiKey) return reply(500, { error: "Agnes API key is missing from Netlify." });
     const baseUrl = (process.env.AGNES_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
