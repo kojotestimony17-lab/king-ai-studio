@@ -218,16 +218,27 @@ $("accountPlanSelect").value=localStorage.getItem("kingsley_preview_plan")||"Bas
 async function loadSupabaseLibrary(){
  if(window.supabase?.createClient)return true;
  const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
+ const failures=[];
  for(const url of urls){
-  try{await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=url;script.onload=resolve;script.onerror=reject;document.head.appendChild(script)});if(window.supabase?.createClient)return true}
-  catch(e){console.warn("Supabase library load failed",e)}
+  try{
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement("script");
+    const timeout=setTimeout(()=>{script.remove();reject(new Error("Timed out loading "+url))},12000);
+    script.src=url;
+    script.onload=()=>{clearTimeout(timeout);resolve()};
+    script.onerror=()=>{clearTimeout(timeout);script.remove();reject(new Error("Could not load "+url))};
+    document.head.appendChild(script);
+   });
+   if(window.supabase?.createClient)return true;
+   failures.push(url+" loaded without the Supabase client");
+  }catch(e){failures.push(e.message);console.warn("Supabase library load failed",e)}
  }
- return false;
+ throw new Error("Supabase JavaScript library could not be loaded. "+failures.join("; "));
 }
 async function initializeSupabase(){
  try{
   $("authStatus").textContent="Loading account service…";
-  const loaded=await loadSupabaseLibrary();if(!loaded)throw new Error("Could not load Supabase. Check your internet connection.");
+  await loadSupabaseLibrary();
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
   supabaseClient.auth.onAuthStateChange((event,session)=>{updateAuthUI(session?.user||null);if(event==="PASSWORD_RECOVERY")$("passwordRecoveryForm").hidden=false});
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
