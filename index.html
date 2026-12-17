@@ -272,7 +272,7 @@ async function checkVideoBackendAuth(){
   const response=await fetch(API.video+"?auth_check=1",{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
   const result=await response.json().catch(()=>({}));
   if(!response.ok||result.authenticated!==true)throw new Error(result.error||"Backend sign-in check failed (HTTP "+response.status+").");
-  showMessage("authMessage","Success! Your sign-in is accepted by the video backend. No video was generated and no Agnes credits were used.","success");
+  showMessage("authMessage",result.agnes_configured===true?"Success! Sign-in works and the Agnes API key is configured. No video was generated and no Agnes credits were used.":"Sign-in works, but the Agnes API key is missing from Netlify. No video was generated and no Agnes credits were used.",result.agnes_configured===true?"success":"error");
  }catch(error){showMessage("authMessage",error.message||"Video backend sign-in check failed.","error")}
 }
 
