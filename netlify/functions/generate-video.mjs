@@ -77,7 +77,7 @@ export const handler = async (event) => {
 
     // Safe authenticated health check: never contacts Agnes or creates a video job.
     if (event.httpMethod === "GET" && event.queryStringParameters?.auth_check === "1") {
-      return reply(200, { ok: true, authenticated: true });
+      return reply(200, { ok: true, authenticated: true, agnes_configured: Boolean(process.env.AGNES_API_KEY) });
     }
 
     const apiKey = process.env.AGNES_API_KEY;
