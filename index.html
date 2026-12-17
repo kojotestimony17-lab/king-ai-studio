@@ -263,6 +263,19 @@ async function postFunction(url,payload){
  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
  return readFunctionResponse(response);
 }
+async function getVideoAccessToken(){
+ if(!supabaseClient)throw new Error("Please sign in before generating a video.");
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const token=data.session?.access_token;
+ if(!token)throw new Error("Please sign in before generating or checking a video.");
+ return token;
+}
+async function postVideoFunction(url,payload){
+ const token=await getVideoAccessToken();
+ const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload)});
+ return readFunctionResponse(response);
+}
 function extractMediaUrl(data,type){
  const candidates=type==="video"
  ?[data.videoUrl,data.video_url,data.url,data.output?.url,data.video?.url,data.result?.url]
@@ -325,7 +338,8 @@ function previewReferenceImage(){
 }
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 async function checkVideoStatus(videoId){
- const response=await fetch(API.video+"?video_id="+encodeURIComponent(videoId),{method:"GET",cache:"no-store"});
+ const token=await getVideoAccessToken();
+ const response=await fetch(API.video+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
  return readFunctionResponse(response);
 }
 async function generateVideo(){
@@ -345,7 +359,7 @@ async function generateVideo(){
  if(mode==="image"){payload.imageData=referenceImageData;payload.imageName=referenceImageName}
  try{
   /* Submit exactly once. The status checks below are GET requests only. */
-  const created=await postFunction(API.video,payload);
+  const created=await postVideoFunction(API.video,payload);
   const videoId=created.video_id||created.jobId||created.job_id||created.id;
   currentVideoUrl=extractMediaUrl(created,"video");
   if(!currentVideoUrl){
