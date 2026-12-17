@@ -88,28 +88,37 @@ export const handler = async (event) => {
       catch { return reply(400, { error: "Invalid request body." }); }
 
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-      const duration = Number(body.duration_sec);
-      const ratio = body.aspect_ratio || "16:9";
+      const duration = Number(body.duration);
+      const ratio = body.aspectRatio || "16:9";
+      const mode = body.mode === "image" ? "image" : "text";
       if (prompt.length < 5 || prompt.length > 5000) {
         return reply(400, { error: "Video description must be between 5 and 5,000 characters." });
       }
       if (!Number.isInteger(duration) || duration < 4 || duration > 12) {
         return reply(400, { error: "Agnes supports video durations from 4 to 12 seconds." });
       }
-      if (!["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"].includes(ratio)) {
+      if (mode === "text" && !["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"].includes(ratio)) {
         return reply(400, { error: "Unsupported video aspect ratio." });
+      }
+      if (mode === "image" && (typeof body.imageData !== "string" ||
+          !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(body.imageData) ||
+          body.imageData.length > 4_500_000)) {
+        return reply(400, { error: "Please upload a valid PNG, JPG or WebP reference image under 3 MB." });
       }
 
       const fullPrompt = prompt +
         (body.style ? "\\nVisual style: " + String(body.style).slice(0, 80) : "") +
-        (body.negative_prompt ? "\\nAvoid: " + String(body.negative_prompt).slice(0, 500) : "");
+        (body.negativePrompt ? "\\nAvoid: " + String(body.negativePrompt).slice(0, 500) : "");
+      const requestBody = {
+        model: MODEL, prompt: fullPrompt, mode: mode === "image" ? "keyframe" : "text",
+        seconds: String(duration), size: body.quality === "1080P" ? "1080P" : "720P", n: 1
+      };
+      if (mode === "text") requestBody.aspect_ratio = ratio;
+      else requestBody.first_frame = body.imageData;
       const created = await agnesRequest(baseUrl + "/v1/videos", apiKey, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: MODEL, prompt: fullPrompt, mode: "text",
-          seconds: String(duration), size: "720P", n: 1, aspect_ratio: ratio
-        })
+        body: JSON.stringify(requestBody)
       });
       const providerId = created.video_id || created.id || created.task_id;
       if ((typeof providerId !== "string" && typeof providerId !== "number") ||
