@@ -31,9 +31,14 @@ declare
   v_count integer;
   v_status text;
 begin
-  if p_user_id is null or p_media_type not in ('video','audio')
-     or p_reference_id is null or p_action not in ('reserve','consume','release')
-     or p_daily_limit < 1 or p_daily_limit > 1000 then
+  if p_user_id is null
+     or p_media_type is null
+     or p_media_type not in ('video','audio')
+     or p_daily_limit is null
+     or p_daily_limit < 1 or p_daily_limit > 1000
+     or p_reference_id is null
+     or p_action is null
+     or p_action not in ('reserve','consume','release') then
     return jsonb_build_object('success', false, 'error', 'invalid_arguments');
   end if;
 
