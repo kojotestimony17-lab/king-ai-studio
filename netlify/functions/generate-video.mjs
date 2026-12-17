@@ -1,148 +1,149 @@
-async function generateVideo(){
- const prompt=$("videoPrompt").value.trim();
+import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 
- if(!prompt){
-  showMessage("videoMessage","Describe the video you want to create.","error");
-  return;
- }
+const MODEL = "agnes-video-2.5-flash";
+const DEFAULT_BASE_URL = "https://apihub.agnes-ai.com";
 
- if(prompt.length<5){
-  showMessage("videoMessage","Your description must contain at least 5 characters.","error");
-  return;
- }
+const reply = (statusCode, data) => ({
+  statusCode,
+  headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  body: JSON.stringify(data)
+});
 
- const button=$("videoGenerate");
- button.disabled=true;
- button.textContent="Submitting to Vaideo…";
+async function verifyUser(event) {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const auth = event.headers?.authorization || event.headers?.Authorization;
+  if (!supabaseUrl || !serviceKey) throw new Error("Supabase server configuration is missing.");
+  if (!auth?.startsWith("Bearer ")) return null;
+  const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: serviceKey, Authorization: auth }
+  });
+  if (!response.ok) return null;
+  const user = await response.json().catch(() => null);
+  return user?.id || null;
+}
 
- $("videoPreview").innerHTML=
-  '<div class="preview-placeholder"><span class="big">⏳</span>Submitting your video request…</div>';
+function signJobToken(userId, providerId) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId, providerId, exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60
+  })).toString("base64url");
+  const signature = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY)
+    .update(payload).digest("base64url");
+  return payload + "." + signature;
+}
 
- $("videoActions").hidden=true;
- $("videoJobInfo").textContent="Connecting securely to Vaideo…";
- currentVideoUrl="";
+function verifyJobToken(token, userId) {
+  if (typeof token !== "string" || token.length > 2048) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [payload, supplied] = parts;
+  const expected = createHmac("sha256", process.env.SUPABASE_SERVICE_ROLE_KEY)
+    .update(payload).digest();
+  const actual = Buffer.from(supplied, "base64url");
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (data.sub !== userId || typeof data.providerId !== "string" ||
+        !data.providerId || !Number.isInteger(data.exp) ||
+        data.exp <= Math.floor(Date.now() / 1000)) return null;
+    return data.providerId;
+  } catch { return null; }
+}
 
- showMessage("videoMessage","Preparing your video request…");
+async function agnesRequest(url, apiKey, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: { Authorization: `Bearer ${apiKey}`, ...(options.headers || {}) }
+  });
+  const raw = await response.text();
+  let data;
+  try { data = JSON.parse(raw); }
+  catch { throw new Error("Agnes returned an unreadable response (HTTP " + response.status + ")."); }
+  if (!response.ok) {
+    throw new Error(data.error?.message || data.message || data.error ||
+      ("Agnes request failed (HTTP " + response.status + ")."));
+  }
+  return data;
+}
 
- const duration=Number($("videoDuration").value);
- const style=$("videoStyle").value;
- const ratio=$("videoRatio").value;
- const negative=$("videoNegative").value.trim();
-
- const finalPrompt=prompt+
-  "\nVisual style: "+style+
-  (negative?"\nAvoid: "+negative:"");
-
- const payload={
-  prompt:finalPrompt,
-  duration_sec:duration,
-  aspect_ratio:ratio,
-  style:style,
-  language:"en",
-  subtitles:true,
-  ai_images:false
- };
-
- try{
-  const created=await postAuthenticatedFunction(API.video,payload);
-
-  const videoId=created.video_id;
-
-  if(!videoId){
-   throw new Error("Vaideo did not return a video ID.");
+export const handler = async (event) => {
+  if (!["GET", "POST"].includes(event.httpMethod)) {
+    return reply(405, { error: "Only GET and POST requests are allowed." });
   }
 
-  $("videoJobInfo").textContent=
-   "Your video is queued. Job ID: "+videoId;
+  try {
+    const userId = await verifyUser(event);
+    if (!userId) return reply(401, { error: "Please sign in before generating or checking a video." });
 
-  showMessage(
-   "videoMessage",
-   "Video submitted successfully. Vaideo is now creating it."
-  );
+    const apiKey = process.env.AGNES_API_KEY;
+    if (!apiKey) return reply(500, { error: "Agnes API key is missing from Netlify." });
+    const baseUrl = (process.env.AGNES_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, "");
 
-  let completed=false;
+    if (event.httpMethod === "POST") {
+      if (Buffer.byteLength(event.body || "", "utf8") > 5_000_000) {
+        return reply(413, { error: "Video request is too large." });
+      }
+      let body;
+      try { body = JSON.parse(event.body || "{}"); }
+      catch { return reply(400, { error: "Invalid request body." }); }
 
-  for(let attempt=0;attempt<30;attempt++){
-   await sleep(20000);
+      const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+      const duration = Number(body.duration_sec);
+      const ratio = body.aspect_ratio || "16:9";
+      if (prompt.length < 5 || prompt.length > 5000) {
+        return reply(400, { error: "Video description must be between 5 and 5,000 characters." });
+      }
+      if (!Number.isInteger(duration) || duration < 4 || duration > 12) {
+        return reply(400, { error: "Agnes supports video durations from 4 to 12 seconds." });
+      }
+      if (!["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"].includes(ratio)) {
+        return reply(400, { error: "Unsupported video aspect ratio." });
+      }
 
-   const statusData=await checkVideoStatus(videoId);
-   const status=String(statusData.status||"queued").toLowerCase();
-
-   const progress=Number(statusData.progress||0);
-
-   $("videoJobInfo").textContent=
-    "Vaideo status: "+status+
-    " · "+progress+"% complete"+
-    " · Check "+(attempt+1)+"/30";
-
-   if(status==="failed"){
-    throw new Error(
-     statusData.error||"Vaideo could not complete your video. Failed videos are refunded by Vaideo."
-    );
-   }
-
-   if(status==="completed"){
-    currentVideoUrl=statusData.video_url||"";
-
-    if(!currentVideoUrl){
-     throw new Error("Video completed but no download link was returned.");
+      const fullPrompt = prompt +
+        (body.style ? "\\nVisual style: " + String(body.style).slice(0, 80) : "") +
+        (body.negative_prompt ? "\\nAvoid: " + String(body.negative_prompt).slice(0, 500) : "");
+      const created = await agnesRequest(baseUrl + "/v1/videos", apiKey, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: MODEL, prompt: fullPrompt, mode: "text",
+          seconds: String(duration), size: "720P", n: 1, aspect_ratio: ratio
+        })
+      });
+      const providerId = created.video_id || created.id || created.task_id;
+      if ((typeof providerId !== "string" && typeof providerId !== "number") ||
+          !String(providerId).trim() || String(providerId).length > 200) {
+        return reply(502, { error: "Agnes did not return a valid video job ID." });
+      }
+      return reply(200, {
+        video_id: signJobToken(userId, String(providerId)),
+        status: typeof created.status === "string" ? created.status : "queued"
+      });
     }
 
-    completed=true;
-    break;
-   }
+    const token = event.queryStringParameters?.video_id;
+    const providerId = verifyJobToken(token, userId);
+    if (!providerId) return reply(403, { error: "This video job link is invalid, expired, or belongs to another account." });
 
-   button.textContent="Creating video… "+progress+"%";
+    const query = new URLSearchParams({ video_id: providerId, model_name: MODEL });
+    const result = await agnesRequest(baseUrl + "/agnesapi?" + query.toString(), apiKey);
+    const status = typeof result.status === "string" ? result.status : "processing";
+    let videoUrl = "";
+    try {
+      const parsed = new URL(result.url || result.video_url || result.video?.url || "");
+      if (parsed.protocol === "https:") videoUrl = parsed.href;
+    } catch {}
+    const progress = Number(result.progress);
+    return reply(200, {
+      status,
+      progress: Number.isFinite(progress) ? Math.max(0, Math.min(100, progress)) : 0,
+      video_url: videoUrl,
+      error: ["failed", "error", "cancelled"].includes(status.toLowerCase())
+        ? "Agnes could not complete this video. Please try again." : null
+    });
+  } catch (error) {
+    console.error("Video function error:", error);
+    return reply(502, { error: "Video generation failed. Please try again." });
   }
-
-  if(!completed){
-   $("videoJobInfo").textContent=
-    "Your video is still processing. Your request was submitted. You can check its status again later using its ID: "+videoId;
-
-   showMessage(
-    "videoMessage",
-    "Vaideo is still processing your video. It may take several minutes.",
-    "success"
-   );
-   return;
-  }
-
-  if(!/^https?:\/\//i.test(currentVideoUrl)){
-   throw new Error("Vaideo returned an invalid video link.");
-  }
-
-  $("videoPreview").innerHTML="";
-
-  const video=document.createElement("video");
-  video.src=currentVideoUrl;
-  video.controls=true;
-  video.playsInline=true;
-  video.preload="metadata";
-
-  $("videoPreview").appendChild(video);
-
-  $("videoDownload").href=currentVideoUrl;
-  $("videoActions").hidden=false;
-
-  $("videoJobInfo").textContent="Your Vaideo video is ready.";
-
-  showMessage(
-   "videoMessage",
-   "Your video has been generated successfully!",
-   "success"
-  );
-
-  addGeneration();
-
- }catch(error){
-  $("videoPreview").innerHTML=
-   '<div class="preview-placeholder"><span class="big">⚠️</span>Video generation did not complete.</div>';
-
-  $("videoJobInfo").textContent=error.message;
-  showMessage("videoMessage",error.message,"error");
-
- }finally{
-  button.disabled=false;
-  button.textContent="🎥 Generate Video";
- }
-}
+};
