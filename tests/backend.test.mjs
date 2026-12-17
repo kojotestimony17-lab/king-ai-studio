@@ -428,6 +428,12 @@ test("Preview frontend: app markup and logic match main apart from isolated stor
   preview = preview.replaceAll("kingsley_preview_projects", "kingsley_projects")
     .replaceAll("kingsley_preview_generations", "kingsley_generations")
     .replaceAll("kingsley_preview_plan", "kingsley_plan");
+  // The preview intentionally has a safer CDN loader with per-host timeouts;
+  // compare the shared app after normalizing that isolated loader difference.
+  const loaderPattern = /async function loadSupabaseLibrary\(\)\{[\s\S]*?\n\}/;
+  assert.match(mainApp, loaderPattern);
+  assert.match(preview, loaderPattern);
+  preview = preview.replace(loaderPattern, mainApp.match(loaderPattern)[0]);
   assert.equal(preview, mainApp);
 });
 
