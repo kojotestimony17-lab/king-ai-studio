@@ -60,8 +60,10 @@ async function agnesRequest(url, apiKey, options = {}) {
   try { data = JSON.parse(raw); }
   catch { throw new Error("Agnes returned an unreadable response (HTTP " + response.status + ")."); }
   if (!response.ok) {
-    throw new Error(data.error?.message || data.message || data.error ||
-      ("Agnes request failed (HTTP " + response.status + ")."));
+    const providerError = data.error?.message ||
+      (typeof data.error === "string" ? data.error : "") ||
+      (typeof data.message === "string" ? data.message : "");
+    throw new Error(providerError || ("Agnes request failed (HTTP " + response.status + ")."));
   }
   return data;
 }
@@ -187,7 +189,15 @@ export const handler = async (event) => {
         ? "Agnes could not complete this video. Please try again." : null
     });
   } catch (error) {
-    console.error("Video function error:", error);
-    return reply(502, { error: "Video generation failed. Please try again." });
+    const rawMessage = typeof error?.message === "string" ? error.message : "Unknown provider error.";
+    const safeDetails = rawMessage
+      .replace(/Bearer\\s+\\S+/gi, "Bearer [redacted]")
+      .replace(/(api[_ -]?key|token|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[redacted]")
+      .slice(0, 500);
+    console.error("Video function error:", safeDetails);
+    return reply(502, {
+      error: "Video generation failed.",
+      details: safeDetails
+    });
   }
 };
