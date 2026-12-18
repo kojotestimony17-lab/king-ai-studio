@@ -11,8 +11,15 @@ export const handler = async (event) => {
     body: JSON.stringify(data)
   });
   if (!supabaseUrl || !serviceKey) return reply(500, { error: "Supabase server configuration is missing." });
-  const suppliedSecret = event.headers?.["x-audio-worker-secret"] || event.headers?.["X-Audio-Worker-Secret"];
-  if (!suppliedSecret || suppliedSecret !== serviceKey) return reply(401, { error: "Unauthorized worker request." });
+  // Verify the signed-in user before processing their narration job.
+  const authHeader = event.headers?.authorization || event.headers?.Authorization;
+  if (!authHeader?.startsWith("Bearer ")) return reply(401, { error: "Please sign in before starting narration." });
+  const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: serviceKey, Authorization: authHeader }
+  });
+  if (!authResponse.ok) return reply(401, { error: "Your session is invalid or expired." });
+  const authenticatedUser = await authResponse.json();
+  if (!authenticatedUser.id) return reply(401, { error: "Unable to verify your account." });
 
   let jobId;
   try {
@@ -29,6 +36,7 @@ export const handler = async (event) => {
     const rows = await lookup.json().catch(() => []);
     if (!lookup.ok || !rows[0]) return reply(404, { error: "Narration job was not found." });
     const job = rows[0];
+    if (job.user_id !== authenticatedUser.id) return reply(403, { error: "You cannot start this narration job." });
     if (job.status === "completed") return reply(200, { status: "already_completed" });
     if (job.status === "processing") return reply(200, { status: "already_processing" });
 
