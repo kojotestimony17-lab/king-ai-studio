@@ -133,6 +133,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="workspace-grid">
 <div class="card"><h3>🎬 Create your video</h3>
 <label for="videoMode">Generation mode</label><select id="videoMode" onchange="changeVideoMode()"><option value="text">Text to Video</option><option value="image">Image to Video</option></select>
+<label for="videoProvider">Video engine</label><select id="videoProvider" onchange="changeVideoProvider()"><option value="agnes">Agnes AI · Agnes Video 2.5 Flash</option><option value="runway">Runway · Gen-4.5</option></select><div class="field-hint" id="providerHint">Agnes AI supports 4–12 second clips. Provider charges or credits may apply.</div>
 <label for="videoPrompt">Describe the video you want</label><textarea id="videoPrompt" placeholder="Example: A beautiful 3D animated African village at sunrise, children walking to school, warm cinematic lighting..."></textarea>
 <div id="imageUploadArea" hidden><label for="referenceImage">Upload a reference image</label><div class="file-drop"><p class="small">Choose a JPG, PNG or WebP image. Use an image you have permission to use.</p><input type="file" id="referenceImage" accept="image/png,image/jpeg,image/webp" onchange="previewReferenceImage()"><div id="referencePreview" class="small"></div></div></div>
 <div class="form-grid">
@@ -211,7 +212,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 /* KINGSLEY AI STUDIO */
 const SUPABASE_URL="https://qfppszrjwrnzqtihtclt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
-const API={story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",audio:"/.netlify/functions/generate-audio",runwayTest:"/.netlify/functions/test-runway"};
+const API={story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",runwayTest:"/.netlify/functions/test-runway"};
 
 let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects();
 
@@ -488,13 +489,21 @@ function previewReferenceImage(){
  reader.readAsDataURL(file);
 }
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
-async function checkVideoStatus(videoId){
+async function checkVideoStatus(videoId,provider){
  const token=await getVideoAccessToken();
- const response=await fetch(API.video+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ const endpoint=provider==="runway"?API.runwayVideo:API.video;
+ const response=await fetch(endpoint+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
  return readFunctionResponse(response);
 }
+function changeVideoProvider(){
+ const runway=$("videoProvider").value==="runway";
+ $("providerHint").textContent=runway?"Runway Gen-4.5 supports 5- or 10-second clips. Runway credits will be used only after you press Generate Video.":"Agnes AI supports 4–12 second clips. Provider charges or credits may apply.";
+ $("videoDuration").innerHTML=runway?'<option value="5">5 seconds</option><option value="10">10 seconds</option>':'<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option>';
+ $("videoQuality").innerHTML=runway?'<option value="720p">720p</option>':'<option value="720p">720p</option>';
+ $("videoJobInfo").textContent=runway?"Runway Gen-4.5 selected. No request has been submitted.":"Agnes AI selected. No request has been submitted.";
+}
 async function generateVideo(){
- const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value;
+ const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value,provider=$("videoProvider").value;
  if(!prompt){showMessage("videoMessage","Describe the video you want to create.","error");return}
  if(mode==="image"&&!referenceImageData){showMessage("videoMessage","Upload a reference image for Image to Video.","error");return}
  const button=$("videoGenerate");button.disabled=true;button.textContent="Submitting video request…";
@@ -503,24 +512,24 @@ async function generateVideo(){
  showMessage("videoMessage","Submitting your request. Do not close this page while the video is processing.");
  currentVideoUrl="";
  const payload={
-  prompt,mode,style:$("videoStyle").value,duration:Number($("videoDuration").value),
+  prompt,mode,provider,style:$("videoStyle").value,duration:Number($("videoDuration").value),
   aspectRatio:$("videoRatio").value,quality:$("videoQuality").value,
   negativePrompt:$("videoNegative").value.trim()
  };
  if(mode==="image"){payload.imageData=referenceImageData;payload.imageName=referenceImageName}
  try{
   /* Submit exactly once. The status checks below are GET requests only. */
-  const created=await postVideoFunction(API.video,payload);
+  const created=await postVideoFunction(provider==="runway"?API.runwayVideo:API.video,payload);
   const videoId=created.video_id||created.jobId||created.job_id||created.id;
   currentVideoUrl=extractMediaUrl(created,"video");
   if(!currentVideoUrl){
    if(!videoId)throw new Error("Agnes accepted no video ID and returned no playable video URL.");
-   $("videoJobInfo").textContent="Your video is processing. Job ID: "+videoId;
+   $("videoJobInfo").textContent="Your video is processing with "+(provider==="runway"?"Runway":"Agnes AI")+". Job ID: "+videoId;
    let completed=false;
    for(let attempt=0;attempt<120;attempt++){
     await sleep(5000);
     let statusData;
-    try{statusData=await checkVideoStatus(videoId)}
+    try{statusData=await checkVideoStatus(videoId,provider)}
     catch(statusError){
      $("videoJobInfo").textContent="Checking video status… ("+(attempt+1)+"/120). "+statusError.message;
      continue;
@@ -531,7 +540,7 @@ async function generateVideo(){
       (Number.isFinite(progress)&&statusData.progress!==null?" · "+progress+"% complete":"")+
       " · Check "+(attempt+1)+" of 120";
     if(["failed","error","cancelled"].includes(status)){
-     throw new Error(statusData.error||"Agnes could not complete this video. Please check your provider account.");
+     throw new Error(statusData.error||(provider==="runway"?"Runway could not complete this video. Please check your Runway account.":"Agnes could not complete this video. Please check your provider account."));
     }
     const foundUrl=statusData.video_url||statusData.url||"";
     if(["completed","succeeded","success"].includes(status)){
@@ -606,6 +615,7 @@ function refreshProjects(){
 
 /* Start up */
 changeVideoMode();
+changeVideoProvider();
 initializeSupabase();
 refreshProjects();
 </script>
