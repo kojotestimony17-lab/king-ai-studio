@@ -75,6 +75,57 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 @media(max-width:600px){.photo-rail{gap:8px}.photo-rail-card{height:112px;border-radius:10px}.photo-rail-card figcaption{left:8px;bottom:8px;font-size:9px}}
 @media(max-width:390px){.photo-rail{grid-template-columns:1fr}.photo-rail-card{height:145px}}
 
+
+/* Bright premium colour system — luminous accents, balanced dark surfaces */
+:root{
+ --bg:#090d1c;--sidebar:#10162b;--panel:#171f38;--panel2:#202b49;
+ --purple:#9675ff;--purple2:#b09aff;--gold:#ffd166;--green:#48e0bd;
+ --red:#ff8298;--text:#fbfaff;--muted:#c0c9df;--line:#39476b;
+ --electric:#55c8ff;--pink:#ff83c8;--teal:#4ce0d0;
+}
+body{background:radial-gradient(ellipse at 82% -12%,rgba(112,83,220,.16),transparent 38%),radial-gradient(ellipse at 4% 55%,rgba(39,155,199,.08),transparent 34%),var(--bg)}
+.sidebar{background:linear-gradient(180deg,#121a34,#0d1428 72%);border-right-color:#39466d}
+.brand span{background:linear-gradient(90deg,#b09aff,#55c8ff,#ffd166);background-clip:text;color:transparent}
+.nav-btn{color:#c1cbe2;border-color:transparent;transition:background .2s,border-color .2s,color .2s}
+.nav-btn:hover{background:rgba(85,200,255,.10);border-color:rgba(85,200,255,.25);color:#fff}
+.nav-btn.active{background:linear-gradient(100deg,rgba(150,117,255,.28),rgba(85,200,255,.12));border-color:rgba(176,154,255,.32);box-shadow:inset 3px 0 #b09aff,0 5px 18px rgba(72,75,180,.12)}
+.topbar{background:rgba(12,18,37,.94);border-bottom-color:#39476b}
+.card,.stat,.plan-card,.quick-card{background:linear-gradient(145deg,rgba(28,39,68,.98),rgba(19,28,50,.98));border-color:#3b4b73;box-shadow:0 12px 30px rgba(0,0,0,.13)}
+.card h3{color:#fff}
+.stat strong,.plan-number{color:var(--gold)}
+.eyebrow{color:#ffd166}
+.page-heading p,.small,.muted{color:#c0c9df}
+.btn{transition:transform .18s,filter .18s,box-shadow .18s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.btn-primary{background:linear-gradient(110deg,#8664f5,#a16bff 52%,#6e9dff);box-shadow:0 7px 22px rgba(134,100,245,.25);color:white}
+.btn-secondary{background:linear-gradient(110deg,#253451,#293b5d);border:1px solid #50658f;color:#f5f7ff}
+input,textarea,select{background:#101a31;border-color:#43547c;color:#fff}
+input::placeholder,textarea::placeholder{color:#8998b7}
+input:focus,textarea:focus,select:focus{border-color:#8e7aff;box-shadow:0 0 0 3px rgba(150,117,255,.18)}
+label{color:#e0e7fb}
+.workflow-step{background:#15213c;border-color:#40527b;color:#c5d0e8}
+.workflow-step strong{color:#ffd166}
+.scene-card,.character-item{background:#111c34;border-color:#40527b}
+.preview-box{background:linear-gradient(145deg,#0c1428,#111d36);border-color:#52658d}
+.notice{background:linear-gradient(110deg,rgba(91,68,27,.55),rgba(55,42,35,.65));border-color:#a17b3e;color:#ffe3a1}
+.info-box{background:#121e37;border-color:#40527b;color:#c5d0e8}
+.message.success{color:#5ce5bd}.message.error{color:#ff91a5}
+.credit-pill{background:linear-gradient(100deg,#3a2c18,#40301a);border-color:#a47a34;color:#ffdb83}
+.studio-hero{border-color:#514b91;background:radial-gradient(ellipse at 82% 22%,rgba(121,94,242,.52),transparent 43%),radial-gradient(ellipse at 15% 100%,rgba(46,173,209,.18),transparent 42%),linear-gradient(120deg,#17213d,#1b1b3a 62%,#2b1e49)}
+.studio-hero h1 span{background:linear-gradient(90deg,#b8a5ff,#63d7ff,#ffd778);background-clip:text;color:transparent}
+.prompt-launch{background:linear-gradient(120deg,#1b2948,#282044);border-color:#4b5c88}
+.tool-tile{border-color:#3b4c73;box-shadow:0 10px 24px rgba(0,0,0,.12)}
+.tool-tile:hover,.inspiration-card:hover{border-color:#a58cff;box-shadow:0 12px 30px rgba(120,94,238,.18)}
+.tool-tile small,.inspiration-card>span{color:#c3b4ff}
+.section-heading h2{color:#fff}
+.asset-banner{border-color:#4b5c88;background:radial-gradient(circle at 80% 50%,rgba(127,97,225,.42),transparent 38%),linear-gradient(120deg,#1b2948,#282044)}
+.photo-rail-card{border-color:#52658d;box-shadow:0 12px 30px rgba(0,0,0,.24)}
+.visual-card{border-color:#52658d;box-shadow:0 12px 30px rgba(0,0,0,.2)}
+.visual-card-copy small{color:#c6b8ff}
+.plan-card.featured{border-color:#a58cff;box-shadow:0 0 0 1px rgba(165,140,255,.2),0 15px 35px rgba(102,80,207,.16)}
+footer{border-top-color:#39476b;color:#aebbd7}
+@media(prefers-reduced-motion:reduce){.btn,.nav-btn,.tool-tile,.photo-rail-card img{transition:none!important}.photo-rail-card img{transform:none!important}}
+
 </style>
 </head>
 <body>
