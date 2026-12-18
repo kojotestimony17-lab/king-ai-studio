@@ -44,13 +44,13 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="side-label">CREATE</div>
 <button class="nav-btn" data-view="story"><span class="nav-icon">📖</span>Story Writer</button>
 <button class="nav-btn" data-view="video"><span class="nav-icon">🎬</span>Video Generator</button>
-<button class="nav-btn" data-view="video" onclick="openCreationMode('Story to Video','text')"><span class="nav-icon">📚</span>Story to Video</button>
-<button class="nav-btn" data-view="video" onclick="openCreationMode('Trailer Maker','text')"><span class="nav-icon">🎞️</span>Trailer Maker</button>
-<button class="nav-btn" data-view="video" onclick="openCreationMode('Dual Drama','text')"><span class="nav-icon">🎭</span>Dual Drama</button>
-<button class="nav-btn" data-view="video" onclick="openCreationMode('Storyboard','text')"><span class="nav-icon">▤</span>Storyboard</button>
-<button class="nav-btn" data-view="video" onclick="openCreationMode('AI Image','image')"><span class="nav-icon">▧</span>AI Image</button>
-<button class="nav-btn" data-view="video" onclick="openCreationMode('Motion Video','image')"><span class="nav-icon">✧</span>Motion Video</button>
-<button class="nav-btn" data-view="video" onclick="openCreationMode('Movie Video','text')"><span class="nav-icon">🎥</span>Movie Video</button>
+<button class="nav-btn" data-view="story-video" onclick="openCreationMode('Story to Video','text')"><span class="nav-icon">📚</span>Story to Video</button>
+<button class="nav-btn" data-view="trailer" onclick="openCreationMode('Trailer Maker','text')"><span class="nav-icon">🎞️</span>Trailer Maker</button>
+<button class="nav-btn" data-view="dual-drama" onclick="openCreationMode('Dual Drama','text')"><span class="nav-icon">🎭</span>Dual Drama</button>
+<button class="nav-btn" data-view="story-video" onclick="openCreationMode('Storyboard','text')"><span class="nav-icon">▤</span>Storyboard</button>
+<button class="nav-btn" data-view="ai-image" onclick="openCreationMode('AI Image','image')"><span class="nav-icon">▧</span>AI Image</button>
+<button class="nav-btn" data-view="motion" onclick="openCreationMode('Motion Video','image')"><span class="nav-icon">✧</span>Motion Video</button>
+<button class="nav-btn" data-view="movie" onclick="openCreationMode('Movie Video','text')"><span class="nav-icon">🎥</span>Movie Video</button>
 <button class="nav-btn" data-view="audio"><span class="nav-icon">🎙️</span>AI Voice</button>
 <div class="side-label">MY STUDIO</div>
 <button class="nav-btn" data-view="projects"><span class="nav-icon">📁</span>My Creations</button>
@@ -196,6 +196,32 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 </div>
 </section>
 
+
+<section class="view" id="view-story-video">
+<div class="page-heading"><div><div class="eyebrow">SCRIPT TO SCENES</div><h1>Story to Video</h1><p>Build a complete scene plan from your story, then send approved scenes individually to the connected short-clip video engine.</p></div></div>
+<div id="storyWorkflowHost"></div>
+</section>
+<section class="view" id="view-trailer">
+<div class="page-heading"><div><div class="eyebrow">CINEMATIC PROMOTION</div><h1>Trailer Maker</h1><p>Plan a short promotional trailer as a sequence of individual cinematic shots.</p></div></div>
+<div class="card"><h3>Trailer shot planner</h3><label for="trailerConcept">Film or story to promote</label><textarea id="trailerConcept" placeholder="Describe the film, its main character, conflict and mood..."></textarea><div class="form-grid"><div><label for="trailerMood">Trailer mood</label><select id="trailerMood"><option>Epic and inspiring</option><option>Mystery and suspense</option><option>Romantic</option><option>Comedy</option><option>Action and adventure</option></select></div><div><label for="trailerLength">Shot plan</label><select id="trailerLength"><option value="3">3 key shots</option><option value="5">5 key shots</option><option value="7">7 key shots</option></select></div></div><div class="notice">This workspace helps prepare trailer shot prompts. It does not automatically edit, join clips, add music or export a finished trailer.</div><button class="btn btn-primary" onclick="handoffPrompt('trailerConcept','text','Trailer Maker')">Continue to video engine</button></div>
+</section>
+<section class="view" id="view-dual-drama">
+<div class="page-heading"><div><div class="eyebrow">TWO-CHARACTER SCENE PLANNER</div><h1>Dual Drama</h1><p>Prepare a dramatic scene built around two characters and their conflict.</p></div></div>
+<div class="card"><h3>Character and scene setup</h3><div class="form-grid"><div><label for="dramaCharacterA">Character A</label><input id="dramaCharacterA" placeholder="Name and description"></div><div><label for="dramaCharacterB">Character B</label><input id="dramaCharacterB" placeholder="Name and description"></div></div><label for="dramaConflict">Scene conflict and dialogue direction</label><textarea id="dramaConflict" placeholder="What do the characters want? What disagreement or emotional moment takes place?"></textarea><div class="notice">This is a scene-planning workspace. A dedicated dialogue-writing and two-character animation engine is not connected. You can send the scene description to the available video engine.</div><button class="btn btn-primary" onclick="handoffDualDrama()">Continue to video engine</button></div>
+</section>
+<section class="view" id="view-ai-image">
+<div class="page-heading"><div><div class="eyebrow">STILL IMAGE CREATION</div><h1>AI Image</h1><p>Prepare an image brief for a future image-generation connection.</p></div></div>
+<div class="card"><h3>Image prompt brief</h3><label for="imageBrief">Describe the picture you want</label><textarea id="imageBrief" placeholder="Describe the subject, setting, composition, lighting and art style..."></textarea><div class="notice">Standalone AI image generation is not connected yet. This page does not generate or charge for an image. You can keep your prompt here and return when an image provider is connected.</div></div>
+</section>
+<section class="view" id="view-motion">
+<div class="page-heading"><div><div class="eyebrow">IMAGE ANIMATION</div><h1>Motion Video</h1><p>Animate a still image using the connected image-to-video workflow.</p></div></div>
+<div class="card"><h3>Motion video setup</h3><label for="motionBrief">Describe the movement you want</label><textarea id="motionBrief" placeholder="Example: The camera slowly moves forward as the character turns toward the sunset..."></textarea><p class="small">Next, upload your reference image and choose the video provider in the clip generator.</p><button class="btn btn-primary" onclick="handoffPrompt('motionBrief','image','Motion Video')">Open image-to-video engine</button></div>
+</section>
+<section class="view" id="view-movie">
+<div class="page-heading"><div><div class="eyebrow">LONG-FORM FILM PLANNING</div><h1>Movie Video</h1><p>Develop a film concept and prepare individual shots for generation.</p></div></div>
+<div class="card"><h3>Movie concept</h3><label for="movieConcept">Describe your movie idea</label><textarea id="movieConcept" placeholder="Write the premise, setting, main characters and key events..."></textarea><div class="notice">Long-form movie editing, automatic clip stitching, soundtrack mixing and final export are not connected. The available video provider generates one short clip per request.</div><button class="btn btn-primary" onclick="handoffPrompt('movieConcept','text','Movie Video')">Continue to video engine</button></div>
+</section>
+
 <section class="view" id="view-audio">
 <div class="page-heading"><div><div class="eyebrow">VOICE AND NARRATION</div><h1>AI Voice Studio</h1><p>Prepare narration and request generated speech from your connected audio service.</p></div></div>
 <div class="workspace-grid">
@@ -276,39 +302,35 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Home",explore:"Explore",assets:"Asset Store",story:"AI Story Writer",video:"AI Video Generator",audio:"AI Voice Studio",projects:"My Creations",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
+ const titles={dashboard:"Home",explore:"Explore",assets:"Asset Store",story:"AI Story Writer",video:"AI Video Generator","story-video":"Story to Video",trailer:"Trailer Maker","dual-drama":"Dual Drama","ai-image":"AI Image",motion:"Motion Video",movie:"Movie Video",audio:"AI Voice Studio",projects:"My Creations",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
  if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
 function startFromHomePrompt(){const prompt=$("homePrompt")?.value.trim();if(!prompt){showView("video");return;}showView("video");$("videoPrompt").value=prompt;}
+function handoffPrompt(sourceId,mode,label){
+ const prompt=$(sourceId)?.value.trim()||"";
+ if(!prompt){showMessage(sourceId==="motionBrief"?"videoMessage":"videoMessage","Add a short description before continuing.","error");return}
+ showView("video");$("videoMode").value=mode;changeVideoMode();$("videoPrompt").value=prompt;
+ $("videoModeNotice").textContent=label+" brief transferred. Review the prompt and provider settings before submitting a generation.";
+ $("videoModeNotice").hidden=false;$("videoPrompt").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function handoffDualDrama(){
+ const a=$("dramaCharacterA").value.trim(),b=$("dramaCharacterB").value.trim(),conflict=$("dramaConflict").value.trim();
+ if(!a||!b||!conflict){alert("Enter both characters and describe their scene first.");return}
+ showView("video");$("videoMode").value="text";changeVideoMode();
+ $("videoPrompt").value="Two-character dramatic scene. Character A: "+a+". Character B: "+b+". Scene and conflict: "+conflict;
+ $("videoModeNotice").textContent="Dual Drama scene brief transferred. The connected engine generates a short clip; dialogue generation and multi-scene assembly are not included.";
+ $("videoModeNotice").hidden=false;$("videoPrompt").scrollIntoView({behavior:"smooth",block:"center"});
+}
 function openCreationMode(label,mode){
- const descriptions={
-  "Story to Video":"Story to Video: use the Story-to-Video Studio below to prepare a script, characters and storyboard. Approved scenes can be sent individually to the connected short-clip video generator. Automatic multi-scene stitching and a dedicated end-to-end Story-to-Video engine are not connected.",
-  "Trailer Maker":"Trailer Maker: opens the text-to-video generator so you can create individual trailer shots. A dedicated trailer template, automatic editing and trailer assembly are not connected.",
-  "Dual Drama":"Dual Drama: opens the text-to-video generator for individual dramatic shots. A dedicated two-character dialogue engine and scene assembly are not connected.",
-  "Storyboard":"Storyboard: opens the script, character and scene planner. It can prepare and send individual scenes to the video generator; automatic storyboard-to-film assembly is not connected.",
-  "AI Image":"AI Image: standalone image generation is not connected. The available image upload option below is for Image to Video, not for creating a still image. Do not submit if you only want a picture.",
-  "Motion Video":"Motion Video: opens the Image to Video workflow. It can animate an uploaded reference image through the selected video provider; a separate motion-control editor is not connected.",
-  "Movie Video":"Movie Video: opens the text-to-video generator for individual short clips. Long-form movie editing, clip stitching, soundtrack and final movie export are not connected."
- };
- const note=$("videoModeNotice");
- const unsupported=label==="AI Image";
- showView("video");
- document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
- const chosen=[...document.querySelectorAll(".nav-btn")].find(b=>b.textContent.trim().includes(label));
- if(chosen)chosen.classList.add("active");
- const select=$("videoMode");
- if(select){select.value=mode;changeVideoMode();}
- if(note){note.textContent=descriptions[label]||label+" opens the available "+(mode==="image"?"image-to-video":"text-to-video")+" workspace. A dedicated "+label+" engine is not connected.";note.hidden=false;}
- const button=$("videoGenerate");
- if(button){button.disabled=unsupported;button.title=unsupported?"Standalone AI Image generation is not connected.":"";button.textContent=unsupported?"AI Image engine not connected":"🎥 Generate Video";}
- if(label==="Story to Video"||label==="Storyboard"){
-  $("storyWorkflow")?.scrollIntoView({behavior:"smooth",block:"start"});
- }else{
-  $("videoPrompt")?.scrollIntoView({behavior:"smooth",block:"center"});
- }
+ const routes={"Story to Video":"story-video","Trailer Maker":"trailer","Dual Drama":"dual-drama","Storyboard":"story-video","AI Image":"ai-image","Motion Video":"motion","Movie Video":"movie"};
+ const route=routes[label]||"video";
+ showView(route);
+ if(route==="video"){ $("videoMode").value=mode;changeVideoMode(); }
+ if(route==="story-video")$("storyWorkflowHost").appendChild($("storyWorkflow"));
+ if(label==="Storyboard")$("topTitle").textContent="Storyboard Planner";
 }
 function toggleMenu(){$("sidebar").classList.toggle("open")}
 function updateDashboardStats(){
@@ -831,6 +853,7 @@ function refreshProjects(){
 }
 
 /* Start up */
+$("storyWorkflowHost").appendChild($("storyWorkflow"));
 changeVideoMode();
 changeVideoProvider();
 initializeSupabase();
