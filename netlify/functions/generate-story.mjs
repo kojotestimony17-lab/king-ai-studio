@@ -140,40 +140,60 @@ export const handler = async (event) => {
 
     // Generate the story.
     failureStage = "Gemini story generation";
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text:
-                "Write a complete, original and engaging story in " +
-                language +
-                ". Include a clear beginning, middle and ending, " +
-                "interesting characters, dialogue, vivid scenes, " +
-                "and a meaningful lesson. Do not write a project brief.\n\n" +
-                "Story idea:\n" + prompt
-            }]
-          }],
-          generationConfig: {
-            temperature: 0.8,
-            maxOutputTokens: 4096
-          }
-        })
+    const geminiUrl =
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
+    const geminiRequest = {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        contents: [{
+          parts: [{
+            text:
+              "Write a complete, original and engaging story in " +
+              language +
+              ". Include a clear beginning, middle and ending, " +
+              "interesting characters, dialogue, vivid scenes, " +
+              "and a meaningful lesson. Do not write a project brief.\n\n" +
+              "Story idea:\n" + prompt
+          }]
+        }],
+        generationConfig: {
+          temperature: 0.8,
+          maxOutputTokens: 4096
+        }
+      })
+    };
+
+    // Retry once when Gemini reports temporary overload or rate limiting.
+    let response;
+    let data;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      response = await fetch(geminiUrl, geminiRequest);
+      data = await response.json().catch(() => ({}));
+
+      if (response.ok) break;
+
+      const geminiMessage = data.error?.message || "";
+      const temporaryCapacityIssue =
+        response.status === 429 ||
+        response.status === 503 ||
+        /high demand|overload|temporar(il)?y unavailable|resource exhausted/i.test(geminiMessage);
+
+      if (!temporaryCapacityIssue || attempt === 1) {
+        console.error("Gemini API error:", data);
+        throw new Error(
+          geminiMessage || "Gemini could not generate the story."
+        );
       }
-    );
 
-    const data = await response.json();
+      console.warn("Gemini is temporarily busy; retrying once.");
+      await new Promise(resolve => setTimeout(resolve, 900));
+    }
 
-    if (!response.ok) {
-      console.error("Gemini API error:", data);
-      throw new Error(
-        data.error?.message || "Gemini could not generate the story."
-      );
+    if (!response?.ok) {
+      throw new Error(data?.error?.message || "Gemini could not generate the story.");
     }
 
     const story = data.candidates?.[0]?.content?.parts
