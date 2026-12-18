@@ -55,33 +55,8 @@ export const handler = async (event) => {
     }
     const job = inserted[0];
 
-    const origin = event.rawUrl ? new URL(event.rawUrl).origin :
-      (event.headers?.origin || "");
-    if (!origin) {
-      await fetch(`${supabaseUrl}/rest/v1/audio_jobs?id=eq.${job.id}`, {
-        method: "PATCH", headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "failed", error_message: "Could not determine the site URL.", updated_at: new Date().toISOString() })
-      });
-      return reply(500, { error: "Could not start the narration worker." });
-    }
-    const workerResponse = await fetch(`${origin}/.netlify/functions/generate-audio-background`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-audio-worker-secret": serviceKey },
-      body: JSON.stringify({ job_id: job.id })
-    });
-    if (!workerResponse.ok && workerResponse.status !== 202) {
-      const detail = await workerResponse.text().catch(() => "");
-      await fetch(`${supabaseUrl}/rest/v1/audio_jobs?id=eq.${job.id}`, {
-        method: "PATCH", headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "failed", error_message: "Could not start background processing.", updated_at: new Date().toISOString() })
-      });
-      const diagnostic = detail.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 180);
-      console.error("Audio worker invocation failed:", workerResponse.status, diagnostic);
-      return reply(502, {
-        error: "The narration worker could not start (HTTP " + workerResponse.status + "). " +
-          (diagnostic ? "Server response: " + diagnostic : "Check the Netlify function logs.")
-      });
-    }
+    // The browser starts the background function on the same preview origin.
+    // This avoids server-to-server requests being intercepted by Netlify preview login.
     return reply(202, { job_id: job.id, status: "pending" });
   } catch (error) {
     console.error("Audio job submission error:", error);
