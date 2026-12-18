@@ -426,20 +426,19 @@ function safeFilename(name){return(name||"kingsley-project").replace(/[^a-z0-9-_
 
 function renderStoryMarkdown(markdown){
  const escapeHtml=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
- const inline=value=>escapeHtml(value).replace(/\\*\\*(.+?)\\*\\*/g,"<strong>$1</strong>").replace(/(^|[^\\w])\\*(?!\\s)(.+?)(?<!\\s)\\*(?!\\w)/g,"$1<em>$2</em>");
- const lines=String(markdown||"").replace(/\\([*_])/g,"$1").replace(/\\r\\n?/g,"\\n").split("\\n");
+ const inline=value=>escapeHtml(value).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/(^|[^\w])\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g,"$1<em>$2</em>");
+ const lines=String(markdown||"").replace(/\\([*_])/g,"$1").replace(/\r\n?/g,"\n").split("\n");
  const blocks=[];let paragraph=[];
  const flush=()=>{if(paragraph.length){blocks.push("<p>"+paragraph.map(inline).join("<br>")+"</p>");paragraph=[];}};
  for(const line of lines){
-  const heading=line.match(/^(#{1,6})\\s+(.+?)\\s*#*$/);
+  const heading=line.match(/^(#{1,6})\s+(.+?)\s*#*$/);
   if(heading){flush();const level=heading[1].length;blocks.push("<h"+level+">"+inline(heading[2])+"</h"+level+">");}
-  else if(/^\\s*(---+|\\*\\*\\*+|___+)\\s*$/.test(line)){flush();blocks.push("<hr>");}
+  else if(/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)){flush();blocks.push("<hr>");}
   else if(!line.trim()){flush();}
   else paragraph.push(line);
  }
  flush();return blocks.join("");
 }
-
 async function generateStory(){
  const title=$("storyTitle").value.trim(),idea=$("storyIdea").value.trim();
  if(!title||!idea){showMessage("storyMessage","Enter a title and describe your story idea.","error");return}
