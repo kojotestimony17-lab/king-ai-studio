@@ -107,6 +107,11 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
  </div>
  <label for="workflowScript">Story or video script (up to 12,000 characters)</label>
  <textarea id="workflowScript" maxlength="12000" placeholder="Paste a complete story or script here. Separate paragraphs to help identify scene changes."></textarea>
+ <div class="form-grid" style="margin-top:12px">
+  <div><label for="workflowMaxDuration">Maximum finished video length</label><select id="workflowMaxDuration" onchange="updateWorkflowDurationSummary()"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="240">4 minutes</option><option value="300" selected>5 minutes (maximum)</option></select></div>
+  <div><label>Planned storyboard length</label><div class="field-hint" id="workflowDurationSummary" aria-live="polite">0 seconds planned · maximum 300 seconds</div></div>
+ </div>
+ <div class="notice">The finished-video limit is 5 minutes (300 seconds). Set a duration for each scene below. This is currently a storyboard planning limit; automatic clip stitching and final export are still to be implemented.</div>
  <div class="workflow-actions">
   <button class="btn btn-secondary" type="button" onclick="loadGeneratedStoryIntoWorkflow()">Use my AI-written story</button>
   <button class="btn btn-primary" type="button" onclick="buildWorkflowStoryboard()">Create storyboard</button>
@@ -418,9 +423,19 @@ function buildWorkflowStoryboard(){
   parts=[];
   for(let i=0;i<sentences.length;i+=3)parts.push(sentences.slice(i,i+3).join(" ").trim());
  }
- workflowScenes=parts.map((text,index)=>({title:"Scene "+(index+1),text}));
+ workflowScenes=parts.map((text,index)=>({title:"Scene "+(index+1),text,duration:10}));
  renderWorkflowScenes();
  showMessage("workflowMessage","Storyboard created. Review and edit the scenes before animating them.","success");
+}
+function getWorkflowPlannedDuration(){
+ return workflowScenes.reduce((total,scene)=>total+(Number(scene.duration)||10),0);
+}
+function updateWorkflowDurationSummary(){
+ const total=getWorkflowPlannedDuration(),limit=Number($("workflowMaxDuration")?.value)||300;
+ const summary=$("workflowDurationSummary");if(!summary)return;
+ summary.textContent=total+" seconds planned ("+Math.floor(total/60)+"m "+(total%60)+"s) · maximum "+limit+" seconds";
+ summary.style.color=total>limit?"#d9534f":"";
+ $("workflowSceneCount").textContent=workflowScenes.length+" scenes · "+total+" sec";
 }
 function renderWorkflowScenes(){
  const root=$("workflowScenes");root.innerHTML="";
@@ -432,6 +447,11 @@ function renderWorkflowScenes(){
   const title=document.createElement("input");title.value=scene.title;title.addEventListener("input",()=>scene.title=title.value);
   const bodyLabel=document.createElement("label");bodyLabel.textContent="Scene description and action";
   const body=document.createElement("textarea");body.value=scene.text;body.addEventListener("input",()=>scene.text=body.value);
+  const durationLabel=document.createElement("label");durationLabel.textContent="Planned clip duration";
+  const duration=document.createElement("select");
+  [4,5,6,8,10,12].forEach(seconds=>{const option=document.createElement("option");option.value=String(seconds);option.textContent=seconds+" seconds";duration.appendChild(option)});
+  duration.value=String(scene.duration||10);
+  duration.addEventListener("change",()=>{const previous=scene.duration||10;scene.duration=Number(duration.value);const limit=Number($("workflowMaxDuration").value)||300;if(getWorkflowPlannedDuration()>limit){scene.duration=previous;duration.value=String(previous);showMessage("workflowMessage","That change would exceed the "+limit+"-second finished-video limit.","error")}updateWorkflowDurationSummary()});
   const actions=document.createElement("div");actions.className="workflow-actions";
   const use=document.createElement("button");use.type="button";use.className="btn btn-primary";use.textContent="Use this scene in video generator";
   use.addEventListener("click",()=>useWorkflowScene(index));
@@ -441,8 +461,9 @@ function renderWorkflowScenes(){
   down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
   remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
-  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,actions);root.appendChild(card);
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,durationLabel,duration,actions);root.appendChild(card);
  });
+ updateWorkflowDurationSummary();
 }
 function addWorkflowCharacter(){
  const name=$("workflowCharacterName").value.trim(),look=$("workflowCharacterLook").value.trim();
