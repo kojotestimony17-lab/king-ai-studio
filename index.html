@@ -495,9 +495,15 @@ async function checkVideoStatus(videoId,provider){
  const response=await fetch(endpoint+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
  return readFunctionResponse(response);
 }
+function updateVideoProviderHint(){
+ const runway=$("videoProvider").value==="runway";
+ if(runway){const seconds=Number($("videoDuration").value)||5;const cost=(seconds*0.12).toFixed(2);$("providerHint").textContent="Runway Gen-4.5 · 720p · estimated $"+cost+" ("+(seconds*12)+" credits) for this "+seconds+"-second clip. No charge until you press Generate Video. Check Runway pricing before submitting."}
+ else $("providerHint").textContent="Agnes AI supports 4–12 second clips. Provider charges or credits may apply.";
+}
 function changeVideoProvider(){
  const runway=$("videoProvider").value==="runway";
- $("providerHint").textContent=runway?"Runway Gen-4.5 supports 5- or 10-second clips. Runway credits will be used only after you press Generate Video.":"Agnes AI supports 4–12 second clips. Provider charges or credits may apply.";
+ $("videoDuration").onchange=updateVideoProviderHint;
+ updateVideoProviderHint();
  $("videoDuration").innerHTML=runway?'<option value="5">5 seconds</option><option value="10">10 seconds</option>':'<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option>';
  $("videoQuality").innerHTML=runway?'<option value="720p">720p</option>':'<option value="720p">720p</option>';
  $("videoJobInfo").textContent=runway?"Runway Gen-4.5 selected. No request has been submitted.":"Agnes AI selected. No request has been submitted.";
@@ -508,7 +514,7 @@ async function generateVideo(){
  if(mode==="image"&&!referenceImageData){showMessage("videoMessage","Upload a reference image for Image to Video.","error");return}
  const button=$("videoGenerate");button.disabled=true;button.textContent="Submitting video request…";
  $("videoPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Submitting your video request…</div>';
- $("videoActions").hidden=true;$("videoJobInfo").textContent="Connecting to Agnes AI…";
+ $("videoActions").hidden=true;$("videoJobInfo").textContent=provider==="runway"?"Connecting to Runway…":"Connecting to Agnes AI…";
  showMessage("videoMessage","Submitting your request. Do not close this page while the video is processing.");
  currentVideoUrl="";
  const payload={
