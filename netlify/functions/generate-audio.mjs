@@ -75,8 +75,12 @@ export const handler = async (event) => {
         method: "PATCH", headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ status: "failed", error_message: "Could not start background processing.", updated_at: new Date().toISOString() })
       });
-      console.error("Audio worker invocation failed:", workerResponse.status, detail.slice(0, 300));
-      return reply(502, { error: "The narration job could not be started. Please try again." });
+      const diagnostic = detail.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 180);
+      console.error("Audio worker invocation failed:", workerResponse.status, diagnostic);
+      return reply(502, {
+        error: "The narration worker could not start (HTTP " + workerResponse.status + "). " +
+          (diagnostic ? "Server response: " + diagnostic : "Check the Netlify function logs.")
+      });
     }
     return reply(202, { job_id: job.id, status: "pending" });
   } catch (error) {
