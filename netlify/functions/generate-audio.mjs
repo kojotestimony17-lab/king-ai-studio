@@ -1,4 +1,6 @@
 
+import { randomUUID } from "node:crypto";
+
 export const handler = async (event) => {
   const headers = {
     "Content-Type": "application/json"
@@ -82,7 +84,10 @@ export const handler = async (event) => {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Accept": "application/json"
+            "Accept": "application/json",
+            ...(process.env.ABENA_API_KEY
+              ? { "Authorization": `Bearer ${process.env.ABENA_API_KEY}`, "Idempotency-Key": randomUUID() }
+              : {})
           },
           body: JSON.stringify({ text, voice, speed: 1.0 }),
           signal: controller.signal
@@ -120,7 +125,7 @@ export const handler = async (event) => {
     if (!response.ok || data.status !== "success") {
       const retryAfter = response.headers.get("retry-after");
       return {
-        statusCode: response.status === 503 ? 503 : 502,
+        statusCode: [401, 402, 429, 503].includes(response.status) ? response.status : 502,
         headers: retryAfter ? { ...headers, "Retry-After": retryAfter } : headers,
         body: JSON.stringify({
           error: data.message || data.error || "Narration generation failed.",
