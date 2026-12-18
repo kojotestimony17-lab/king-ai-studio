@@ -24,6 +24,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 .notice{padding:13px;border:1px solid #594a2b;background:#2a2418;color:#e9d39e;border-radius:10px;font-size:11px;line-height:1.6;margin-top:14px}.info-box{padding:13px;border:1px solid var(--line);background:#0b1324;color:var(--muted);border-radius:10px;font-size:12px;line-height:1.6;margin-top:12px}.message{font-size:12px;line-height:1.6;margin-top:12px;color:var(--muted);overflow-wrap:anywhere}.message.error{color:var(--red)}.message.success{color:var(--green)}
 .file-drop{border:1px dashed #52617c;border-radius:12px;padding:18px;text-align:center;background:#0b1324}.file-drop input{border:0;padding:8px;background:transparent}.result-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.history-list{display:grid;gap:10px}.history-item{display:flex;justify-content:space-between;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:13px}.history-item strong{font-size:13px}.history-item small{display:block;color:var(--muted);margin-top:5px;font-size:11px}
 .plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.plan-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}.plan-card.featured{border-color:var(--purple)}.plan-card h3{margin:0 0 12px}.plan-number{font-size:26px;color:var(--gold);font-weight:900}.plan-card ul{padding-left:18px;color:var(--muted);font-size:12px;line-height:2;min-height:130px}.auth-wrap{max-width:620px;margin:auto}.auth-wrap .card{margin-bottom:15px}footer{border-top:1px solid var(--line);padding:25px 30px;text-align:center;color:var(--muted);font-size:11px}.mobile-menu{display:none}
+.workflow-card{margin-bottom:18px}.workflow-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:15px 0}.workflow-step{padding:10px;border:1px solid var(--line);border-radius:9px;background:#0b1324;font-size:11px;color:var(--muted)}.workflow-step strong{display:block;color:var(--gold);font-size:12px;margin-bottom:4px}.scene-list{display:grid;gap:12px;margin-top:14px}.scene-card{border:1px solid var(--line);border-radius:11px;padding:13px;background:#0b1324}.scene-card textarea{min-height:90px}.character-list{display:grid;gap:8px;margin-top:10px}.character-item{padding:10px;border:1px solid var(--line);border-radius:9px;background:#0b1324;font-size:12px}.workflow-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}@media(max-width:600px){.workflow-steps{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:1050px){.sidebar{width:210px}.main{margin-left:210px}.stat-grid{grid-template-columns:repeat(2,1fr)}.plan-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.sidebar{transform:translateX(-100%);transition:transform .25s;width:250px}.sidebar.open{transform:translateX(0);box-shadow:15px 0 50px #0009}.main{margin-left:0}.mobile-menu{display:inline-flex}.topbar{padding:0 15px}.content{padding:19px 14px}.workspace-grid{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr 1fr}.form-grid.three{grid-template-columns:1fr 1fr}.page-heading h1{font-size:23px}.hero{padding:25px}}
 @media(max-width:480px){.quick-grid,.form-grid,.form-grid.three,.plan-grid{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}.history-item{align-items:flex-start;flex-direction:column}.hero h1{font-size:30px}}
@@ -95,6 +96,40 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 
 <section class="view" id="view-video">
 <div class="page-heading"><div><div class="eyebrow">AI VIDEO WORKSPACE</div><h1>Video Generator</h1><p>Describe a scene or upload an image to create a video clip.</p></div></div>
+<div class="card workflow-card" id="storyWorkflow">
+ <h3>✨ Story-to-Video Studio</h3>
+ <p class="small">Build your video in stages. Prepare a script, define recurring characters, split it into scenes, review each scene, then animate approved scenes one at a time.</p>
+ <div class="workflow-steps">
+  <div class="workflow-step"><strong>01 · Script</strong>Prepare your story</div>
+  <div class="workflow-step"><strong>02 · Cast</strong>Describe characters</div>
+  <div class="workflow-step"><strong>03 · Storyboard</strong>Review every scene</div>
+  <div class="workflow-step"><strong>04 · Compose</strong>Animate approved scenes</div>
+ </div>
+ <label for="workflowScript">Story or video script (up to 12,000 characters)</label>
+ <textarea id="workflowScript" maxlength="12000" placeholder="Paste a complete story or script here. Separate paragraphs to help identify scene changes."></textarea>
+ <div class="workflow-actions">
+  <button class="btn btn-secondary" type="button" onclick="loadGeneratedStoryIntoWorkflow()">Use my AI-written story</button>
+  <button class="btn btn-primary" type="button" onclick="buildWorkflowStoryboard()">Create storyboard</button>
+ </div>
+ <div class="message" id="workflowMessage" aria-live="polite"></div>
+ <div class="form-grid" style="margin-top:14px">
+  <div>
+   <label for="workflowCharacterName">Character name</label>
+   <input id="workflowCharacterName" placeholder="e.g. Ama">
+  </div>
+  <div>
+   <label for="workflowCharacterLook">Character appearance and personality</label>
+   <input id="workflowCharacterLook" placeholder="e.g. young Ghanaian girl, yellow dress, curious">
+  </div>
+ </div>
+ <div class="workflow-actions"><button class="btn btn-secondary" type="button" onclick="addWorkflowCharacter()">＋ Add character to cast</button></div>
+ <div id="workflowCharacters" class="character-list"><p class="small">No characters added yet. Add descriptions to help keep your cast consistent between scenes.</p></div>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap">
+  <h3 style="margin:0">Storyboard scenes</h3><span class="small" id="workflowSceneCount">0 scenes</span>
+ </div>
+ <div id="workflowScenes" class="scene-list"><p class="small">Your scenes will appear here after you create the storyboard.</p></div>
+ <div class="notice">Engine status: Agnes AI is the currently connected video provider. This first workflow prepares and reviews scenes without generating video. Additional engines and automatic fallback require separate provider integrations and API keys. Video generation is started only when you choose to animate a scene.</div>
+</div>
 <div class="workspace-grid">
 <div class="card"><h3>🎬 Create your video</h3>
 <label for="videoMode">Generation mode</label><select id="videoMode" onchange="changeVideoMode()"><option value="text">Text to Video</option><option value="image">Image to Video</option></select>
@@ -351,6 +386,79 @@ function saveStory(){
 }
 function useStoryForVideo(){if(!generatedStory){alert("Generate a story first.");return}$("videoPrompt").value=generatedStory.slice(0,5000);showView("video")}
 
+/* STORY-TO-VIDEO WORKFLOW */
+let workflowScenes=[];
+let workflowCharacters=[];
+function loadGeneratedStoryIntoWorkflow(){
+ if(!generatedStory){showMessage("workflowMessage","Write a story first, or paste your script above.","error");return}
+ $("workflowScript").value=generatedStory.slice(0,12000);
+ showMessage("workflowMessage","Your generated story has been added to the video script.","success");
+}
+function buildWorkflowStoryboard(){
+ const script=$("workflowScript").value.trim();
+ if(!script){showMessage("workflowMessage","Paste or write a story before creating scenes.","error");return}
+ if(script.length>12000){showMessage("workflowMessage","Keep the script within 12,000 characters.","error");return}
+ let parts=script.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+ if(parts.length<2){
+  const sentences=script.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[script];
+  parts=[];
+  for(let i=0;i<sentences.length;i+=3)parts.push(sentences.slice(i,i+3).join(" ").trim());
+ }
+ workflowScenes=parts.map((text,index)=>({title:"Scene "+(index+1),text}));
+ renderWorkflowScenes();
+ showMessage("workflowMessage","Storyboard created. Review and edit the scenes before animating them.","success");
+}
+function renderWorkflowScenes(){
+ const root=$("workflowScenes");root.innerHTML="";
+ $("workflowSceneCount").textContent=workflowScenes.length+" scene"+(workflowScenes.length===1?"":"s");
+ if(!workflowScenes.length){root.innerHTML='<p class="small">No scenes yet.</p>';return}
+ workflowScenes.forEach((scene,index)=>{
+  const card=document.createElement("div");card.className="scene-card";
+  const heading=document.createElement("label");heading.textContent="Scene "+(index+1)+" title";
+  const title=document.createElement("input");title.value=scene.title;title.addEventListener("input",()=>scene.title=title.value);
+  const bodyLabel=document.createElement("label");bodyLabel.textContent="Scene description and action";
+  const body=document.createElement("textarea");body.value=scene.text;body.addEventListener("input",()=>scene.text=body.value);
+  const actions=document.createElement("div");actions.className="workflow-actions";
+  const use=document.createElement("button");use.type="button";use.className="btn btn-primary";use.textContent="Use this scene in video generator";
+  use.addEventListener("click",()=>useWorkflowScene(index));
+  const up=document.createElement("button");up.type="button";up.className="btn btn-secondary";up.textContent="Move up";up.disabled=index===0;
+  up.addEventListener("click",()=>{[workflowScenes[index-1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index-1]];renderWorkflowScenes()});
+  const down=document.createElement("button");down.type="button";down.className="btn btn-secondary";down.textContent="Move down";down.disabled=index===workflowScenes.length-1;
+  down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
+  const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
+  remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,actions);root.appendChild(card);
+ });
+}
+function addWorkflowCharacter(){
+ const name=$("workflowCharacterName").value.trim(),look=$("workflowCharacterLook").value.trim();
+ if(!name||!look){showMessage("workflowMessage","Enter a character name and appearance first.","error");return}
+ workflowCharacters.push({name,look});$("workflowCharacterName").value="";$("workflowCharacterLook").value="";
+ renderWorkflowCharacters();showMessage("workflowMessage",name+" added to the cast.","success");
+}
+function renderWorkflowCharacters(){
+ const root=$("workflowCharacters");root.innerHTML="";
+ if(!workflowCharacters.length){root.innerHTML='<p class="small">No characters added yet.</p>';return}
+ workflowCharacters.forEach((character,index)=>{
+  const item=document.createElement("div");item.className="character-item";
+  const strong=document.createElement("strong");strong.textContent=character.name;
+  const description=document.createElement("div");description.className="small";description.textContent=character.look;
+  const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.style.marginTop="8px";remove.textContent="Remove";
+  remove.addEventListener("click",()=>{workflowCharacters.splice(index,1);renderWorkflowCharacters()});
+  item.append(strong,description,remove);root.appendChild(item);
+ });
+}
+function useWorkflowScene(index){
+ const scene=workflowScenes[index];if(!scene)return;
+ const cast=workflowCharacters.map(c=>c.name+": "+c.look).join("\n");
+ $("videoMode").value="text";changeVideoMode();
+ $("videoPrompt").value=scene.title+". "+scene.text+(cast?"\nCharacter continuity:\n"+cast:"");
+ $("videoStyle").focus();
+ $("videoJobInfo").textContent="Scene "+(index+1)+" is ready. Review the prompt and settings, then choose Generate Video when ready.";
+ showMessage("workflowMessage","Scene "+(index+1)+" has been loaded into the clip generator. No video has been generated yet.","success");
+ $("videoPrompt").scrollIntoView({behavior:"smooth",block:"center"});
+}
+ 
 /* VIDEO GENERATOR */
 function changeVideoMode(){
  const imageMode=$("videoMode").value==="image";$("imageUploadArea").hidden=!imageMode;
