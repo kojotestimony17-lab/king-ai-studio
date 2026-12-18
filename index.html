@@ -1152,7 +1152,7 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
  const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Creating your "+type.toLowerCase()+" with the free image service. This can take a little while.");
  try{
   animLastImageRequest=Date.now();
-  const url="https://image.pollinations.ai/prompt/"+encodeURIComponent(detailedPrompt)+"?width=768&height=768";
+  const imageHeight=type==="Background"?432:768;const url="https://image.pollinations.ai/prompt/"+encodeURIComponent(detailedPrompt)+"?width=768&height="+imageHeight;
   const response=await fetch(url,{mode:"cors",cache:"no-store"});
   if(!response.ok)throw new Error(response.status===429?"The free image service is busy or rate-limited. Please wait before trying again.":"The image service returned HTTP "+response.status+".");
   const blob=await response.blob();
