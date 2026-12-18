@@ -28,19 +28,32 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 @media(max-width:1050px){.sidebar{width:210px}.main{margin-left:210px}.stat-grid{grid-template-columns:repeat(2,1fr)}.plan-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.sidebar{transform:translateX(-100%);transition:transform .25s;width:250px}.sidebar.open{transform:translateX(0);box-shadow:15px 0 50px #0009}.main{margin-left:0}.mobile-menu{display:inline-flex}.topbar{padding:0 15px}.content{padding:19px 14px}.workspace-grid{grid-template-columns:1fr}.quick-grid{grid-template-columns:1fr 1fr}.form-grid.three{grid-template-columns:1fr 1fr}.page-heading h1{font-size:23px}.hero{padding:25px}}
 @media(max-width:480px){.quick-grid,.form-grid,.form-grid.three,.plan-grid{grid-template-columns:1fr}.stat-grid{grid-template-columns:1fr 1fr}.history-item{align-items:flex-start;flex-direction:column}.hero h1{font-size:30px}}
+
+/* Cinematic creator interface refresh */
+.sidebar{overflow-y:auto}.side-label{letter-spacing:1.6px;font-size:10px;margin-top:22px}.nav-btn{border-radius:10px;margin:3px 0;padding:11px 12px}.nav-btn.active{background:linear-gradient(100deg,rgba(128,101,239,.24),rgba(128,101,239,.07));box-shadow:inset 3px 0 var(--purple2);color:#fff}.studio-hero{min-height:300px;border:1px solid #2b3554;border-radius:22px;padding:36px;display:grid;grid-template-columns:1.2fr .8fr;align-items:center;overflow:hidden;position:relative;background:radial-gradient(ellipse at 80% 30%,rgba(113,82,214,.38),transparent 42%),linear-gradient(120deg,#111a30,#15172b 58%,#211b3d);box-shadow:0 22px 65px rgba(0,0,0,.2)}.studio-hero-copy{position:relative;z-index:2}.studio-hero h1{font-size:clamp(34px,5vw,54px);line-height:1.06;letter-spacing:-1.8px;margin:13px 0}.studio-hero h1 span{background:linear-gradient(90deg,#a99aff,#e4a9ff,#f4c879);background-clip:text;color:transparent}.studio-hero p{max-width:520px;color:#bdc7d9;line-height:1.7}.hero-art{height:240px;position:relative;display:grid;place-items:center}.art-core{width:132px;height:132px;border-radius:38px;display:grid;place-items:center;font-size:64px;font-weight:800;color:#fff;background:linear-gradient(145deg,#8d76f4,#392d79);box-shadow:0 0 85px rgba(148,120,255,.55),inset 0 1px 1px #fff8;transform:rotate(-12deg)}.art-core span{font-size:22px;color:#f5d18a;position:absolute;transform:translate(47px,-44px)}.art-orbit{position:absolute;border:1px solid rgba(204,190,255,.35);border-radius:50%;transform:rotate(-28deg)}.orbit-one{width:230px;height:130px}.orbit-two{width:270px;height:190px;transform:rotate(42deg)}.art-tag{position:absolute;font-size:9px;letter-spacing:2px;color:#e1d9ff}.tag-top{top:18px;right:12%}.tag-bottom{bottom:15px;left:7%}.prompt-launch{margin:20px 0 24px;padding:22px;background:linear-gradient(120deg,#151f35,#171d32);border:1px solid #34415f}.prompt-launch h2,.section-heading h2{margin:5px 0;font-size:22px}.prompt-launch textarea{margin:12px 0 8px;min-height:76px;background:#0b1323;border-color:#354361}.prompt-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.section-heading{display:flex;justify-content:space-between;align-items:end;gap:14px;margin:28px 0 14px}.section-heading p{margin:5px 0;color:var(--muted);font-size:13px}.tool-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.tool-tile{cursor:pointer;min-height:180px;border:1px solid #2a3852;border-radius:16px;padding:19px;background:linear-gradient(145deg,#141f32,#101827);transition:transform .18s,border-color .18s}.tool-tile:hover,.inspiration-card:hover{transform:translateY(-3px);border-color:#7764c6}.tool-tile>span{font-size:26px;display:block;margin-bottom:18px}.tool-tile small,.inspiration-card>span{font-size:9px;letter-spacing:1.5px;color:#a99aff}.tool-tile h3{font-size:16px;margin:6px 0}.tool-tile p,.inspiration-card p{font-size:12px;line-height:1.55;color:#aab7ca;margin:0}.tool-purple{background:linear-gradient(145deg,#211d3c,#121a2b)}.tool-blue{background:linear-gradient(145deg,#142d42,#111a2b)}.tool-gold{background:linear-gradient(145deg,#332b20,#171d2b)}.tool-pink{background:linear-gradient(145deg,#35213a,#171a2d)}.inspiration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.inspiration-card{min-height:160px;padding:20px;border:1px solid #2b3851;border-radius:16px;cursor:pointer;display:flex;flex-direction:column;justify-content:end;transition:transform .18s,border-color .18s}.inspiration-card h3{font-size:19px;margin:9px 0 5px}.inspire-story{background:radial-gradient(circle at 80% 15%,#684c8a,transparent 45%),linear-gradient(135deg,#24203d,#121b2c)}.inspire-film{background:radial-gradient(circle at 80% 15%,#9b5b42,transparent 45%),linear-gradient(135deg,#30222b,#121b2c)}.inspire-motion{background:radial-gradient(circle at 80% 15%,#397a84,transparent 45%),linear-gradient(135deg,#18333d,#121b2c)}.asset-banner{padding:30px;border:1px solid #34415f;border-radius:18px;background:radial-gradient(circle at 80% 50%,rgba(127,97,225,.3),transparent 35%),linear-gradient(120deg,#151f35,#18182e);display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.asset-banner>div:first-child{max-width:600px}.asset-banner h2{font-size:25px;margin:8px 0}.asset-banner p{color:#b6c2d5;line-height:1.6}.asset-symbol{font-size:100px;color:#a99aff;padding:0 30px}.explore-tools{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.studio-hero{grid-template-columns:1fr .55fr;padding:26px}.hero-art{transform:scale(.8)}}@media(max-width:600px){.studio-hero{grid-template-columns:1fr;padding:24px;min-height:0}.hero-art{height:125px;transform:scale(.65);margin-top:4px}.tool-grid,.explore-tools,.inspiration-grid{grid-template-columns:1fr 1fr}.tool-tile{min-height:160px;padding:15px}.asset-symbol{font-size:60px;padding:0}.asset-banner{padding:20px}.section-heading{align-items:flex-start;flex-direction:column}.prompt-footer{align-items:flex-start;flex-direction:column}}@media(max-width:390px){.tool-grid,.explore-tools,.inspiration-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
 <div class="brand">KINGSLEY <span>AI STUDIO</span></div>
-<div class="side-label">WORKSPACE</div>
-<button class="nav-btn active" data-view="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
-<button class="nav-btn" data-view="story"><span class="nav-icon">📖</span>AI Story Writer</button>
-<button class="nav-btn" data-view="video"><span class="nav-icon">🎬</span>AI Video Generator</button>
-<button class="nav-btn" data-view="audio"><span class="nav-icon">🎙️</span>AI Voice Studio</button>
+<div class="side-label">DISCOVER</div>
+<button class="nav-btn active" data-view="dashboard"><span class="nav-icon">⌂</span>Home</button>
+<button class="nav-btn" data-view="explore"><span class="nav-icon">✦</span>Explore</button>
+<button class="nav-btn" data-view="assets"><span class="nav-icon">▧</span>Asset Store</button>
+<div class="side-label">CREATE</div>
+<button class="nav-btn" data-view="story"><span class="nav-icon">📖</span>Story Writer</button>
+<button class="nav-btn" data-view="video"><span class="nav-icon">🎬</span>Video Generator</button>
+<button class="nav-btn" data-view="video" onclick="openCreationMode('Story to Video','text')"><span class="nav-icon">📚</span>Story to Video</button>
+<button class="nav-btn" data-view="video" onclick="openCreationMode('Trailer Maker','text')"><span class="nav-icon">🎞️</span>Trailer Maker</button>
+<button class="nav-btn" data-view="video" onclick="openCreationMode('Dual Drama','text')"><span class="nav-icon">🎭</span>Dual Drama</button>
+<button class="nav-btn" data-view="video" onclick="openCreationMode('Storyboard','text')"><span class="nav-icon">▤</span>Storyboard</button>
+<button class="nav-btn" data-view="video" onclick="openCreationMode('AI Image','image')"><span class="nav-icon">▧</span>AI Image</button>
+<button class="nav-btn" data-view="video" onclick="openCreationMode('Motion Video','image')"><span class="nav-icon">✧</span>Motion Video</button>
+<button class="nav-btn" data-view="video" onclick="openCreationMode('Movie Video','text')"><span class="nav-icon">🎥</span>Movie Video</button>
+<button class="nav-btn" data-view="audio"><span class="nav-icon">🎙️</span>AI Voice</button>
 <div class="side-label">MY STUDIO</div>
-<button class="nav-btn" data-view="projects"><span class="nav-icon">📁</span>My Projects</button>
+<button class="nav-btn" data-view="projects"><span class="nav-icon">📁</span>My Creations</button>
 <button class="nav-btn" data-view="plans"><span class="nav-icon">💎</span>Plans & Credits</button>
 <button class="nav-btn" data-view="account"><span class="nav-icon">👤</span>My Account</button>
 <button class="nav-btn" data-view="help"><span class="nav-icon">❔</span>Help & Information</button>
@@ -54,23 +67,47 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="content">
 
 <section class="view active" id="view-dashboard">
-<div class="hero"><div class="eyebrow">WELCOME TO YOUR CREATIVE STUDIO</div><h1>Make your ideas<br><span style="color:var(--purple2)">come alive.</span></h1><p>Create stories, generate AI video clips, and make voice narration from one workspace. Start with a story or go directly to the video generator.</p><div class="hero-actions"><button class="btn btn-primary" onclick="showView('video')">🎬 Create a Video</button><button class="btn btn-secondary" onclick="showView('story')">✍️ Write a Story</button></div></div>
+<div class="studio-hero">
+ <div class="studio-hero-copy"><div class="eyebrow">YOUR AI CREATIVE PLAYGROUND</div><h1>Dream it.<br><span>Bring it to life.</span></h1><p>Turn a simple idea into stories, cinematic videos and voice experiences — all from one creative studio.</p><div class="hero-actions"><button class="btn btn-primary" onclick="showView('video')">✦ Start creating</button><button class="btn btn-secondary" onclick="showView('explore')">Explore tools</button></div></div>
+ <div class="hero-art" aria-label="Abstract cinematic creative artwork"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-core">K<span>✦</span></div><div class="art-tag tag-top">IMAGINE</div><div class="art-tag tag-bottom">CREATE · INSPIRE</div></div>
+</div>
+<div class="prompt-launch card"><div><div class="eyebrow">WHAT WOULD YOU LIKE TO CREATE?</div><h2>Start with an idea</h2></div><textarea id="homePrompt" rows="2" placeholder="Describe your story, scene or video idea..."></textarea><div class="prompt-footer"><span class="small">Your idea is the beginning of something great.</span><button class="btn btn-primary" onclick="startFromHomePrompt()">Create with AI ↗</button></div></div>
 <div class="stat-grid">
-<div class="stat"><span>MY ACCOUNT</span><strong id="dashAccount">Guest</strong><span>Account status</span></div>
-<div class="stat"><span>SELECTED PLAN</span><strong id="dashPlan">Basic</strong><span>Plan selection preview</span></div>
-<div class="stat"><span>SAVED PROJECTS</span><strong id="dashProjects">0</strong><span>Saved in this browser</span></div>
-<div class="stat"><span>GENERATIONS</span><strong id="dashGenerations">0</strong><span>Local activity history</span></div>
+<div class="stat"><span>MY ACCOUNT</span><strong id="dashAccount">Guest</strong><span>Account status</span></div><div class="stat"><span>SELECTED PLAN</span><strong id="dashPlan">Basic</strong><span>Plan selection preview</span></div><div class="stat"><span>SAVED PROJECTS</span><strong id="dashProjects">0</strong><span>Saved in this browser</span></div><div class="stat"><span>GENERATIONS</span><strong id="dashGenerations">0</strong><span>Local activity history</span></div>
 </div>
-<div class="page-heading"><div><div class="eyebrow">CREATE SOMETHING NEW</div><h1 style="font-size:21px">Your creative tools</h1><p>Choose a workspace to begin.</p></div></div>
-<div class="quick-grid">
-<div class="quick-card" onclick="showView('story')"><div class="emoji">📖</div><h3>AI Story Writer</h3><p>Turn your idea into a complete story, script or folktale.</p></div>
-<div class="quick-card" onclick="showView('video')"><div class="emoji">🎬</div><h3>AI Video Generator</h3><p>Create video clips from text prompts or a reference image.</p></div>
-<div class="quick-card" onclick="showView('audio')"><div class="emoji">🎙️</div><h3>AI Voice Studio</h3><p>Turn your narration text into spoken audio where supported.</p></div>
-<div class="quick-card" onclick="showView('projects')"><div class="emoji">📁</div><h3>My Projects</h3><p>Find recent work and generated media saved in this browser.</p></div>
-<div class="quick-card" onclick="showView('plans')"><div class="emoji">💎</div><h3>Plans & Credits</h3><p>Review the proposed plans and allowance information.</p></div>
-<div class="quick-card" onclick="showView('account')"><div class="emoji">👤</div><h3>My Account</h3><p>Create an account or sign in to save your stories online.</p></div>
+<div class="section-heading"><div><div class="eyebrow">PICK YOUR WORKFLOW</div><h2>Creative tools</h2><p>Choose how you want to bring your idea to life.</p></div><button class="btn btn-secondary" onclick="showView('explore')">View all tools →</button></div>
+<div class="tool-grid">
+<div class="tool-tile tool-purple" onclick="showView('story')"><span>📖</span><small>WRITE</small><h3>AI Story Writer</h3><p>Build folktales, scripts and original stories.</p></div>
+<div class="tool-tile tool-blue" onclick="showView('video')"><span>🎬</span><small>GENERATE</small><h3>AI Video</h3><p>Turn prompts and images into video clips.</p></div>
+<div class="tool-tile tool-gold" onclick="showView('audio')"><span>🎙️</span><small>NARRATE</small><h3>AI Voice Studio</h3><p>Prepare narration and generate speech.</p></div>
+<div class="tool-tile tool-pink" onclick="showView('projects')"><span>▧</span><small>ORGANISE</small><h3>My Creations</h3><p>Return to saved work and project history.</p></div>
 </div>
-<div class="notice">Generation availability depends on your connected AI provider, API credentials, provider limits and Netlify function configuration. Plan allowances shown here are previews, not active billing or credit balances.</div>
+<div class="section-heading"><div><div class="eyebrow">GET INSPIRED</div><h2>Explore creative directions</h2><p>Choose a starting point for your next project.</p></div></div>
+<div class="inspiration-grid">
+<div class="inspiration-card inspire-story" onclick="showView('story')"><span>01 / STORY</span><h3>Legends & folktales</h3><p>Give a new voice to unforgettable stories.</p></div>
+<div class="inspiration-card inspire-film" onclick="openCreationMode('Trailer Maker','text')"><span>02 / CINEMA</span><h3>Movie moments</h3><p>Shape a scene with a cinematic feel.</p></div>
+<div class="inspiration-card inspire-motion" onclick="openCreationMode('Motion Video','image')"><span>03 / MOTION</span><h3>Bring images to life</h3><p>Start from a visual reference.</p></div>
+</div>
+<div class="notice">Provider-based generation depends on working API access, provider limits and Netlify configuration. Some creative modes are presented as guided starting points and are not separate connected AI engines yet. Plan previews do not activate billing.</div>
+</section>
+
+<section class="view" id="view-explore">
+<div class="page-heading"><div><div class="eyebrow">DISCOVER YOUR NEXT IDEA</div><h1>Explore</h1><p>Choose a creative workflow to get started.</p></div></div>
+<div class="tool-grid explore-tools">
+<div class="tool-tile tool-purple" onclick="showView('story')"><span>📖</span><small>WRITE</small><h3>Story to Script</h3><p>Develop an idea into a story or script.</p></div>
+<div class="tool-tile tool-blue" onclick="openCreationMode('Text to Video','text')"><span>🎬</span><small>VIDEO</small><h3>Text to Video</h3><p>Describe a scene for video generation.</p></div>
+<div class="tool-tile tool-gold" onclick="openCreationMode('Image to Video','image')"><span>🖼️</span><small>VIDEO</small><h3>Image to Video</h3><p>Use an image as the visual starting point.</p></div>
+<div class="tool-tile tool-pink" onclick="openCreationMode('Trailer Maker','text')"><span>🎞️</span><small>FILM</small><h3>Trailer Maker</h3><p>Plan a short cinematic preview.</p></div>
+<div class="tool-tile tool-purple" onclick="openCreationMode('Storyboard','text')"><span>▤</span><small>PRE-PRODUCTION</small><h3>Storyboard</h3><p>Shape a scene idea before generating.</p></div>
+<div class="tool-tile tool-blue" onclick="showView('audio')"><span>🎙️</span><small>VOICE</small><h3>AI Voice</h3><p>Prepare narration for your project.</p></div>
+</div>
+<div class="notice">These cards open the available Kingsley workspaces. Dedicated image generation, trailer editing, dual-drama and storyboard engines will require their own provider integrations before they can generate those outputs.</div>
+</section>
+
+<section class="view" id="view-assets">
+<div class="page-heading"><div><div class="eyebrow">YOUR CREATIVE RESOURCES</div><h1>Asset Store</h1><p>Keep track of the creative assets and project material you use in Kingsley.</p></div></div>
+<div class="asset-banner"><div><div class="eyebrow">YOUR WORKSPACE LIBRARY</div><h2>One place for your creative work.</h2><p>Generated projects and saved items appear in My Creations. Upload-based asset management and a browsable stock library are not connected yet.</p><button class="btn btn-primary" onclick="showView('projects')">Open My Creations</button></div><div class="asset-symbol">▧</div></div>
+<div class="tool-grid"><div class="tool-tile" onclick="showView('projects')"><span>📁</span><small>LIBRARY</small><h3>Saved projects</h3><p>Review work saved on this device.</p></div><div class="tool-tile" onclick="showView('story')"><span>✍️</span><small>START FRESH</small><h3>New story</h3><p>Create a script or story to use in a project.</p></div><div class="tool-tile" onclick="showView('video')"><span>🎥</span><small>START FRESH</small><h3>New video</h3><p>Open the video creation workspace.</p></div></div>
 </section>
 
 <section class="view" id="view-story">
@@ -95,7 +132,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 </section>
 
 <section class="view" id="view-video">
-<div class="page-heading"><div><div class="eyebrow">AI VIDEO WORKSPACE</div><h1>Video Generator</h1><p>Describe a scene or upload an image to create a video clip.</p></div></div>
+<div class="page-heading"><div><div class="eyebrow">AI VIDEO WORKSPACE</div><h1>Video Generator</h1><p>Describe a scene or upload an image to create a video clip.</p></div></div><div class="notice" id="videoModeNotice" hidden></div>
 <div class="card workflow-card" id="storyWorkflow">
  <h3>✨ Story-to-Video Studio</h3>
  <p class="small">Build your video in stages. Prepare a script, define recurring characters, split it into scenes, review each scene, then animate approved scenes one at a time.</p>
@@ -239,11 +276,14 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Dashboard",story:"AI Story Writer",video:"AI Video Generator",audio:"AI Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
+ const titles={dashboard:"Home",explore:"Explore",assets:"Asset Store",story:"AI Story Writer",video:"AI Video Generator",audio:"AI Voice Studio",projects:"My Creations",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";$("sidebar").classList.remove("open");
  if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
+
+function startFromHomePrompt(){const prompt=$("homePrompt")?.value.trim();if(!prompt){showView("video");return;}showView("video");$("videoPrompt").value=prompt;}
+function openCreationMode(label,mode){showView("video");const select=$("videoMode");if(select){select.value=mode;changeVideoMode();}const note=$("videoModeNotice");if(note){note.textContent=label+" opens the available "+(mode==="image"?"image-to-video":"text-to-video")+" workspace. A dedicated "+label+" engine is not connected yet.";note.hidden=false;} }
 function toggleMenu(){$("sidebar").classList.toggle("open")}
 function updateDashboardStats(){
  $("dashProjects").textContent=localProjects.length;$("dashGenerations").textContent=readCount();
