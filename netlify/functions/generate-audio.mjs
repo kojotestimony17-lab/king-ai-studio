@@ -18,13 +18,22 @@ export const handler = async (event) => {
     const body = JSON.parse(event.body || "{}");
 
     const text = body.text;
-    const voice = body.voice || "abena_twi_medium";
-
+    const requestedVoice = String(body.voice || "female").toLowerCase();
+    const language = String(body.language || "Twi (Akan)").trim().toLowerCase();
+    const voiceMap = {
+      "english": { female: "akua_eng_medium", male: "kwabena_eng_medium" },
+      "twi (akan)": { female: "abena_twi_medium", male: "kofi_twi_medium" },
+      "twi": { female: "abena_twi_medium", male: "kofi_twi_medium" },
+      "ewe": { male: "mawuli_ewe" },
+      "hausa": { male: "abubakar_hau" }
+    };
+    const languageVoices = voiceMap[language];
+    const voice = languageVoices?.[requestedVoice] ||
+      (languageVoices && Object.values(languageVoices).includes(requestedVoice) ? requestedVoice : "");
     const allowedVoices = [
-      "abena_twi_medium",
-      "ama_twi_medium",
-      "yaa_twi_medium",
-      "kofi_twi_medium"
+      "akua_eng_medium", "kwabena_eng_medium",
+      "abena_twi_medium", "ama_twi_medium", "yaa_twi_medium", "kofi_twi_medium",
+      "mawuli_ewe", "abubakar_hau"
     ];
 
     if (!text || typeof text !== "string") {
@@ -47,12 +56,14 @@ export const handler = async (event) => {
       };
     }
 
-    if (!allowedVoices.includes(voice)) {
+    if (!voice || !allowedVoices.includes(voice)) {
       return {
         statusCode: 400,
         headers,
         body: JSON.stringify({
-          error: "Invalid narrator voice."
+          error: languageVoices
+            ? "The selected voice is not available for " + body.language + ". Choose a supported voice and gender."
+            : "The speech provider does not currently support " + (body.language || "this language") + ". Available languages include English, Twi (Akan), Ewe and Hausa."
         })
       };
     }
