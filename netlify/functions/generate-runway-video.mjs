@@ -74,8 +74,8 @@ async function runwayRequest(path, apiKey, options = {}) {
 
 function safeError(error) {
   return String(error?.message || "Unknown Runway error.")
-    .replace(/Bearer\\s+\\S+/gi, "Bearer [redacted]")
-    .replace(/(api[_ -]?key|token|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[redacted]")
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/(api[_ -]?key|token|secret)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
     .slice(0, 500);
 }
 
@@ -109,14 +109,14 @@ export const handler = async (event) => {
         return reply(400, { error: "Runway Gen-4.5 supports 5- or 10-second clips in this generator." });
       }
       if (mode === "image" && (typeof body.imageData !== "string" ||
-          !/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(body.imageData) ||
+          !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/i.test(body.imageData) ||
           body.imageData.length > 4_500_000)) {
         return reply(400, { error: "Please upload a valid PNG, JPG or WebP reference image under 3 MB." });
       }
 
       const promptText = prompt +
-        (body.style ? "\\nVisual style: " + String(body.style).slice(0, 80) : "") +
-        (body.negativePrompt ? "\\nAvoid: " + String(body.negativePrompt).slice(0, 120) : "");
+        (body.style ? "\nVisual style: " + String(body.style).slice(0, 80) : "") +
+        (body.negativePrompt ? "\nAvoid: " + String(body.negativePrompt).slice(0, 120) : "");
       if (promptText.length > 1000) {
         return reply(400, { error: "The combined Runway prompt is too long. Shorten the description or optional style/avoid text." });
       }
@@ -145,7 +145,7 @@ export const handler = async (event) => {
     const task = await runwayRequest("/v1/tasks/" + encodeURIComponent(taskId), apiKey);
     const status = String(task.status || "PENDING").toLowerCase();
     const output = Array.isArray(task.output) ? task.output : [];
-    const videoUrl = output.find(value => typeof value === "string" && /^https:\\/\\//i.test(value)) || "";
+    const videoUrl = output.find(value => typeof value === "string" && /^https:\/\//i.test(value)) || "";
     const failed = ["failed", "cancelled"].includes(status);
     return reply(200, {
       status,
