@@ -128,7 +128,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
   <h3 style="margin:0">Storyboard scenes</h3><span class="small" id="workflowSceneCount">0 scenes</span>
  </div>
  <div id="workflowScenes" class="scene-list"><p class="small">Your scenes will appear here after you create the storyboard.</p></div>
- <div class="notice">Engine status: Agnes AI remains the active video-generation provider. Runway API connection checking has been added, but Runway video generation is not connected yet. This workflow prepares and reviews scenes without generating video. No automatic fallback is enabled.</div>
+ <div class="notice" id="engineStatus">Agnes AI and Runway Gen-4.5 are available as separate video engines. Runway API key connection has been verified; actual video generation still needs a successful test. This workflow prepares and reviews scenes without generating video. No automatic fallback is enabled.</div>
 </div>
 <div class="workspace-grid">
 <div class="card"><h3>🎬 Create your video</h3>
@@ -140,7 +140,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div><label for="videoStyle">Visual style</label><select id="videoStyle"><option>3D Animation</option><option>Cartoon</option><option>Realistic</option><option>African Folktale Animation</option><option>Cinematic</option><option>Anime</option></select></div>
 <div><label for="videoDuration">Clip duration</label><select id="videoDuration"><option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option></select></div>
 <div><label for="videoRatio">Aspect ratio</label><select id="videoRatio"><option value="16:9">Landscape 16:9</option><option value="9:16">Portrait 9:16</option><option value="1:1">Square 1:1</option></select></div>
-<div><label for="videoQuality">Quality</label><select id="videoQuality"><option value="720p">720p</option></select><div class="field-hint">Agnes Video 2.5 Flash currently supports 720p.</div></div>
+<div><label for="videoQuality">Quality</label><select id="videoQuality"><option value="720p">720p</option></select><div class="field-hint" id="qualityHint">Agnes Video 2.5 Flash currently supports 720p.</div></div>
 </div>
 <label for="videoNegative">Things to avoid (optional)</label><input id="videoNegative" placeholder="Blurry image, distorted faces, text...">
 <div class="notice">This generator submits one short clip per request. Video generation may use Agnes provider credits or incur provider charges. Check your provider account and pricing before generating.</div>
@@ -497,15 +497,16 @@ async function checkVideoStatus(videoId,provider){
 }
 function updateVideoProviderHint(){
  const runway=$("videoProvider").value==="runway";
- if(runway){const seconds=Number($("videoDuration").value)||5;const cost=(seconds*0.12).toFixed(2);$("providerHint").textContent="Runway Gen-4.5 · 720p · estimated $"+cost+" ("+(seconds*12)+" credits) for this "+seconds+"-second clip. No charge until you press Generate Video. Check Runway pricing before submitting."}
+ if(runway){const seconds=Number($("videoDuration").value)||5;const credits=seconds*12;const cost=(credits*0.01).toFixed(2);$("providerHint").textContent="Runway Dev Gen-4.5 list rate: 12 credits ($0.12) per second at 720p. This "+seconds+"-second clip is estimated at "+credits+" credits ($"+cost+"). Runway charges for a submitted generation; check your Runway Dev credit balance before submitting."}
  else $("providerHint").textContent="Agnes AI supports 4–12 second clips. Provider charges or credits may apply.";
 }
 function changeVideoProvider(){
  const runway=$("videoProvider").value==="runway";
+ $("videoDuration").innerHTML=runway?'<option value="5">5 seconds</option><option value="10">10 seconds</option>':'<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option>';
+ $("videoQuality").innerHTML='<option value="720p">720p</option>';
+ $("qualityHint").textContent=runway?"Runway Gen-4.5 outputs 720p video.":"Agnes Video 2.5 Flash currently supports 720p.";
  $("videoDuration").onchange=updateVideoProviderHint;
  updateVideoProviderHint();
- $("videoDuration").innerHTML=runway?'<option value="5">5 seconds</option><option value="10">10 seconds</option>':'<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option>';
- $("videoQuality").innerHTML=runway?'<option value="720p">720p</option>':'<option value="720p">720p</option>';
  $("videoJobInfo").textContent=runway?"Runway Gen-4.5 selected. No request has been submitted.":"Agnes AI selected. No request has been submitted.";
 }
 async function generateVideo(){
