@@ -191,8 +191,8 @@ export const handler = async (event) => {
   } catch (error) {
     const rawMessage = typeof error?.message === "string" ? error.message : "Unknown provider error.";
     const safeDetails = rawMessage
-      .replace(/Bearer\\s+\\S+/gi, "Bearer [redacted]")
-      .replace(/(api[_ -]?key|token|secret)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[redacted]")
+      .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+      .replace(/(api[_ -]?key|token|secret)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
       .slice(0, 500);
     console.error("Video function error:", safeDetails);
     return reply(502, {
