@@ -224,7 +224,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 /* KINGSLEY AI STUDIO */
 const SUPABASE_URL="https://qfppszrjwrnzqtihtclt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
-const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",runwayTest:"/.netlify/functions/test-runway"};
+const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",runwayTest:"/.netlify/functions/test-runway"};
 
 let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects();
 
@@ -671,30 +671,56 @@ async function generateVideo(){
 
 /* AUDIO GENERATOR */
 $("audioText").addEventListener("input",()=>{$("charCount").textContent=$("audioText").value.length});
+function configureAudioVoices(){
+ const language=$("audioLanguage").value.toLowerCase();
+ const voice=$("audioVoice");
+ const female=voice.querySelector('option[value="female"]');
+ const male=voice.querySelector('option[value="male"]');
+ const maleOnly=["ewe","hausa"].includes(language);
+ female.disabled=maleOnly;
+ if(maleOnly)voice.value="male";
+}
+$("audioLanguage").addEventListener("change",configureAudioVoices);
+configureAudioVoices();
+async function getAudioJobStatus(jobId){
+ const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+ const token=data.session?.access_token;if(!token)throw new Error("Your sign-in session expired. Please sign in again.");
+ const url=API.audioStatus+"?job_id="+encodeURIComponent(jobId);
+ const response=await fetch(url,{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ return readFunctionResponse(response);
+}
 async function generateAudio(){
  const text=$("audioText").value.trim();
  if(!text){showMessage("audioMessage","Enter the narration text first.","error");return}
  if(text.length>500){showMessage("audioMessage","Keep narration to 500 characters or fewer for this service.","error");return}
- const button=$("audioGenerate");button.disabled=true;button.textContent="Generating voice…";
- $("audioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Generating narration…</div>';
- $("audioActions").hidden=true;currentAudioUrl="";
+ const button=$("audioGenerate");button.disabled=true;button.textContent="Submitting narration…";
+ $("audioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Preparing narration…</div>';
+ $("audioActions").hidden=true;$("audioActions").hidden=true;currentAudioUrl="";
  try{
-  const data=await postFunction(API.audio,{text,prompt:text,language:$("audioLanguage").value,voice:$("audioVoice").value});
-  if(typeof data.audio_base64==="string"&&data.audio_base64){
-   const binary=atob(data.audio_base64);const bytes=new Uint8Array(binary.length);
-   for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-   const mimeType=typeof data.mime_type==="string"?data.mime_type:"audio/wav";
-   currentAudioUrl=URL.createObjectURL(new Blob([bytes],{type:mimeType}));
-  }else{
-   currentAudioUrl=extractMediaUrl(data,"audio");
+  const created=await postFunction(API.audio,{text,language:$("audioLanguage").value,voice:$("audioVoice").value});
+  if(!created.job_id)throw new Error("The narration service did not return a job ID.");
+  let completedData=null;
+  for(let attempt=0;attempt<120;attempt++){
+   if(attempt===0)showMessage("audioMessage","Your narration is queued. Waiting for the voice service…");
+   button.textContent="Generating voice… "+Math.min(attempt+1,120)+"/120";
+   await sleep(3000);
+   const status=await getAudioJobStatus(created.job_id);
+   if(status.status==="completed"){completedData=status;break}
+   if(status.status==="failed")throw new Error(status.error||"The speech provider could not complete this narration.");
+   $("audioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Narration is '+(status.status||"processing")+'…</div>';
   }
-  if(!currentAudioUrl)throw new Error("The audio function did not return audio data.");
+  if(!completedData)throw new Error("Narration is still processing. Please wait a little and try checking again.");
+  if(typeof completedData.audio_base64!=="string"||!completedData.audio_base64)throw new Error("The completed narration did not include audio data.");
+  const binary=atob(completedData.audio_base64);const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  const mimeType=typeof completedData.mime_type==="string"?completedData.mime_type:"audio/wav";
+  currentAudioUrl=URL.createObjectURL(new Blob([bytes],{type:mimeType}));
   $("audioPreview").innerHTML="";const audio=document.createElement("audio");audio.src=currentAudioUrl;audio.controls=true;
   $("audioPreview").appendChild(audio);$("audioDownload").href=currentAudioUrl;$("audioDownload").download="kingsley-narration.wav";$("audioActions").hidden=false;
   showMessage("audioMessage","Narration generated. You can listen or download it.","success");addGeneration();
  }catch(error){
   $("audioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⚠️</span>Audio generation did not complete.</div>';
-  showMessage("audioMessage",error.message+" Check the generate-audio function and provider configuration in Netlify.","error");
+  showMessage("audioMessage",error.message,"error");
  }finally{button.disabled=false;button.textContent="🎙️ Generate Narration"}
 }
 
