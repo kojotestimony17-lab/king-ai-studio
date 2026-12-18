@@ -178,6 +178,13 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 
 <section class="view" id="view-plans">
 <div class="page-heading"><div><div class="eyebrow">MEMBERSHIP</div><h1>Plans & Credits</h1><p>Review proposed plans. Selecting a plan does not charge you or activate a subscription.</p></div></div>
+<div class="card" style="margin-bottom:16px">
+  <div class="eyebrow">YOUR STUDIO CREDITS</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div><div class="plan-number" id="creditBalance">Loading…</div><p class="small" id="creditBalanceMessage">Checking your account balance…</p></div>
+    <button class="btn btn-secondary" type="button" onclick="refreshCreditBalance()">↻ Refresh balance</button>
+  </div>
+</div>
 <div class="plan-grid">
 <div class="plan-card"><h3>Basic</h3><div class="plan-number">10 min</div><p class="small">Proposed video allowance per month</p><ul><li>Story writing</li><li>Core creative tools</li><li>English option</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Basic')">Select Basic</button></div>
 <div class="plan-card"><h3>Standard</h3><div class="plan-number">20 min</div><p class="small">Proposed video allowance per month</p><ul><li>Basic features</li><li>More language options</li><li>Creative styles</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Standard')">Select Standard</button></div>
@@ -217,7 +224,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 /* KINGSLEY AI STUDIO */
 const SUPABASE_URL="https://qfppszrjwrnzqtihtclt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
-const API={story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",runwayTest:"/.netlify/functions/test-runway"};
+const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",runwayTest:"/.netlify/functions/test-runway"};
 
 let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects();
 
@@ -234,7 +241,7 @@ function showView(name){
  const view=$("view-"+name);if(view)view.classList.add("active");
  const titles={dashboard:"Dashboard",story:"AI Story Writer",video:"AI Video Generator",audio:"AI Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";$("sidebar").classList.remove("open");
- if(name==="projects")refreshProjects();window.scrollTo({top:0,behavior:"smooth"});
+ if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
 function toggleMenu(){$("sidebar").classList.toggle("open")}
@@ -269,12 +276,32 @@ async function initializeSupabase(){
  }catch(error){$("authStatus").textContent="Account service unavailable: "+error.message}
 }
 async function updateAuthUI(user){
- currentUser=user||null;$("authForm").hidden=!!currentUser;$("signedInPanel").hidden=!currentUser;
+ currentUser=user||null;
+ if(currentUser){refreshCreditBalance()}else{const balance=$("creditBalance");if(balance)balance.textContent="—";const message=$("creditBalanceMessage");if(message)message.textContent="Sign in to view your studio credits."}$("authForm").hidden=!!currentUser;$("signedInPanel").hidden=!currentUser;
  $("signedInEmail").textContent=currentUser?"Signed in as "+currentUser.email:"";
  $("authStatus").textContent=currentUser?"Your account is connected. You can save stories to your Supabase account.":"You are not signed in. Log in or create an account to save stories online.";
  $("sideUser").textContent=currentUser?(currentUser.user_metadata?.display_name||"My Account"):"Guest account";
  $("sideEmail").textContent=currentUser?currentUser.email:"Log in to save stories online";updateDashboardStats();
 }
+async function refreshCreditBalance(){
+ const balance=$("creditBalance"),message=$("creditBalanceMessage");
+ if(!balance||!message)return;
+ if(!currentUser||!supabaseClient){balance.textContent="—";message.textContent="Sign in to view your studio credits.";return}
+ balance.textContent="Loading…";message.textContent="Checking your account balance…";
+ try{
+  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+  const token=data.session?.access_token;if(!token)throw new Error("Please sign in again.");
+  const response=await fetch(API.credits,{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+  const result=await readFunctionResponse(response);
+  if(!Number.isSafeInteger(Number(result.balance)))throw new Error("The credit service returned an invalid balance.");
+  balance.textContent=Number(result.balance).toLocaleString()+" credits";
+  message.textContent="Your available Kingsley AI Studio credit balance.";
+ }catch(error){
+  balance.textContent="Unavailable";
+  message.textContent=error.message||"Could not load your credit balance. Try refreshing.";
+ }
+}
+
 async function signUp(){
  if(!supabaseClient){showMessage("authMessage","Account service is not ready.","error");return}
  const email=$("authEmail").value.trim(),password=$("authPassword").value,name=$("displayName").value.trim();
