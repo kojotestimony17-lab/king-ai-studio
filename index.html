@@ -434,7 +434,7 @@ footer{border-top-color:#55467e;color:#c6c8e7}
    <button class="btn btn-primary btn-block" id="animGenerate">✦ Generate image</button>
    <div class="message" id="animGenerateMessage" aria-live="polite">Write a prompt and generate your first character, place or object.</div>
    <div class="animator-generated-wrap"><div class="animator-panel-head"><h3>Your generated assets</h3><span class="small" id="animAssetCount">0 created</span></div><div class="animator-generated" id="animGeneratedAssets"><span class="small">Your generated images will appear here.</span></div></div>
-   <p class="field-hint">The free image service is rate-limited to approximately one image every 45 seconds per IP. It may take a little while to create an image.</p>
+   <p class="field-hint">Images are generated with Google AI Studio. Usage limits and any charges depend on your Google AI Studio account and model availability.</p>
   </aside>
   <div class="card animator-stage-panel">
    <div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Drag your generated images into position</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animClear">Clear scene</button></div></div>
@@ -458,7 +458,7 @@ footer{border-top-color:#55467e;color:#c6c8e7}
     <div class="animator-timeline-row"><label for="animDuration">Duration</label><input id="animDuration" type="range" min="5" max="30" value="10"><strong id="animDurationLabel">10 seconds</strong><span class="small" id="animClock">00:00</span></div>
     <div class="animator-layers"><div class="animator-layer-list" id="animLayerList"><span class="small">Your generated scene layers will appear here.</span></div><button class="btn btn-secondary" id="animDeleteLayer">Delete selected layer</button></div>
     <div class="message" id="animMessage" aria-live="polite">Generate an image to add your first layer.</div>
-    <div class="notice">Image generation uses Pollinations Classic free service with strict shared rate limits. Scene movement and WebM export run locally in your browser. This creates motion from generated artwork; realistic AI acting, automatic lip-sync and frame-by-frame character animation are not included.</div>
+    <div class="notice">Image generation uses Google AI Studio through a secure Netlify function. Scene movement and WebM export run locally in your browser. This creates motion from generated artwork; realistic AI acting, automatic lip-sync and frame-by-frame character animation are not included.</div>
    </div>
   </div>
  </div>
@@ -1156,27 +1156,23 @@ let animLastImageRequest=0;
 document.getElementById("animGenerate").addEventListener("click",async()=>{
  const prompt=document.getElementById("animPrompt").value.trim(),type=document.getElementById("animAssetType").value,style=document.getElementById("animArtStyle").value;
  if(!prompt){animGenerateMessage("Describe the image you want to create first.",true);return}
- const wait=46000-(Date.now()-animLastImageRequest);
- if(wait>0){animGenerateMessage("The free image service allows about one image every 45 seconds per IP. Please wait "+Math.ceil(wait/1000)+" seconds before generating again.",true);return}
+ const wait=12000-(Date.now()-animLastImageRequest);
+ if(wait>0){animGenerateMessage("Please wait "+Math.ceil(wait/1000)+" seconds before sending another Google image request.",true);return}
  let detailedPrompt=prompt+". "+style+", high-quality 2D animation artwork, clear shapes, appealing colours.";
- if(type==="Character")detailedPrompt+=" Show one complete character from head to toe, centered, in a readable pose, isolated against a simple clean plain white background. No text, no labels, no collage.";
+ if(type==="Character")detailedPrompt+=" Show one complete character from head to toe, centered in a readable pose, isolated against a simple clean plain white background. No text, no labels, no collage.";
  else if(type==="Background")detailedPrompt+=" Create a wide 16:9 environment background only. No characters, no people, no text, no labels.";
  else detailedPrompt+=" Show one main "+type.toLowerCase()+" clearly, centered, isolated against a simple clean plain white background. No text, no labels, no collage.";
- const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Creating your "+type.toLowerCase()+" with the free image service. This can take a little while.");
+ const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Sending your prompt to Google AI Studio. This may take a little while.");
  try{
   animLastImageRequest=Date.now();
-  const imageHeight=type==="Background"?432:768;const url="https://image.pollinations.ai/prompt/"+encodeURIComponent(detailedPrompt)+"?width=768&height="+imageHeight;
-  const response=await fetch(url,{mode:"cors",cache:"no-store"});
-  if(!response.ok)throw new Error(response.status===429?"The free image service is busy or rate-limited. Please wait before trying again.":"The image service returned HTTP "+response.status+".");
-  const blob=await response.blob();
-  if(!blob.type.startsWith("image/"))throw new Error("The image service did not return a valid image. Please try a simpler prompt.");
-  const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Could not read the generated image."));reader.readAsDataURL(blob)});
-  const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src};
-  animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);animGenerateMessage("Your image is ready and has been added to the scene.");
- }catch(error){
-  const message=String(error.message||"");
-  animGenerateMessage(message.includes("Failed to fetch")?"Could not reach the free image service. It may be busy or temporarily unavailable. Please try again later.":message,true);
- }finally{btn.disabled=false;btn.textContent="✦ Generate image"}
+  const response=await fetch("/.netlify/functions/generate-animator-image",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:detailedPrompt,type,style})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Google image generation failed (HTTP "+response.status+").");
+  if(!result.image||!result.image.startsWith("data:image/"))throw new Error("Google did not return a usable image. Please try another prompt.");
+  const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src:result.image};
+  animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);animGenerateMessage("Google AI Studio created your image and added it to the scene.");
+ }catch(error){animGenerateMessage(String(error.message||"Google AI Studio image generation failed."),true)}
+ finally{btn.disabled=false;btn.textContent="✦ Generate image"}
 });
 function animApplyTextCommand(raw){
  const msg=String(raw||"").trim().toLowerCase();
