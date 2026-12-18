@@ -422,7 +422,11 @@ async function generateStory(){
   if(typeof data.story!=="string"||!data.story.trim())throw new Error("The story service did not return a story.");
   generatedStory=data.story.trim();$("storyResult").textContent=generatedStory;addGeneration();showMessage("storyMessage","Your story has been generated.","success");
  }catch(error){$("storyResult").textContent="Story generation failed.\n\n"+error.message+"\n\nCheck that your generate-story Netlify function is deployed and its AI provider key is configured.";showMessage("storyMessage",error.message,"error")}
- finally{button.disabled=false;button.textContent="✨ Generate My Story"}
+ finally{
+  button.disabled=false;
+  button.textContent="✨ Generate My Story";
+  if(currentUser)refreshCreditBalance();
+ }
 }
 function copyStory(){
  if(!generatedStory){alert("Generate a story first.");return}
