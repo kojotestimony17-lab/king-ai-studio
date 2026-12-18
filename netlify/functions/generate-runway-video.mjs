@@ -100,8 +100,19 @@ export const handler = async (event) => {
 
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
       const duration = Number(body.duration);
-      const ratio = body.aspectRatio === "9:16" ? "720:1280" : "1280:720";
       const mode = body.mode === "image" ? "image" : "text";
+      const requestedRatio = typeof body.aspectRatio === "string" ? body.aspectRatio : "16:9";
+      const supportedRatios = mode === "image"
+        ? { "16:9": "1280:720", "9:16": "720:1280", "1:1": "960:960" }
+        : { "16:9": "1280:720", "9:16": "720:1280" };
+      const ratio = supportedRatios[requestedRatio];
+      if (!ratio) {
+        return reply(400, {
+          error: mode === "text"
+            ? "Runway Gen-4.5 Text to Video supports Landscape 16:9 or Portrait 9:16. Square 1:1 is available with Image to Video."
+            : "Runway Gen-4.5 Image to Video supports Landscape 16:9, Portrait 9:16, or Square 1:1."
+        });
+      }
       if (prompt.length < 5 || prompt.length > 850) {
         return reply(400, { error: "For Runway Gen-4.5, keep the video description between 5 and 850 characters." });
       }
