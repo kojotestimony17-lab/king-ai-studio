@@ -12,7 +12,7 @@
 .sidebar{position:fixed;inset:0 auto 0 0;width:245px;background:var(--sidebar);border-right:1px solid var(--line);padding:22px 15px;z-index:20;display:flex;flex-direction:column;overflow-y:auto}
 .brand{font-size:18px;font-weight:900;letter-spacing:.5px;padding:8px 10px 25px}.brand span{color:var(--gold)}.side-label{font-size:10px;color:#71829b;font-weight:800;letter-spacing:1.5px;padding:15px 12px 8px}
 .nav-btn{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid transparent;background:transparent;color:var(--muted);padding:12px;border-radius:10px;margin:2px 0;font-weight:650;font-size:13px}.nav-btn:hover,.nav-btn.active{background:#1b2540;color:white;border-color:#34365e}.nav-btn.active{box-shadow:inset 3px 0 var(--purple)}.nav-icon{width:22px;text-align:center;font-size:17px}.sidebar-bottom{margin-top:auto;padding-top:20px}.profile-mini{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:13px}.profile-mini small{display:block;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
-.main{margin-left:245px;min-height:100vh}.topbar{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(8,13,24,.94);position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}.topbar-title{font-size:14px;font-weight:800}.topbar-right{display:flex;align-items:center;gap:12px}.status-dot{width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block;margin-right:6px}
+.main{margin-left:245px;min-height:100vh}.topbar{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:rgba(8,13,24,.94);position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}.topbar-title{font-size:14px;font-weight:800}.topbar-right{display:flex;align-items:center;gap:12px}.credit-pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #66512c;border-radius:999px;background:#2a2418;color:#f3bd59;font-size:12px;font-weight:850;white-space:nowrap}.credit-pill .credit-value{color:#fff}.status-dot{width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block;margin-right:6px}
 .content{max-width:1450px;margin:auto;padding:30px}.view{display:none}.view.active{display:block}.page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:25px}.page-heading h1{font-size:28px;margin:0 0 8px}.page-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}.eyebrow{color:var(--gold);font-size:10px;font-weight:900;letter-spacing:1.8px;margin-bottom:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:21px}.card h2,.card h3{margin-top:0}.card h3{font-size:15px}.muted{color:var(--muted)}.small{font-size:12px;line-height:1.6;color:var(--muted)}
 .btn{border:0;border-radius:9px;padding:12px 16px;font-weight:800;font-size:13px;display:inline-flex;justify-content:center;align-items:center;gap:8px}.btn-primary{background:var(--purple);color:white}.btn-primary:hover{background:var(--purple2)}.btn-secondary{background:var(--panel2);color:white;border:1px solid var(--line)}.btn-danger{background:#48232e;color:#ffb0b0;border:1px solid #713747}.btn-block{width:100%}.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
@@ -49,7 +49,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="main">
 <header class="topbar">
 <div class="topbar-right"><button class="btn btn-secondary mobile-menu" onclick="toggleMenu()">☰</button><span class="topbar-title" id="topTitle">Dashboard</span></div>
-<div class="topbar-right"><span class="small"><span class="status-dot"></span>Studio</span><button class="btn btn-secondary" onclick="showView('account')">My Account</button></div>
+<div class="topbar-right"><span class="credit-pill" id="creditTopbar" title="Your available account credits">🪙 <span class="credit-value" id="creditTopbarValue">Loading…</span></span><span class="small"><span class="status-dot"></span>Studio</span><button class="btn btn-secondary" onclick="showView('account')">My Account</button></div>
 </header>
 <div class="content">
 
@@ -277,28 +277,31 @@ async function initializeSupabase(){
 }
 async function updateAuthUI(user){
  currentUser=user||null;
- if(currentUser){refreshCreditBalance()}else{const balance=$("creditBalance");if(balance)balance.textContent="—";const message=$("creditBalanceMessage");if(message)message.textContent="Sign in to view your studio credits."}$("authForm").hidden=!!currentUser;$("signedInPanel").hidden=!currentUser;
+ if(currentUser){refreshCreditBalance()}else{setTopbarCreditBalance("Sign in");const balance=$("creditBalance");if(balance)balance.textContent="—";const message=$("creditBalanceMessage");if(message)message.textContent="Sign in to view your studio credits."}$("authForm").hidden=!!currentUser;$("signedInPanel").hidden=!currentUser;
  $("signedInEmail").textContent=currentUser?"Signed in as "+currentUser.email:"";
  $("authStatus").textContent=currentUser?"Your account is connected. You can save stories to your Supabase account.":"You are not signed in. Log in or create an account to save stories online.";
  $("sideUser").textContent=currentUser?(currentUser.user_metadata?.display_name||"My Account"):"Guest account";
  $("sideEmail").textContent=currentUser?currentUser.email:"Log in to save stories online";updateDashboardStats();
 }
+function setTopbarCreditBalance(value){const el=$("creditTopbarValue");if(el)el.textContent=value}
 async function refreshCreditBalance(){
  const balance=$("creditBalance"),message=$("creditBalanceMessage");
- if(!balance||!message)return;
- if(!currentUser||!supabaseClient){balance.textContent="—";message.textContent="Sign in to view your studio credits.";return}
- balance.textContent="Loading…";message.textContent="Checking your account balance…";
+ if(!currentUser||!supabaseClient){if(balance)balance.textContent="—";if(message)message.textContent="Sign in to view your studio credits.";setTopbarCreditBalance("Sign in");return}
+ if(balance)balance.textContent="Loading…";if(message)message.textContent="Checking your account balance…";setTopbarCreditBalance("Loading…");
  try{
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   const token=data.session?.access_token;if(!token)throw new Error("Please sign in again.");
   const response=await fetch(API.credits,{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
   const result=await readFunctionResponse(response);
   if(!Number.isSafeInteger(Number(result.balance)))throw new Error("The credit service returned an invalid balance.");
-  balance.textContent=Number(result.balance).toLocaleString()+" credits";
-  message.textContent="Your available Kingsley AI Studio credit balance.";
+  const formattedBalance=Number(result.balance).toLocaleString();
+  if(balance)balance.textContent=formattedBalance+" credits";
+  if(message)message.textContent="Your available Kingsley AI Studio credit balance.";
+  setTopbarCreditBalance(formattedBalance+" credits");
  }catch(error){
-  balance.textContent="Unavailable";
-  message.textContent=error.message||"Could not load your credit balance. Try refreshing.";
+  if(balance)balance.textContent="Unavailable";
+  if(message)message.textContent=error.message||"Could not load your credit balance. Try refreshing.";
+  setTopbarCreditBalance("Unavailable");
  }
 }
 
