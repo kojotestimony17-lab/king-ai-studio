@@ -44,7 +44,7 @@ export const handler = async (event) => {
       const detail = data.error || data.message || ("Runway API check failed (HTTP " + response.status + ").");
       return reply(response.status, { error: typeof detail === "string" ? detail.slice(0, 300) : "Runway API check failed." });
     }
-    const models = Array.isArray(data) ? data.length : Array.isArray(data.data) ? data.data.length : null;
+    const models = Array.isArray(data.models) ? data.models.length : Array.isArray(data.ungroupedEntries) ? data.ungroupedEntries.length : null;
     return reply(200, {
       ok: true,
       provider: "Runway Dev",
