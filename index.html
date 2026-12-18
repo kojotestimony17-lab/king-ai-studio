@@ -283,7 +283,33 @@ function showView(name){
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
 function startFromHomePrompt(){const prompt=$("homePrompt")?.value.trim();if(!prompt){showView("video");return;}showView("video");$("videoPrompt").value=prompt;}
-function openCreationMode(label,mode){showView("video");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const chosen=[...document.querySelectorAll(".nav-btn")].find(b=>b.textContent.trim().includes(label));if(chosen)chosen.classList.add("active");const select=$("videoMode");if(select){select.value=mode;changeVideoMode();}const note=$("videoModeNotice");if(note){note.textContent=label+" opens the available "+(mode==="image"?"image-to-video":"text-to-video")+" workspace. A dedicated "+label+" engine is not connected yet.";note.hidden=false;} }
+function openCreationMode(label,mode){
+ const descriptions={
+  "Story to Video":"Story to Video: use the Story-to-Video Studio below to prepare a script, characters and storyboard. Approved scenes can be sent individually to the connected short-clip video generator. Automatic multi-scene stitching and a dedicated end-to-end Story-to-Video engine are not connected.",
+  "Trailer Maker":"Trailer Maker: opens the text-to-video generator so you can create individual trailer shots. A dedicated trailer template, automatic editing and trailer assembly are not connected.",
+  "Dual Drama":"Dual Drama: opens the text-to-video generator for individual dramatic shots. A dedicated two-character dialogue engine and scene assembly are not connected.",
+  "Storyboard":"Storyboard: opens the script, character and scene planner. It can prepare and send individual scenes to the video generator; automatic storyboard-to-film assembly is not connected.",
+  "AI Image":"AI Image: standalone image generation is not connected. The available image upload option below is for Image to Video, not for creating a still image. Do not submit if you only want a picture.",
+  "Motion Video":"Motion Video: opens the Image to Video workflow. It can animate an uploaded reference image through the selected video provider; a separate motion-control editor is not connected.",
+  "Movie Video":"Movie Video: opens the text-to-video generator for individual short clips. Long-form movie editing, clip stitching, soundtrack and final movie export are not connected."
+ };
+ const note=$("videoModeNotice");
+ const unsupported=label==="AI Image";
+ showView("video");
+ document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+ const chosen=[...document.querySelectorAll(".nav-btn")].find(b=>b.textContent.trim().includes(label));
+ if(chosen)chosen.classList.add("active");
+ const select=$("videoMode");
+ if(select){select.value=mode;changeVideoMode();}
+ if(note){note.textContent=descriptions[label]||label+" opens the available "+(mode==="image"?"image-to-video":"text-to-video")+" workspace. A dedicated "+label+" engine is not connected.";note.hidden=false;}
+ const button=$("videoGenerate");
+ if(button){button.disabled=unsupported;button.title=unsupported?"Standalone AI Image generation is not connected.":"";button.textContent=unsupported?"AI Image engine not connected":"🎥 Generate Video";}
+ if(label==="Story to Video"||label==="Storyboard"){
+  $("storyWorkflow")?.scrollIntoView({behavior:"smooth",block:"start"});
+ }else{
+  $("videoPrompt")?.scrollIntoView({behavior:"smooth",block:"center"});
+ }
+}
 function toggleMenu(){$("sidebar").classList.toggle("open")}
 function updateDashboardStats(){
  $("dashProjects").textContent=localProjects.length;$("dashGenerations").textContent=readCount();
