@@ -274,16 +274,16 @@ function addGeneration(){localStorage.setItem("kingsley_generations",String(read
 
 function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
- document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+ document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
  const titles={dashboard:"Home",explore:"Explore",assets:"Asset Store",story:"AI Story Writer",video:"AI Video Generator",audio:"AI Voice Studio",projects:"My Creations",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";$("sidebar").classList.remove("open");
  if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
-document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>showView(btn.dataset.view)));
+document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
 function startFromHomePrompt(){const prompt=$("homePrompt")?.value.trim();if(!prompt){showView("video");return;}showView("video");$("videoPrompt").value=prompt;}
-function openCreationMode(label,mode){showView("video");const select=$("videoMode");if(select){select.value=mode;changeVideoMode();}const note=$("videoModeNotice");if(note){note.textContent=label+" opens the available "+(mode==="image"?"image-to-video":"text-to-video")+" workspace. A dedicated "+label+" engine is not connected yet.";note.hidden=false;} }
+function openCreationMode(label,mode){showView("video");document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const chosen=[...document.querySelectorAll(".nav-btn")].find(b=>b.textContent.trim().includes(label));if(chosen)chosen.classList.add("active");const select=$("videoMode");if(select){select.value=mode;changeVideoMode();}const note=$("videoModeNotice");if(note){note.textContent=label+" opens the available "+(mode==="image"?"image-to-video":"text-to-video")+" workspace. A dedicated "+label+" engine is not connected yet.";note.hidden=false;} }
 function toggleMenu(){$("sidebar").classList.toggle("open")}
 function updateDashboardStats(){
  $("dashProjects").textContent=localProjects.length;$("dashGenerations").textContent=readCount();
