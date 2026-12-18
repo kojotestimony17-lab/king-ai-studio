@@ -174,23 +174,21 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 
 
 
-/* 2D Animation Studio */
-.animator-layout{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:16px;align-items:start}
+/* Prompt-first 2D Animation Studio */
+.animator-layout{display:grid;grid-template-columns:minmax(270px,350px) minmax(0,1fr);gap:16px;align-items:start}
 .animator-library,.animator-stage-panel{min-width:0}
 .animator-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-.animator-panel-head h3{margin:0 0 5px}
-.animator-count{font-size:11px;color:#ffcf33;font-weight:800;white-space:nowrap}
-.animator-categories{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.anim-cat{border:1px solid #63518f;background:#171d3b;color:#e8e5ff;border-radius:20px;padding:7px 10px;font-size:10px;font-weight:800}
-.anim-cat.active{background:linear-gradient(100deg,#a855f7,#287edb);border-color:#d8a1ff;color:white}
-.animator-assets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-height:540px;overflow:auto;padding:2px}
-.anim-asset{min-width:0;border:1px solid #514779;border-radius:11px;background:linear-gradient(145deg,#28234d,#142b46);color:#fff;padding:9px 4px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:90px}
-.anim-asset:hover{border-color:#ff4fa3;transform:translateY(-2px)}
-.anim-asset-icon{font-size:31px;line-height:1.2}
-.anim-asset-name{font-size:10px;text-align:center;overflow-wrap:anywhere}
-.animator-upload{border-top:1px solid #514779;margin-top:14px;padding-top:10px}
-.animator-upload label{display:inline-block;color:#55dfff;cursor:pointer}
-.animator-upload input{font-size:10px;padding:8px}
+.animator-panel-head h3{margin:0 0 5px;font-size:14px}
+.animator-count{font-size:10px;color:#ffcf33;font-weight:900;white-space:nowrap}
+.animator-library textarea{min-height:120px}
+.animator-library .form-grid{gap:8px}
+.animator-library select{padding:10px;font-size:11px}
+.animator-generated-wrap{border-top:1px solid #514779;margin-top:18px;padding-top:15px}
+.animator-generated{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:390px;overflow:auto}
+.anim-generated-card{background:#171d3b;border:1px solid #514779;border-radius:10px;padding:7px;color:#fff;min-width:0;text-align:left}
+.anim-generated-card img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;background:#0b1324}
+.anim-generated-card span{display:block;font-size:10px;margin-top:6px;overflow-wrap:anywhere}
+.anim-generated-card:hover{border-color:#ff4fa3}
 .animator-stage-actions{display:flex;gap:8px;flex-wrap:wrap}
 .animator-stage-wrap{width:100%;background:#080d1b;border:1px solid #7660ae;border-radius:12px;overflow:hidden}
 #animCanvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none;cursor:crosshair}
@@ -205,8 +203,8 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 .animator-layer-list{display:flex;gap:7px;flex-wrap:wrap;min-height:34px;align-items:center}
 .anim-layer{border:1px solid #62539a;border-radius:8px;padding:7px 10px;background:#1c2042;color:#eee;font-size:11px}
 .anim-layer.active{border-color:#ffcf33;background:#48305f}
-@media(max-width:1000px){.animator-layout{grid-template-columns:1fr}.animator-assets{grid-template-columns:repeat(5,minmax(0,1fr));max-height:280px}}
-@media(max-width:600px){.animator-stage-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.animator-assets{grid-template-columns:repeat(4,minmax(0,1fr))}.animator-panel-head{align-items:flex-start}.animator-layers{align-items:flex-start;flex-direction:column}}
+@media(max-width:1000px){.animator-layout{grid-template-columns:1fr}.animator-generated{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.animator-stage-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.animator-generated{grid-template-columns:repeat(3,minmax(0,1fr))}.animator-panel-head{align-items:flex-start}.animator-layers{align-items:flex-start;flex-direction:column}}
 
 </style>
 </head>
@@ -418,32 +416,36 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 
 
 <section class="view" id="view-animator">
- <div class="page-heading"><div><div class="eyebrow">BUILD A WORLD · BRING IT TO LIFE</div><h1>2D Animation Studio</h1><p>Build cartoon scenes from a searchable library of characters, places and everyday objects. Arrange your world, animate the layers and export a video.</p></div></div>
+ <div class="page-heading"><div><div class="eyebrow">IMAGINE · GENERATE · ANIMATE</div><h1>2D Animation Studio</h1><p>Describe anything you need. Generate your own characters, backgrounds, buildings and props, then arrange and animate them on your scene stage.</p></div></div>
  <div class="animator-layout">
   <aside class="card animator-library">
-   <div class="animator-panel-head"><div><h3>Asset Library</h3><span class="small">Search and add anything to your scene</span></div><span class="animator-count" id="animAssetCount">0 assets</span></div>
-   <input id="animAssetSearch" type="search" placeholder="Search people, houses, cars, trees…" aria-label="Search animation assets">
-   <div class="animator-categories" id="animCategories">
-    <button class="anim-cat active" data-cat="All">All</button><button class="anim-cat" data-cat="Characters">Characters</button><button class="anim-cat" data-cat="Buildings">Buildings</button><button class="anim-cat" data-cat="Nature">Nature</button><button class="anim-cat" data-cat="Vehicles">Vehicles</button><button class="anim-cat" data-cat="Home">Home</button><button class="anim-cat" data-cat="Daily life">Daily life</button><button class="anim-cat" data-cat="Animals">Animals</button>
+   <div class="animator-panel-head"><div><h3>AI Image Generator</h3><span class="small">Create every asset from your own prompt</span></div><span class="animator-count">FREE CLASSIC</span></div>
+   <label for="animPrompt">What do you want to create?</label>
+   <textarea id="animPrompt" rows="4" maxlength="600" placeholder="Example: An African mother sweeping the compound of a traditional Ghanaian home, full body, colourful 2D cartoon illustration…"></textarea>
+   <div class="form-grid">
+    <div><label for="animAssetType">Asset type</label><select id="animAssetType"><option value="Character">Character</option><option value="Background">Background / Environment</option><option value="Building">Building</option><option value="Object">Object / Prop</option><option value="Vehicle">Vehicle</option><option value="Animal">Animal</option><option value="Other">Other</option></select></div>
+    <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="comic book illustration">Comic book</option></select></div>
    </div>
-   <div class="animator-assets" id="animAssetResults"></div>
-   <div class="animator-upload"><label for="animCustomUpload">＋ Upload your own character or image</label><input id="animCustomUpload" type="file" accept="image/png,image/jpeg,image/webp" multiple><p class="field-hint">PNG with transparent background works best. Uploaded images stay in this browser session.</p></div>
+   <button class="btn btn-primary btn-block" id="animGenerate">✦ Generate image</button>
+   <div class="message" id="animGenerateMessage" aria-live="polite">Write a prompt and generate your first character, place or object.</div>
+   <div class="animator-generated-wrap"><div class="animator-panel-head"><h3>Your generated assets</h3><span class="small" id="animAssetCount">0 created</span></div><div class="animator-generated" id="animGeneratedAssets"><span class="small">Your generated images will appear here.</span></div></div>
+   <p class="field-hint">The free image service is rate-limited to approximately one image every 45 seconds per IP. It may take a little while to create an image.</p>
   </aside>
   <div class="card animator-stage-panel">
-   <div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Select an asset, then drag it around the stage</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animClear">Clear scene</button></div></div>
+   <div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Drag your generated images into position</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animClear">Clear scene</button></div></div>
    <div class="animator-stage-wrap"><canvas id="animCanvas" width="960" height="540" aria-label="2D animation scene stage"></canvas></div>
    <div class="animator-stage-tools">
-    <div><label for="animBackground">Background</label><select id="animBackground"><option value="day">Sunny village</option><option value="city">City skyline</option><option value="home">Inside a home</option><option value="forest">Green forest</option><option value="beach">Beach</option><option value="night">Night sky</option><option value="plain">Plain studio</option></select></div>
-    <div><label for="animScale">Selected size</label><input id="animScale" type="range" min="35" max="190" value="90"></div>
+    <div><label for="animScale">Selected size</label><input id="animScale" type="range" min="35" max="500" value="120"></div>
     <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Idle / breathe</option><option value="walk">Walk</option><option value="run">Run</option><option value="wave">Wave / sway</option><option value="bounce">Jump / bounce</option><option value="float">Float</option><option value="slide">Move across scene</option></select></div>
     <div><label for="animLayerName">Selected layer</label><input id="animLayerName" placeholder="No layer selected" disabled></div>
+    <div><label>Stage format</label><div class="info-box" style="margin:0">16:9 · 960 × 540</div></div>
    </div>
    <div class="animator-timeline">
-    <div class="animator-panel-head"><div><h3>Animation Timeline</h3><span class="small">Set scene length and preview movement</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animPlay">▶ Play</button><button class="btn btn-primary" id="animExport">Export video</button></div></div>
+    <div class="animator-panel-head"><div><h3>Animation Timeline</h3><span class="small">Preview the movement and export your scene</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animPlay">▶ Play</button><button class="btn btn-primary" id="animExport">Export video</button></div></div>
     <div class="animator-timeline-row"><label for="animDuration">Duration</label><input id="animDuration" type="range" min="5" max="30" value="10"><strong id="animDurationLabel">10 seconds</strong><span class="small" id="animClock">00:00</span></div>
-    <div class="animator-layers"><div class="animator-layer-list" id="animLayerList"><span class="small">Your scene layers will appear here.</span></div><button class="btn btn-secondary" id="animDeleteLayer">Delete selected layer</button></div>
-    <div class="message" id="animMessage" aria-live="polite">Add characters and objects from the library to begin.</div>
-    <div class="notice">Free local animation: movement is rendered in your browser without using AI credits. Video export uses WebM where supported. This first version animates placed artwork; AI-generated character acting and automatic lip-sync are not connected.</div>
+    <div class="animator-layers"><div class="animator-layer-list" id="animLayerList"><span class="small">Your generated scene layers will appear here.</span></div><button class="btn btn-secondary" id="animDeleteLayer">Delete selected layer</button></div>
+    <div class="message" id="animMessage" aria-live="polite">Generate an image to add your first layer.</div>
+    <div class="notice">Image generation uses Pollinations Classic free service with strict shared rate limits. Scene movement and WebM export run locally in your browser. This creates motion from generated artwork; realistic AI acting, automatic lip-sync and frame-by-frame character animation are not included.</div>
    </div>
   </div>
  </div>
@@ -1081,57 +1083,43 @@ function refreshProjects(){
 }
 
 
-/* 2D Animation Studio — local canvas scene editor */
-const animAssets=[
- ["👩","Woman","Characters"],["👨","Man","Characters"],["🧑","Person","Characters"],["👧","Girl","Characters"],["👦","Boy","Characters"],["👶","Baby","Characters"],["👵","Grandmother","Characters"],["👴","Grandfather","Characters"],["🧔","Bearded man","Characters"],["👮","Police officer","Characters"],["👩‍⚕️","Doctor","Characters"],["👨‍🏫","Teacher","Characters"],["👷","Builder","Characters"],["🧑‍🍳","Chef","Characters"],["🧑‍🌾","Farmer","Characters"],["🧑‍🚒","Firefighter","Characters"],["🧑‍🎤","Singer","Characters"],["🧑‍🎓","Student","Characters"],["🧕","Woman in hijab","Characters"],["🧑‍🦽","Wheelchair user","Characters"],
- ["🏠","House","Buildings"],["🏡","Family home","Buildings"],["🏢","Office block","Buildings"],["🏬","Shopping centre","Buildings"],["🏥","Hospital","Buildings"],["🏫","School","Buildings"],["🏦","Bank","Buildings"],["🏪","Shop","Buildings"],["⛪","Church","Buildings"],["🕌","Mosque","Buildings"],["🏭","Factory","Buildings"],["🏘️","Village houses","Buildings"],["🏛️","Public building","Buildings"],["🏨","Hotel","Buildings"],
- ["🌳","Tree","Nature"],["🌴","Palm tree","Nature"],["🌲","Pine tree","Nature"],["🌵","Cactus","Nature"],["🌻","Sunflower","Nature"],["🌷","Flower","Nature"],["🌿","Bush","Nature"],["⛰️","Mountain","Nature"],["☁️","Cloud","Nature"],["☀️","Sun","Nature"],["🌙","Moon","Nature"],["⭐","Star","Nature"],["🌈","Rainbow","Nature"],["🌊","Ocean wave","Nature"],
- ["🚗","Car","Vehicles"],["🚕","Taxi","Vehicles"],["🚌","Bus","Vehicles"],["🚎","Minibus","Vehicles"],["🚲","Bicycle","Vehicles"],["🏍️","Motorcycle","Vehicles"],["🚚","Truck","Vehicles"],["🚜","Tractor","Vehicles"],["🚑","Ambulance","Vehicles"],["🚓","Police car","Vehicles"],["🚂","Train","Vehicles"],["✈️","Airplane","Vehicles"],["🚤","Boat","Vehicles"],["🛺","Tuk tuk","Vehicles"],
- ["🛋️","Sofa","Home"],["🪑","Chair","Home"],["🛏️","Bed","Home"],["🚪","Door","Home"],["🪟","Window","Home"],["🧊","Fridge","Home"],["🍳","Cooking pan","Home"],["💡","Lamp","Home"],["📺","Television","Home"],["🧹","Broom","Home"],["🪴","Potted plant","Home"],["🖼️","Wall picture","Home"],
- ["🍎","Apple","Daily life"],["🍌","Banana","Daily life"],["🍞","Bread","Daily life"],["🍲","Food bowl","Daily life"],["🥤","Drink","Daily life"],["📱","Phone","Daily life"],["💻","Laptop","Daily life"],["📚","Books","Daily life"],["🎒","School bag","Daily life"],["⚽","Football","Daily life"],["🎸","Guitar","Daily life"],["🧺","Basket","Daily life"],["🛒","Shopping cart","Daily life"],["🧰","Toolbox","Daily life"],["👕","Shirt","Daily life"],["👟","Shoes","Daily life"],
- ["🐕","Dog","Animals"],["🐈","Cat","Animals"],["🐄","Cow","Animals"],["🐐","Goat","Animals"],["🐑","Sheep","Animals"],["🐓","Chicken","Animals"],["🐎","Horse","Animals"],["🐘","Elephant","Animals"],["🦁","Lion","Animals"],["🐒","Monkey","Animals"],["🦋","Butterfly","Animals"],["🐦","Bird","Animals"],["🐟","Fish","Animals"],["🐢","Turtle","Animals"]
-];
-let animLayers=[],animSelected=-1,animCategory="All",animPlaying=false,animStart=0,animPausedAt=0,animRaf=0,animLastTime=0,animBackground="day",animDuration=10;
+/* Prompt-first 2D Animation Studio */
+let animLayers=[],animSelected=-1,animPlaying=false,animStart=0,animPausedAt=0,animRaf=0,animDuration=10,animDragOffset={x:0,y:0},animDragging=false;
 const animCanvas=document.getElementById("animCanvas"),animCtx=animCanvas.getContext("2d");
+const animGenerated=[];
 function animMessage(msg){document.getElementById("animMessage").textContent=msg}
-function animRenderAssets(){
- const query=document.getElementById("animAssetSearch").value.trim().toLowerCase();
- const list=document.getElementById("animAssetResults");list.innerHTML="";
- const found=animAssets.filter(a=>(animCategory==="All"||a[2]===animCategory)&&(!query||(a[1]+" "+a[2]).toLowerCase().includes(query)));
- document.getElementById("animAssetCount").textContent=found.length+" assets";
- found.forEach(a=>{const b=document.createElement("button");b.className="anim-asset";b.type="button";const icon=document.createElement("span");icon.className="anim-asset-icon";icon.textContent=a[0];const name=document.createElement("span");name.className="anim-asset-name";name.textContent=a[1];b.append(icon,name);b.addEventListener("click",()=>animAddLayer({emoji:a[0],name:a[1],category:a[2]}));list.appendChild(b)});
- if(!found.length){const p=document.createElement("p");p.className="small";p.textContent="No matching assets. Try another search or upload your own image.";list.appendChild(p)}
+function animGenerateMessage(msg,isError=false){const el=document.getElementById("animGenerateMessage");el.textContent=msg;el.className="message"+(isError?" error":"")}
+function animUpdateGenerated(){
+ const host=document.getElementById("animGeneratedAssets");host.innerHTML="";
+ document.getElementById("animAssetCount").textContent=animGenerated.length+" created";
+ if(!animGenerated.length){const s=document.createElement("span");s.className="small";s.textContent="Your generated images will appear here.";host.appendChild(s);return}
+ animGenerated.slice().reverse().forEach(asset=>{const b=document.createElement("button");b.type="button";b.className="anim-generated-card";const img=document.createElement("img");img.src=asset.src;img.alt=asset.name;const label=document.createElement("span");label.textContent=asset.name+" · Add to scene";b.append(img,label);b.addEventListener("click",()=>animAddLayer(asset));host.appendChild(b)})
 }
 function animAddLayer(asset){
- const layer={...asset,x:480+(Math.random()-.5)*160,y:330+(Math.random()-.5)*80,size:90,motion:"idle",phase:Math.random()*6.28};
- if(asset.src){const img=new Image();img.onload=()=>animDraw();img.src=asset.src;layer.image=img}
- animLayers.push(layer);animSelected=animLayers.length-1;animUpdateLayers();animSyncControls();animDraw();animMessage(asset.name+" added to the scene.");
+ const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,motion:"idle",phase:Math.random()*6.28};
+ const img=new Image();img.onload=()=>animDraw();img.src=asset.src;layer.image=img;
+ if(asset.type==="Background"){animLayers=animLayers.filter(x=>x.type!=="Background");animLayers.unshift(layer);animSelected=0}
+ else{animLayers.push(layer);animSelected=animLayers.length-1}
+ animUpdateLayers();animSyncControls();animDraw();animMessage(asset.name+" added to the scene.");
 }
 function animUpdateLayers(){
  const host=document.getElementById("animLayerList");host.innerHTML="";
- if(!animLayers.length){const s=document.createElement("span");s.className="small";s.textContent="Your scene layers will appear here.";host.appendChild(s);return}
- animLayers.forEach((l,i)=>{const b=document.createElement("button");b.className="anim-layer"+(i===animSelected?" active":"");b.textContent=(l.emoji||"🖼️")+" "+l.name;b.addEventListener("click",()=>{animSelected=i;animUpdateLayers();animSyncControls();animDraw()});host.appendChild(b)})
+ if(!animLayers.length){const s=document.createElement("span");s.className="small";s.textContent="Your generated scene layers will appear here.";host.appendChild(s);return}
+ animLayers.forEach((l,i)=>{const b=document.createElement("button");b.className="anim-layer"+(i===animSelected?" active":"");b.textContent=(l.type==="Background"?"🌄 ":"🎨 ")+l.name;b.addEventListener("click",()=>{animSelected=i;animUpdateLayers();animSyncControls();animDraw()});host.appendChild(b)})
 }
-function animSyncControls(){
- const l=animLayers[animSelected];document.getElementById("animScale").value=l?l.size:90;document.getElementById("animMotion").value=l?l.motion:"idle";document.getElementById("animLayerName").value=l?l.name:"No layer selected";
-}
+function animSyncControls(){const l=animLayers[animSelected];document.getElementById("animScale").value=l?l.size:120;document.getElementById("animMotion").value=l?l.motion:"idle";document.getElementById("animLayerName").value=l?l.name:"No layer selected"}
 function animBackgroundDraw(){
- const c=animCtx,w=960,h=540;let sky="#8bd8ff",ground="#65b96d";
- if(animBackground==="city"){sky="#93b9ed";ground="#a5a7b2"}if(animBackground==="home"){sky="#f3c9a4";ground="#a56e52"}if(animBackground==="forest"){sky="#a4d9be";ground="#37864e"}if(animBackground==="beach"){sky="#7dd8ed";ground="#e6c47b"}if(animBackground==="night"){sky="#11183d";ground="#24335a"}if(animBackground==="plain"){sky="#d8d5ee";ground="#b3b4c5"}
- const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,sky);g.addColorStop(1,ground);c.fillStyle=g;c.fillRect(0,0,w,h);
- if(animBackground==="day"||animBackground==="beach"){c.fillStyle="#ffe56d";c.beginPath();c.arc(810,90,43,0,Math.PI*2);c.fill()}
- if(animBackground==="night"){c.fillStyle="#fff2a8";for(let i=0;i<45;i++){c.beginPath();c.arc((i*193)%950,(i*79)%260,1.8,0,7);c.fill()}}
- if(animBackground==="city"){for(let i=0;i<13;i++){const x=i*78;c.fillStyle=["#475a80","#5c6480","#394a69"][i%3];c.fillRect(x,250-(i%4)*27,60,290);c.fillStyle="#f8db87";for(let yy=270-(i%4)*27;yy<500;yy+=35)for(let xx=x+12;xx<x+52;xx+=24)c.fillRect(xx,yy,9,14)}}
- if(animBackground==="home"){c.fillStyle="#d88b62";c.fillRect(0,365,960,175);c.fillStyle="#f5dfc5";c.fillRect(70,70,820,300);c.strokeStyle="#9e6049";c.lineWidth=12;c.strokeRect(70,70,820,300);c.fillStyle="#85c8e8";c.fillRect(120,110,150,125);c.fillRect(690,110,150,125)}
- if(animBackground==="forest"){for(let i=0;i<12;i++){const x=i*90+25;c.fillStyle="#6b4934";c.fillRect(x+25,245,18,170);c.fillStyle=i%2?"#1d8755":"#299c60";c.beginPath();c.arc(x+34,225,48,0,7);c.fill()}}
- if(animBackground==="beach"){c.fillStyle="#27a9d2";c.fillRect(0,315,960,110);c.fillStyle="#f3d58c";c.fillRect(0,425,960,115)}
- if(animBackground==="day"){c.fillStyle="#6dbb5c";c.fillRect(0,420,960,120);for(let i=0;i<5;i++){c.fillStyle="#fff";c.beginPath();c.arc(110+i*210,115+(i%2)*30,28,0,7);c.arc(140+i*210,110+(i%2)*30,35,0,7);c.arc(170+i*210,118+(i%2)*30,25,0,7);c.fill()}}
- if(animBackground==="night"){c.fillStyle="#253a5b";c.fillRect(0,420,960,120)}
+ const c=animCtx,g=c.createLinearGradient(0,0,0,540);g.addColorStop(0,"#293451");g.addColorStop(1,"#111827");c.fillStyle=g;c.fillRect(0,0,960,540);
+ c.strokeStyle="rgba(255,255,255,.045)";c.lineWidth=1;for(let x=0;x<960;x+=48){c.beginPath();c.moveTo(x,0);c.lineTo(x,540);c.stroke()}for(let y=0;y<540;y+=48){c.beginPath();c.moveTo(0,y);c.lineTo(960,y);c.stroke()}
 }
 function animDraw(time=0){
  const c=animCtx;c.clearRect(0,0,960,540);animBackgroundDraw();
  const seconds=animPlaying?(time-animStart)/1000:animPausedAt;
+ // Background image is always rendered behind every generated foreground asset.
+ const bg=animLayers.find(l=>l.type==="Background"&&l.image?.complete);
+ if(bg)c.drawImage(bg.image,0,0,960,540);
  animLayers.forEach((l,i)=>{
+  if(l.type==="Background"||!l.image?.complete)return;
   let x=l.x,y=l.y,rot=0;const t=seconds+l.phase;
   if(l.motion==="idle")y+=Math.sin(t*2)*4;
   if(l.motion==="walk"){x+=Math.sin(t*2.5)*22;y+=Math.abs(Math.sin(t*5))*5}
@@ -1141,39 +1129,47 @@ function animDraw(time=0){
   if(l.motion==="float"){x+=Math.sin(t)*16;y+=Math.cos(t*1.4)*17}
   if(l.motion==="slide")x=((l.x-60+t*55)%1080+1080)%1080-60;
   c.save();c.translate(x,y);c.rotate(rot);
-  if(l.image){const ratio=l.image.width/l.image.height||1;const ww=l.size,hh=l.size/ratio;c.drawImage(l.image,-ww/2,-hh/2,ww,hh)}
-  else{c.font=(l.size*.78)+"px 'Apple Color Emoji','Segoe UI Emoji',sans-serif";c.textAlign="center";c.textBaseline="middle";c.shadowColor="#17203b";c.shadowBlur=8;c.fillText(l.emoji||"✨",0,0)}
-  if(i===animSelected&&!animPlaying){c.shadowBlur=0;c.strokeStyle="#ffcf33";c.lineWidth=3;c.setLineDash([8,5]);c.strokeRect(-l.size*.62,-l.size*.62,l.size*1.24,l.size*1.24)}
+  const ratio=l.image.width/l.image.height||1,ww=l.size,hh=l.size/ratio;c.drawImage(l.image,-ww/2,-hh/2,ww,hh);
+  if(i===animSelected&&!animPlaying){c.shadowBlur=0;c.strokeStyle="#ffcf33";c.lineWidth=3;c.setLineDash([8,5]);c.strokeRect(-ww/2-5,-hh/2-5,ww+10,hh+10)}
   c.restore();
  });
  if(animPlaying){document.getElementById("animClock").textContent="00:"+String(Math.floor(seconds)%60).padStart(2,"0");if(seconds>=animDuration){animPlaying=false;animPausedAt=0;document.getElementById("animPlay").textContent="▶ Play";animDraw();return}animRaf=requestAnimationFrame(animDraw)}
 }
 function animPoint(e){const r=animCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height}}
-let animDragging=false,animDragOffset={x:0,y:0};
-animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(Math.abs(p.x-l.x)<l.size*.65&&Math.abs(p.y-l.y)<l.size*.65){hit=i;break}}if(hit>=0){animSelected=hit;animDragging=true;animDragOffset={x:p.x-animLayers[hit].x,y:p.y-animLayers[hit].y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}});
+animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(l.type==="Background")continue;const ratio=l.image?.width/l.image?.height||1;if(Math.abs(p.x-l.x)<l.size/2&&Math.abs(p.y-l.y)<l.size/ratio/2){hit=i;break}}if(hit>=0){animSelected=hit;animDragging=true;animDragOffset={x:p.x-animLayers[hit].x,y:p.y-animLayers[hit].y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}});
 animCanvas.addEventListener("pointermove",e=>{if(!animDragging||!animLayers[animSelected])return;const p=animPoint(e);animLayers[animSelected].x=p.x-animDragOffset.x;animLayers[animSelected].y=p.y-animDragOffset.y;animDraw()});
 animCanvas.addEventListener("pointerup",()=>{animDragging=false});animCanvas.addEventListener("pointercancel",()=>{animDragging=false});
-document.getElementById("animAssetSearch").addEventListener("input",animRenderAssets);
-document.querySelectorAll(".anim-cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".anim-cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");animCategory=b.dataset.cat;animRenderAssets()}));
-document.getElementById("animBackground").addEventListener("change",e=>{animBackground=e.target.value;animDraw()});
-document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]){animLayers[animSelected].size=Number(e.target.value);animDraw()}});
-document.getElementById("animMotion").addEventListener("change",e=>{if(animLayers[animSelected]){animLayers[animSelected].motion=e.target.value;animDraw();animMessage("Movement updated for "+animLayers[animSelected].name+".")}});
+document.getElementById("animGenerate").addEventListener("click",async()=>{
+ const prompt=document.getElementById("animPrompt").value.trim(),type=document.getElementById("animAssetType").value,style=document.getElementById("animArtStyle").value;
+ if(!prompt){animGenerateMessage("Describe the image you want to create first.",true);return}
+ const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Creating your "+type.toLowerCase()+". The free service may take a little while.");
+ try{
+  const response=await fetch("/.netlify/functions/generate-animation-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,type,style})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Image generation failed (HTTP "+response.status+").");
+  if(!data.image)throw new Error("The image service did not return an image.");
+  const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src:data.image};
+  animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);animGenerateMessage("Your image is ready and has been added to the scene.");
+ }catch(error){animGenerateMessage(error.message,true)}
+ finally{btn.disabled=false;btn.textContent="✦ Generate image"}
+});
+document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].size=Number(e.target.value);animDraw()}});
+document.getElementById("animMotion").addEventListener("change",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].motion=e.target.value;animDraw();animMessage("Movement updated for "+animLayers[animSelected].name+".")}});
 document.getElementById("animDuration").addEventListener("input",e=>{animDuration=Number(e.target.value);document.getElementById("animDurationLabel").textContent=animDuration+" seconds"});
 document.getElementById("animDeleteLayer").addEventListener("click",()=>{if(animSelected<0)return;animLayers.splice(animSelected,1);animSelected=Math.min(animSelected,animLayers.length-1);animUpdateLayers();animSyncControls();animDraw()});
-document.getElementById("animClear").addEventListener("click",()=>{animLayers=[];animSelected=-1;animPausedAt=0;animUpdateLayers();animSyncControls();animDraw();animMessage("Scene cleared.")});
-document.getElementById("animCustomUpload").addEventListener("change",e=>{Array.from(e.target.files||[]).forEach(file=>{if(!file.type.startsWith("image/"))return;const reader=new FileReader();reader.onload=()=>animAddLayer({name:file.name.replace(/\.[^.]+$/,""),category:"Uploaded",src:reader.result});reader.readAsDataURL(file)});e.target.value=""});
+document.getElementById("animClear").addEventListener("click",()=>{animLayers=[];animSelected=-1;animPausedAt=0;animUpdateLayers();animSyncControls();animDraw();animMessage("Scene cleared. Your generated images remain in Your generated assets.")});
 document.getElementById("animPlay").addEventListener("click",()=>{if(animPlaying){animPausedAt=(performance.now()-animStart)/1000;animPlaying=false;cancelAnimationFrame(animRaf);document.getElementById("animPlay").textContent="▶ Play";animDraw();return}if(animPausedAt>=animDuration)animPausedAt=0;animStart=performance.now()-animPausedAt*1000;animPlaying=true;document.getElementById("animPlay").textContent="Ⅱ Pause";animRaf=requestAnimationFrame(animDraw)});
 document.getElementById("animExport").addEventListener("click",()=>{
- if(!animLayers.length){animMessage("Add at least one character or object before exporting.");return}
+ if(!animLayers.length){animMessage("Generate at least one image before exporting.");return}
  if(!HTMLCanvasElement.prototype.captureStream||!window.MediaRecorder){animMessage("Video export is not supported in this browser. Try a recent Chrome browser.");return}
  const btn=document.getElementById("animExport");btn.disabled=true;animMessage("Recording your animated scene… keep this tab open.");
- const stream=animCanvas.captureStream(30);let mime="video/webm;codecs=vp9";if(!MediaRecorder.isTypeSupported(mime))mime="video/webm";
- let recorder;try{recorder=new MediaRecorder(stream,{mimeType:mime})}catch(err){btn.disabled=false;animMessage("This browser cannot create a video recording.");return}
+ const stream=animCanvas.captureStream(30);let mime="video/webm;codecs=vp9";if(!MediaRecorder.isTypeSupported(mime))mime="video/webm";let recorder;
+ try{recorder=new MediaRecorder(stream,{mimeType:mime})}catch(err){btn.disabled=false;animMessage("This browser cannot create a video recording.");return}
  const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
- recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="kingsley-2d-animation.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);stream.getTracks().forEach(t=>t.stop());btn.disabled=false;animPlaying=false;animPausedAt=0;document.getElementById("animPlay").textContent="▶ Play";animDraw();animMessage("Your animated scene has been exported as a WebM video.")};
+ recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="kingsley-2d-animation.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);stream.getTracks().forEach(t=>t.stop());btn.disabled=false;animPlaying=false;animPausedAt=0;document.getElementById("animPlay").textContent="▶ Play";animDraw();animMessage("Your animated scene has been exported as a WebM video.")};
  recorder.start();animPausedAt=0;animStart=performance.now();animPlaying=true;document.getElementById("animPlay").textContent="Ⅱ Recording";animRaf=requestAnimationFrame(animDraw);setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop()},animDuration*1000);
 });
-animRenderAssets();animDraw();
+animUpdateGenerated();animUpdateLayers();animSyncControls();animDraw();
 
 /* Start up */
 $("storyWorkflowHost").appendChild($("storyWorkflow"));
