@@ -305,7 +305,12 @@ async function readFunctionResponse(response){
  return data;
 }
 async function postFunction(url,payload){
- const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ if(!supabaseClient)throw new Error("Account service is not ready. Please refresh the page.");
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error)throw error;
+ const token=data.session?.access_token;
+ if(!token)throw new Error("Please sign in before using this service.");
+ const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload)});
  return readFunctionResponse(response);
 }
 async function checkVideoBackendAuth(){
