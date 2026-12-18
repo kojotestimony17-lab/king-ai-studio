@@ -1,159 +1,86 @@
-
-import { randomUUID } from "node:crypto";
-
 export const handler = async (event) => {
-  const headers = {
-    "Content-Type": "application/json"
-  };
-
-  if (event.httpMethod !== "POST") {
-    return {
-      statusCode: 405,
-      headers,
-      body: JSON.stringify({
-        error: "Only POST requests are allowed."
-      })
-    };
-  }
-
+  const reply = (statusCode, data) => ({
+    statusCode,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    body: JSON.stringify(data)
+  });
+  if (event.httpMethod !== "POST") return reply(405, { error: "Only POST requests are allowed." });
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceKey) return reply(500, { error: "Supabase server configuration is missing." });
   try {
-    const body = JSON.parse(event.body || "{}");
+    const authHeader = event.headers?.authorization || event.headers?.Authorization;
+    if (!authHeader?.startsWith("Bearer ")) return reply(401, { error: "Please sign in before generating narration." });
+    const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { apikey: serviceKey, Authorization: authHeader }
+    });
+    if (!authResponse.ok) return reply(401, { error: "Your session is invalid or expired. Please sign in again." });
+    const user = await authResponse.json();
+    if (!user.id) return reply(401, { error: "Unable to verify your account." });
 
-    const text = body.text;
+    let body;
+    try { body = JSON.parse(event.body || "{}"); } catch { return reply(400, { error: "Invalid request." }); }
+    const text = typeof body.text === "string" ? body.text.trim() : "";
+    const language = String(body.language || "English").trim();
     const requestedVoice = String(body.voice || "female").toLowerCase();
-    const language = String(body.language || "Twi (Akan)").trim().toLowerCase();
+    if (!text) return reply(400, { error: "Please enter the narration text." });
+    if (text.length > 500) return reply(400, { error: "Please use 500 characters or fewer per narration request." });
+
     const voiceMap = {
       "english": { female: "akua_eng_medium", male: "kwabena_eng_medium" },
       "twi (akan)": { female: "abena_twi_medium", male: "kofi_twi_medium" },
-      "twi": { female: "abena_twi_medium", male: "kofi_twi_medium" },
       "ewe": { male: "mawuli_ewe" },
       "hausa": { male: "abubakar_hau" }
     };
-    const languageVoices = voiceMap[language];
-    const voice = languageVoices?.[requestedVoice] ||
-      (languageVoices && Object.values(languageVoices).includes(requestedVoice) ? requestedVoice : "");
-    const allowedVoices = [
-      "akua_eng_medium", "kwabena_eng_medium",
-      "abena_twi_medium", "ama_twi_medium", "yaa_twi_medium", "kofi_twi_medium",
-      "mawuli_ewe", "abubakar_hau"
-    ];
+    const languageVoices = voiceMap[language.toLowerCase()];
+    const voice = languageVoices?.[requestedVoice];
+    if (!languageVoices) return reply(400, { error: "The current speech provider does not list " + language + ". Supported languages are English, Twi (Akan), Ewe and Hausa." });
+    if (!voice) return reply(400, { error: "The selected voice is not available for " + language + ". Choose a supported voice and gender." });
 
-    if (!text || typeof text !== "string") {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({
-          error: "Please provide text to narrate."
-        })
-      };
-    }
-
-    if (text.length > 500) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({
-          error: "Please use 500 characters or fewer per narration request."
-        })
-      };
-    }
-
-    if (!voice || !allowedVoices.includes(voice)) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({
-          error: languageVoices
-            ? "The selected voice is not available for " + body.language + ". Choose a supported voice and gender."
-            : "The speech provider does not currently support " + (body.language || "this language") + ". Available languages include English, Twi (Akan), Ewe and Hausa."
-        })
-      };
-    }
-
-    // Keep this request below the synchronous Netlify function gateway limit.
-    // The provider may take longer on a cold voice; fail cleanly rather than letting
-    // the gateway return an HTML 504 page to the studio.
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 18000);
-    let response;
-    let raw;
-    try {
-      response = await fetch(
-        "https://abena.mobobi.com/playground/api/v1/tts/synthesize/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-            ...(process.env.ABENA_API_KEY
-              ? { "Authorization": `Bearer ${process.env.ABENA_API_KEY}`, "Idempotency-Key": randomUUID() }
-              : {})
-          },
-          body: JSON.stringify({ text, voice, speed: 1.0 }),
-          signal: controller.signal
-        }
-      );
-      raw = await response.text();
-    } catch (providerError) {
-      if (providerError.name === "AbortError") {
-        return {
-          statusCode: 504,
-          headers,
-          body: JSON.stringify({
-            error: "The speech provider took too long to respond. Please wait briefly and try again."
-          })
-        };
-      }
-      throw providerError;
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    let data;
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return {
-        statusCode: 502,
-        headers,
-        body: JSON.stringify({
-          error: "The speech provider returned an unreadable response. Please try again shortly."
-        })
-      };
-    }
-
-    if (!response.ok || data.status !== "success") {
-      const retryAfter = response.headers.get("retry-after");
-      return {
-        statusCode: [401, 402, 429, 503].includes(response.status) ? response.status : 502,
-        headers: retryAfter ? { ...headers, "Retry-After": retryAfter } : headers,
-        body: JSON.stringify({
-          error: data.message || data.error || "Narration generation failed.",
-          retry_after: retryAfter || undefined
-        })
-      };
-    }
-
-    return {
-      statusCode: 200,
-      headers,
+    const insertResponse = await fetch(`${supabaseUrl}/rest/v1/audio_jobs`, {
+      method: "POST",
+      headers: {
+        apikey: serviceKey, Authorization: `Bearer ${serviceKey}`,
+        "Content-Type": "application/json", Prefer: "return=representation"
+      },
       body: JSON.stringify({
-        audio_base64: data.audio_base64,
-        mime_type: data.mime_type || "audio/wav",
-        duration_seconds: data.duration_seconds,
-        voice: data.voice
+        user_id: user.id, status: "pending", narration_text: text,
+        language, voice
       })
-    };
+    });
+    const inserted = await insertResponse.json().catch(() => []);
+    if (!insertResponse.ok || !Array.isArray(inserted) || !inserted[0]?.id) {
+      console.error("Could not create audio job:", inserted);
+      return reply(502, { error: "Could not create your narration job. Please try again." });
+    }
+    const job = inserted[0];
 
+    const origin = event.rawUrl ? new URL(event.rawUrl).origin :
+      (event.headers?.origin || "");
+    if (!origin) {
+      await fetch(`${supabaseUrl}/rest/v1/audio_jobs?id=eq.${job.id}`, {
+        method: "PATCH", headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "failed", error_message: "Could not determine the site URL.", updated_at: new Date().toISOString() })
+      });
+      return reply(500, { error: "Could not start the narration worker." });
+    }
+    const workerResponse = await fetch(`${origin}/.netlify/functions/generate-audio-background`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-audio-worker-secret": serviceKey },
+      body: JSON.stringify({ job_id: job.id })
+    });
+    if (!workerResponse.ok && workerResponse.status !== 202) {
+      const detail = await workerResponse.text().catch(() => "");
+      await fetch(`${supabaseUrl}/rest/v1/audio_jobs?id=eq.${job.id}`, {
+        method: "PATCH", headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "failed", error_message: "Could not start background processing.", updated_at: new Date().toISOString() })
+      });
+      console.error("Audio worker invocation failed:", workerResponse.status, detail.slice(0, 300));
+      return reply(502, { error: "The narration job could not be started. Please try again." });
+    }
+    return reply(202, { job_id: job.id, status: "pending" });
   } catch (error) {
-    console.error("Narration error:", error);
-
-    return {
-      statusCode: 500,
-      headers,
-      body: JSON.stringify({
-        error: error.message || "Something went wrong."
-      })
-    };
+    console.error("Audio job submission error:", error);
+    return reply(500, { error: "Could not submit the narration request." });
   }
 };
