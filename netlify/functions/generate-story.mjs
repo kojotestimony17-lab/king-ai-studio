@@ -20,6 +20,7 @@ export const handler = async (event) => {
   let generationId;
   let creditsReserved = false;
   let creditCost;
+  let failureStage = "configuration";
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -41,6 +42,7 @@ export const handler = async (event) => {
       throw new Error("STORY_CREDIT_COST must be configured as a positive whole number.");
     }
 
+    failureStage = "session verification";
     const authHeader = event.headers?.authorization ||
       event.headers?.Authorization;
 
@@ -104,6 +106,7 @@ export const handler = async (event) => {
     generationId = crypto.randomUUID();
 
     // Deduct credits securely before calling Gemini.
+    failureStage = "credit reservation";
     const debitResponse = await fetch(
       `${supabaseUrl}/rest/v1/rpc/ks_process_credits`,
       {
@@ -136,6 +139,7 @@ export const handler = async (event) => {
     creditsReserved = true;
 
     // Generate the story.
+    failureStage = "Gemini story generation";
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey,
       {
@@ -188,7 +192,7 @@ export const handler = async (event) => {
     });
 
   } catch (error) {
-    console.error("Story generation error:", error);
+    console.error("Story generation error at stage:", failureStage, error);
 
     // Return the credits if generation failed.
     if (creditsReserved && userId && generationId) {
@@ -223,8 +227,14 @@ export const handler = async (event) => {
       }
     }
 
+    const safeDetail = String(error?.message || "Unknown server error")
+      .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted API key]")
+      .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+      .slice(0, 300);
+
     return reply(500, {
-      error: "Story generation failed. Please try again."
+      error: "Story generation failed.",
+      details: `${failureStage}: ${safeDetail}`
     });
   }
 };
