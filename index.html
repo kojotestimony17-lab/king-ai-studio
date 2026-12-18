@@ -411,6 +411,15 @@ function saveTextFile(filename,text){
 }
 function safeFilename(name){return(name||"kingsley-project").replace(/[^a-z0-9-_]/gi,"-").slice(0,60)||"kingsley-project"}
 
+function renderStoryMarkdown(markdown){
+ const escapeHtml=value=>value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+ let html=escapeHtml(String(markdown||"").replace(/\\\\([*_])/g,"$1"));
+ html=html.replace(/^###\\s+(.+)$/gm,"<h3>$1</h3>").replace(/^##\\s+(.+)$/gm,"<h2>$1</h2>").replace(/^#\\s+(.+)$/gm,"<h1>$1</h1>");
+ html=html.replace(/\\*\\*(.+?)\\*\\*/g,"<strong>$1</strong>").replace(/(^|[^\\w])\\*(?!\\s)(.+?)(?<!\\s)\\*(?!\\w)/g,"$1<em>$2</em>");
+ html=html.replace(/\\n{2,}/g,"</p><p>").replace(/\\n/g,"<br>");
+ return "<p>"+html+"</p>";
+}
+
 async function generateStory(){
  const title=$("storyTitle").value.trim(),idea=$("storyIdea").value.trim();
  if(!title||!idea){showMessage("storyMessage","Enter a title and describe your story idea.","error");return}
@@ -420,7 +429,7 @@ async function generateStory(){
  try{
   const data=await postFunction(API.story,{prompt,language:$("storyLanguage").value});
   if(typeof data.story!=="string"||!data.story.trim())throw new Error("The story service did not return a story.");
-  generatedStory=data.story.trim();$("storyResult").textContent=generatedStory;addGeneration();showMessage("storyMessage","Your story has been generated.","success");
+  generatedStory=data.story.trim();$("storyResult").className="output-text";$("storyResult").innerHTML=renderStoryMarkdown(generatedStory);addGeneration();showMessage("storyMessage","Your story has been generated.","success");
  }catch(error){$("storyResult").textContent="Story generation failed.\n\n"+error.message+"\n\nCheck that your generate-story Netlify function is deployed and its AI provider key is configured.";showMessage("storyMessage",error.message,"error")}
  finally{
   button.disabled=false;
