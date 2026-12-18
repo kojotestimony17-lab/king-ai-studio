@@ -680,10 +680,17 @@ async function generateAudio(){
  $("audioActions").hidden=true;currentAudioUrl="";
  try{
   const data=await postFunction(API.audio,{text,prompt:text,language:$("audioLanguage").value,voice:$("audioVoice").value});
-  currentAudioUrl=extractMediaUrl(data,"audio");
-  if(!currentAudioUrl)throw new Error("The audio function did not return a recognised audio URL.");
+  if(typeof data.audio_base64==="string"&&data.audio_base64){
+   const binary=atob(data.audio_base64);const bytes=new Uint8Array(binary.length);
+   for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+   const mimeType=typeof data.mime_type==="string"?data.mime_type:"audio/wav";
+   currentAudioUrl=URL.createObjectURL(new Blob([bytes],{type:mimeType}));
+  }else{
+   currentAudioUrl=extractMediaUrl(data,"audio");
+  }
+  if(!currentAudioUrl)throw new Error("The audio function did not return audio data.");
   $("audioPreview").innerHTML="";const audio=document.createElement("audio");audio.src=currentAudioUrl;audio.controls=true;
-  $("audioPreview").appendChild(audio);$("audioDownload").href=currentAudioUrl;$("audioActions").hidden=false;
+  $("audioPreview").appendChild(audio);$("audioDownload").href=currentAudioUrl;$("audioDownload").download="kingsley-narration.wav";$("audioActions").hidden=false;
   showMessage("audioMessage","Narration generated. You can listen or download it.","success");addGeneration();
  }catch(error){
   $("audioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⚠️</span>Audio generation did not complete.</div>';
