@@ -174,6 +174,11 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 
 
 
+.animator-command-panel{margin:14px 0;padding:16px;border:1px solid #7660ae;border-radius:12px;background:linear-gradient(135deg,rgba(91,61,150,.28),rgba(21,29,59,.92))}
+.animator-command-panel textarea{width:100%;min-height:76px;resize:vertical}
+.animator-command-examples{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0}
+.animator-command-examples .btn{font-size:11px;padding:7px 10px}
+#animApplyCommand{margin-top:4px}
 /* Prompt-first 2D Animation Studio */
 .animator-layout{display:grid;grid-template-columns:minmax(270px,350px) minmax(0,1fr);gap:16px;align-items:start}
 .animator-library,.animator-stage-panel{min-width:0}
@@ -434,6 +439,14 @@ footer{border-top-color:#55467e;color:#c6c8e7}
   <div class="card animator-stage-panel">
    <div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Drag your generated images into position</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animClear">Clear scene</button></div></div>
    <div class="animator-stage-wrap"><canvas id="animCanvas" width="960" height="540" aria-label="2D animation scene stage"></canvas></div>
+   <div class="animator-command-panel">
+    <div class="animator-panel-head"><div><h3>AI Character & Object Commands</h3><span class="small">Type an instruction to control the selected item on your stage.</span></div></div>
+    <label for="animCommandInput">Enter a command</label>
+    <textarea id="animCommandInput" rows="3" placeholder="Example: Make her walk slowly to the left, then stop."></textarea>
+    <div class="animator-command-examples"><button type="button" class="btn btn-secondary anim-command-example" data-command="Make the selected character walk.">Walk</button><button type="button" class="btn btn-secondary anim-command-example" data-command="Make the selected character run.">Run</button><button type="button" class="btn btn-secondary anim-command-example" data-command="Move the selected item to the left.">Move left</button><button type="button" class="btn btn-secondary anim-command-example" data-command="Make the selected character wave.">Wave</button><button type="button" class="btn btn-secondary anim-command-example" data-command="Make the selected item bigger.">Bigger</button></div>
+    <button class="btn btn-primary" id="animApplyCommand" type="button">Apply command</button>
+    <div class="message" id="animCommandMessage" aria-live="polite">Select an item in the scene or layer list, then enter a command. Commands control scene position, size and available motion.</div>
+   </div>
    <div class="animator-stage-tools">
     <div><label for="animScale">Selected size</label><input id="animScale" type="range" min="35" max="500" value="120"></div>
     <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Idle / breathe</option><option value="walk">Walk</option><option value="run">Run</option><option value="wave">Wave / sway</option><option value="bounce">Jump / bounce</option><option value="float">Float</option><option value="slide">Move across scene</option></select></div>
@@ -1165,6 +1178,37 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
   animGenerateMessage(message.includes("Failed to fetch")?"Could not reach the free image service. It may be busy or temporarily unavailable. Please try again later.":message,true);
  }finally{btn.disabled=false;btn.textContent="✦ Generate image"}
 });
+function animApplyTextCommand(raw){
+ const msg=String(raw||"").trim().toLowerCase();
+ const l=animLayers[animSelected];
+ const out=document.getElementById("animCommandMessage");
+ const say=t=>{out.textContent=t};
+ if(!msg){say("Type a command first.");return}
+ if(!l){say("Generate an item and select it on the stage or in the layer list first.");return}
+ if(l.type==="Background"&&/\b(move|walk|run|wave|jump|bounce|float)\b/.test(msg)){say("The background fills the whole scene. Select a foreground character or object to move it.");return}
+ if(l.type==="Background"&&/\b(bigger|larger|zoom in|smaller|shrink|zoom out)\b/.test(msg)){say("The background already fills the full stage.");return}
+ let changed=[];
+ if(/\b(walk|walking)\b/.test(msg)){l.motion="walk";changed.push("walk")}
+ else if(/\b(run|running)\b/.test(msg)){l.motion="run";changed.push("run")}
+ else if(/\b(wave|waving|sway)\b/.test(msg)){l.motion="wave";changed.push("wave")}
+ else if(/\b(jump|jumping|bounce|bouncing)\b/.test(msg)){l.motion="bounce";changed.push("jump/bounce")}
+ else if(/\b(float|floating)\b/.test(msg)){l.motion="float";changed.push("float")}
+ else if(/\b(slide|move across)\b/.test(msg)){l.motion="slide";changed.push("slide")}
+ else if(/\b(stop|stand still|stay still)\b/.test(msg)){l.motion="idle";changed.push("stop")}
+ if(/\b(left|to the left)\b/.test(msg)){l.x=Math.max(45,l.x-100);changed.push("move left")}
+ if(/\b(right|to the right)\b/.test(msg)){l.x=Math.min(915,l.x+100);changed.push("move right")}
+ if(/\b(up|higher)\b/.test(msg)){l.y=Math.max(45,l.y-70);changed.push("move up")}
+ if(/\b(down|lower)\b/.test(msg)){l.y=Math.min(500,l.y+70);changed.push("move down")}
+ if(/\b(center|centre|middle)\b/.test(msg)){l.x=480;l.y=330;changed.push("center")}
+ if(/\b(bigger|larger|increase size|zoom in)\b/.test(msg)){l.size=Math.min(500,l.size*1.2);changed.push("increase size")}
+ if(/\b(smaller|shrink|decrease size|zoom out)\b/.test(msg)){l.size=Math.max(35,l.size/1.2);changed.push("decrease size")}
+ if(!changed.length){say("I couldn't match that instruction. Try: walk, run, wave, jump, stop, move left/right/up/down, center, bigger or smaller.");return}
+ animSyncControls();animDraw();animMessage("Command applied to "+l.name+".");
+ say("Applied: "+changed.join(", ")+". This changes the selected layer's position, size or preset motion.");
+}
+document.getElementById("animApplyCommand").addEventListener("click",()=>animApplyTextCommand(document.getElementById("animCommandInput").value));
+document.getElementById("animCommandInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();animApplyTextCommand(e.currentTarget.value)}});
+document.querySelectorAll(".anim-command-example").forEach(b=>b.addEventListener("click",()=>{document.getElementById("animCommandInput").value=b.dataset.command;animApplyTextCommand(b.dataset.command)}));
 document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].size=Number(e.target.value);animDraw()}});
 document.getElementById("animMotion").addEventListener("change",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].motion=e.target.value;animDraw();animMessage("Movement updated for "+animLayers[animSelected].name+".")}});
 document.getElementById("animDuration").addEventListener("input",e=>{animDuration=Number(e.target.value);document.getElementById("animDurationLabel").textContent=animDuration+" seconds"});
