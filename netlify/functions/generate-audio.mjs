@@ -68,29 +68,63 @@ export const handler = async (event) => {
       };
     }
 
-    const response = await fetch(
-      "https://abena.mobobi.com/playground/api/v1/tts/synthesize/",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          text,
-          voice,
-          speed: 1.0
-        })
+    // Keep this request below the synchronous Netlify function gateway limit.
+    // The provider may take longer on a cold voice; fail cleanly rather than letting
+    // the gateway return an HTML 504 page to the studio.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 18000);
+    let response;
+    let raw;
+    try {
+      response = await fetch(
+        "https://abena.mobobi.com/playground/api/v1/tts/synthesize/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({ text, voice, speed: 1.0 }),
+          signal: controller.signal
+        }
+      );
+      raw = await response.text();
+    } catch (providerError) {
+      if (providerError.name === "AbortError") {
+        return {
+          statusCode: 504,
+          headers,
+          body: JSON.stringify({
+            error: "The speech provider took too long to respond. Please wait briefly and try again."
+          })
+        };
       }
-    );
+      throw providerError;
+    } finally {
+      clearTimeout(timeout);
+    }
 
-    const data = await response.json();
-
-    if (!response.ok || data.status !== "success") {
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
       return {
         statusCode: 502,
         headers,
         body: JSON.stringify({
-          error: data.message || "Narration generation failed."
+          error: "The speech provider returned an unreadable response. Please try again shortly."
+        })
+      };
+    }
+
+    if (!response.ok || data.status !== "success") {
+      const retryAfter = response.headers.get("retry-after");
+      return {
+        statusCode: response.status === 503 ? 503 : 502,
+        headers: retryAfter ? { ...headers, "Retry-After": retryAfter } : headers,
+        body: JSON.stringify({
+          error: data.message || data.error || "Narration generation failed.",
+          retry_after: retryAfter || undefined
         })
       };
     }
