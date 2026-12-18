@@ -474,8 +474,17 @@ function useWorkflowScene(index){
 }
  
 /* VIDEO GENERATOR */
+function updateRunwayAspectRatioOptions(){
+ const runway=$("videoProvider").value==="runway";
+ const imageMode=$("videoMode").value==="image";
+ const square=$("videoRatio").querySelector('option[value="1:1"]');
+ if(!square)return;
+ square.disabled=runway&&!imageMode;
+ if(square.disabled&&$("videoRatio").value==="1:1")$("videoRatio").value="16:9";
+}
 function changeVideoMode(){
  const imageMode=$("videoMode").value==="image";$("imageUploadArea").hidden=!imageMode;
+ updateRunwayAspectRatioOptions();
 }
 function previewReferenceImage(){
  const file=$("referenceImage").files[0];referenceImageData="";referenceImageName="";$("referencePreview").textContent="";
@@ -506,6 +515,7 @@ function changeVideoProvider(){
  $("videoQuality").innerHTML='<option value="720p">720p</option>';
  $("qualityHint").textContent=runway?"Runway Gen-4.5 outputs 720p video.":"Agnes Video 2.5 Flash currently supports 720p.";
  $("videoDuration").onchange=updateVideoProviderHint;
+ updateRunwayAspectRatioOptions();
  updateVideoProviderHint();
  $("videoJobInfo").textContent=runway?"Runway Gen-4.5 selected. No request has been submitted.":"Agnes AI selected. No request has been submitted.";
 }
