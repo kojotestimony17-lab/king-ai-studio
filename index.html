@@ -260,8 +260,15 @@ async function loadSupabaseLibrary(){
  if(window.supabase?.createClient)return true;
  const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
  for(const url of urls){
-  try{await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=url;script.onload=resolve;script.onerror=reject;document.head.appendChild(script)});if(window.supabase?.createClient)return true}
-  catch(e){console.warn("Supabase library load failed",e)}
+  try{
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement("script");let settled=false;
+    const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);script.onload=null;script.onerror=null;if(error){script.remove();reject(error)}else resolve()};
+    const timer=setTimeout(()=>finish(new Error("Supabase library request timed out")),10000);
+    script.src=url;script.onload=()=>finish();script.onerror=()=>finish(new Error("Could not load "+url));document.head.appendChild(script);
+   });
+   if(window.supabase?.createClient)return true;
+  }catch(e){console.warn("Supabase library load failed:",e.message)}
  }
  return false;
 }
@@ -273,7 +280,13 @@ async function initializeSupabase(){
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   await updateAuthUI(data.session?.user||null);
   supabaseClient.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session?.user||null)});
- }catch(error){$("authStatus").textContent="Account service unavailable: "+error.message}
+ }catch(error){
+  const message="Account service unavailable: "+(error?.message||"Please check your connection and reload.");
+  $("authStatus").textContent=message;
+  const balance=$("creditBalance");if(balance)balance.textContent="Unavailable";
+  const balanceMessage=$("creditBalanceMessage");if(balanceMessage)balanceMessage.textContent=message;
+  setTopbarCreditBalance("Unavailable");
+ }
 }
 async function updateAuthUI(user){
  currentUser=user||null;
