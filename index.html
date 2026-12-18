@@ -1150,7 +1150,7 @@ function animDraw(time=0){
 }
 function animPoint(e){const r=animCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height}}
 let animDragging=false,animDragOffset={x:0,y:0};
-animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(Math.abs(p.x-l.x)<l.size*.65&&Math.abs(p.y-l.y)<l.size*.65){hit=i;break}}if(hit>=0){animSelected=hit;animDragging=true;animDragOffset={x:p.x-animLayers[hit].x,y:p.y-animLayers[hit].y;animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}});
+animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(Math.abs(p.x-l.x)<l.size*.65&&Math.abs(p.y-l.y)<l.size*.65){hit=i;break}}if(hit>=0){animSelected=hit;animDragging=true;animDragOffset={x:p.x-animLayers[hit].x,y:p.y-animLayers[hit].y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}});
 animCanvas.addEventListener("pointermove",e=>{if(!animDragging||!animLayers[animSelected])return;const p=animPoint(e);animLayers[animSelected].x=p.x-animDragOffset.x;animLayers[animSelected].y=p.y-animDragOffset.y;animDraw()});
 animCanvas.addEventListener("pointerup",()=>{animDragging=false});animCanvas.addEventListener("pointercancel",()=>{animDragging=false});
 document.getElementById("animAssetSearch").addEventListener("input",animRenderAssets);
