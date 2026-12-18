@@ -699,6 +699,19 @@ async function generateAudio(){
  try{
   const created=await postFunction(API.audio,{text,language:$("audioLanguage").value,voice:$("audioVoice").value});
   if(!created.job_id)throw new Error("The narration service did not return a job ID.");
+  // Invoke the background function from this browser origin so preview access cookies are included.
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const accessToken=sessionData.session?.access_token;
+  if(!accessToken)throw new Error("Please sign in again before generating narration.");
+  const workerResponse=await fetch("/.netlify/functions/generate-audio-background",{
+   method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},
+   body:JSON.stringify({job_id:created.job_id})
+  });
+  if(!workerResponse.ok&&workerResponse.status!==202){
+   const workerError=await readFunctionResponse(workerResponse);
+   throw new Error(workerError.error||"The narration worker could not start (HTTP "+workerResponse.status+").");
+  }
   let completedData=null;
   for(let attempt=0;attempt<120;attempt++){
    if(attempt===0)showMessage("audioMessage","Your narration is queued. Waiting for the voice service…");
