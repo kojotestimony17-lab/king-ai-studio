@@ -1139,19 +1139,31 @@ function animPoint(e){const r=animCanvas.getBoundingClientRect();return{x:(e.cli
 animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(l.type==="Background")continue;const ratio=l.image?.width/l.image?.height||1;if(Math.abs(p.x-l.x)<l.size/2&&Math.abs(p.y-l.y)<l.size/ratio/2){hit=i;break}}if(hit>=0){animSelected=hit;animDragging=true;animDragOffset={x:p.x-animLayers[hit].x,y:p.y-animLayers[hit].y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}});
 animCanvas.addEventListener("pointermove",e=>{if(!animDragging||!animLayers[animSelected])return;const p=animPoint(e);animLayers[animSelected].x=p.x-animDragOffset.x;animLayers[animSelected].y=p.y-animDragOffset.y;animDraw()});
 animCanvas.addEventListener("pointerup",()=>{animDragging=false});animCanvas.addEventListener("pointercancel",()=>{animDragging=false});
+let animLastImageRequest=0;
 document.getElementById("animGenerate").addEventListener("click",async()=>{
  const prompt=document.getElementById("animPrompt").value.trim(),type=document.getElementById("animAssetType").value,style=document.getElementById("animArtStyle").value;
  if(!prompt){animGenerateMessage("Describe the image you want to create first.",true);return}
- const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Creating your "+type.toLowerCase()+". The free service may take a little while.");
+ const wait=46000-(Date.now()-animLastImageRequest);
+ if(wait>0){animGenerateMessage("The free image service allows about one image every 45 seconds per IP. Please wait "+Math.ceil(wait/1000)+" seconds before generating again.",true);return}
+ let detailedPrompt=prompt+". "+style+", high-quality 2D animation artwork, clear shapes, appealing colours.";
+ if(type==="Character")detailedPrompt+=" Show one complete character from head to toe, centered, in a readable pose, isolated against a simple clean plain white background. No text, no labels, no collage.";
+ else if(type==="Background")detailedPrompt+=" Create a wide 16:9 environment background only. No characters, no people, no text, no labels.";
+ else detailedPrompt+=" Show one main "+type.toLowerCase()+" clearly, centered, isolated against a simple clean plain white background. No text, no labels, no collage.";
+ const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Creating your "+type.toLowerCase()+" with the free image service. This can take a little while.");
  try{
-  const response=await fetch("/.netlify/functions/generate-animation-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt,type,style})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||"Image generation failed (HTTP "+response.status+").");
-  if(!data.image)throw new Error("The image service did not return an image.");
-  const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src:data.image};
+  animLastImageRequest=Date.now();
+  const url="https://image.pollinations.ai/prompt/"+encodeURIComponent(detailedPrompt)+"?width=768&height=768";
+  const response=await fetch(url,{mode:"cors",cache:"no-store"});
+  if(!response.ok)throw new Error(response.status===429?"The free image service is busy or rate-limited. Please wait before trying again.":"The image service returned HTTP "+response.status+".");
+  const blob=await response.blob();
+  if(!blob.type.startsWith("image/"))throw new Error("The image service did not return a valid image. Please try a simpler prompt.");
+  const src=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Could not read the generated image."));reader.readAsDataURL(blob)});
+  const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src};
   animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);animGenerateMessage("Your image is ready and has been added to the scene.");
- }catch(error){animGenerateMessage(error.message,true)}
- finally{btn.disabled=false;btn.textContent="✦ Generate image"}
+ }catch(error){
+  const message=String(error.message||"");
+  animGenerateMessage(message.includes("Failed to fetch")?"Could not reach the free image service. It may be busy or temporarily unavailable. Please try again later.":message,true);
+ }finally{btn.disabled=false;btn.textContent="✦ Generate image"}
 });
 document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].size=Number(e.target.value);animDraw()}});
 document.getElementById("animMotion").addEventListener("change",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].motion=e.target.value;animDraw();animMessage("Movement updated for "+animLayers[animSelected].name+".")}});
