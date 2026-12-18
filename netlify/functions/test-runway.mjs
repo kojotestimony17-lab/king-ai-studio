@@ -28,7 +28,7 @@ export const handler = async (event) => {
     if (!apiKey) return reply(500, { error: "Runway API key is missing from Netlify." });
 
     // This endpoint only lists available models. It never creates a generation task.
-    const response = await fetch("https://api.dev.runwayml.com/v1/models", {
+    const response = await fetch("https://api.dev.runwayml.com/v1/model_catalog?includePrice=false", {
       method: "GET",
       headers: {
         Authorization: `Bearer ${apiKey}`,
