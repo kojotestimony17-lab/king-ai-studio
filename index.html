@@ -1088,19 +1088,33 @@ function renderWorkflowScenes(){
 function readDramaCastLibrary(){
  try{const saved=JSON.parse(localStorage.getItem("kingsley_drama_cast")||"[]");return Array.isArray(saved)?saved:[]}catch(error){return []}
 }
-function saveDramaCast(){
+async function saveDramaCast(){
  try{
-  localStorage.setItem("kingsley_drama_cast",JSON.stringify(workflowCharacters));
-  showMessage("workflowMessage","Cast library saved in this browser. These profiles can be reused in future dramas on this device.","success");
- }catch(error){showMessage("workflowMessage","Could not save the cast library in this browser.","error")}
+  const profiles=[];
+  for(const character of workflowCharacters){
+   const profile={...character};delete profile.imageData;
+   if(character.imageData){
+    const savedImage=await animSaveLibraryAsset({name:character.name+" character portrait",type:"Character",style:"Drama character reference",src:character.imageData});
+    profile.imageAssetId=savedImage.id;
+   }
+   profiles.push(profile);
+  }
+  localStorage.setItem("kingsley_drama_cast",JSON.stringify(profiles));
+  showMessage("workflowMessage","Cast profiles and portrait references saved in this browser. They can be reused on this device.","success");
+ }catch(error){showMessage("workflowMessage","Could not save the cast library: "+(error.message||"browser storage unavailable"),"error")}
 }
-function restoreDramaCast(){
+async function restoreDramaCast(){
  const saved=readDramaCastLibrary();
  if(!saved.length){showMessage("workflowMessage","No saved cast profiles were found in this browser yet.","error");return}
  const existing=new Set(workflowCharacters.map(c=>c.name.toLowerCase()));
- saved.forEach(c=>{if(c&&c.name&&!existing.has(c.name.toLowerCase()))workflowCharacters.push(c)});
+ for(const profile of saved){
+  if(!profile||!profile.name||existing.has(profile.name.toLowerCase()))continue;
+  const character={...profile};
+  if(character.imageAssetId){try{const asset=await animGetLibraryAsset(character.imageAssetId);if(asset?.src)character.imageData=asset.src}catch(error){}}
+  workflowCharacters.push(character);existing.add(character.name.toLowerCase());
+ }
  renderWorkflowCharacters();
- showMessage("workflowMessage",saved.length+" saved cast profile(s) loaded. Existing characters were kept.","success");
+ showMessage("workflowMessage",saved.length+" saved cast profile(s) loaded with available portrait references. Existing characters were kept.","success");
 }
 function addWorkflowCharacter(){
  const name=$("workflowCharacterName").value.trim(),look=$("workflowCharacterLook").value.trim();
@@ -1112,6 +1126,24 @@ function addWorkflowCharacter(){
  $("workflowCharacterRole").value="";$("workflowCharacterVoice").value="";
  renderWorkflowCharacters();showMessage("workflowMessage",name+" added to the cast. Save the cast library to reuse this profile later.","success");
 }
+function buildDramaCharacterImagePrompt(character){
+ return ["Create a single consistent character reference portrait for a short-drama production.","Character name: "+character.name,"Appearance and personality: "+character.look,character.role?"Story role: "+character.role:"",character.voice?"Voice direction (visual mood only): "+character.voice:"","Show one full-body character, front-facing neutral standing pose, entire silhouette visible, clear face and clothing details, simple uncluttered light background, professional cinematic character concept art.","Keep age, facial features, hairstyle, skin tone, body proportions and outfit visually coherent with the written description. One character only. No text, labels, collage or watermark."].filter(Boolean).join("\n");
+}
+async function generateDramaCharacterImage(index,button){
+ const character=workflowCharacters[index];if(!character)return;
+ button.disabled=true;button.textContent="Generating reference…";
+ showMessage("workflowMessage","Generating a character reference for "+character.name+". This uses the existing image service only after your click.","");
+ try{
+  const response=await fetch("/.netlify/functions/generate-animator-image",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:buildDramaCharacterImagePrompt(character),type:"Character",style:"Cinematic live action"})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Character image generation failed (HTTP "+response.status+").");
+  if(!result.image||!result.image.startsWith("data:image/"))throw new Error("The image service did not return a usable character reference.");
+  character.imageData=result.image;
+  try{const asset=await animSaveLibraryAsset({name:character.name+" character reference",type:"Character",style:"Drama character reference",src:result.image});character.imageAssetId=asset.id}catch(saveError){console.warn("Character reference library save failed:",saveError)}
+  renderWorkflowCharacters();
+  showMessage("workflowMessage",character.name+"'s character reference is ready. It will be included in scene prompts as a visual continuity reference.","success");
+ }catch(error){showMessage("workflowMessage",String(error.message||"Could not generate character reference."),"error");button.disabled=false;button.textContent=character.imageData?"Regenerate character reference":"Generate character reference"}
+}
 function renderWorkflowCharacters(){
  const root=$("workflowCharacters");root.innerHTML="";
  if(!workflowCharacters.length){root.innerHTML='<p class="small">No characters added yet.</p>';return}
@@ -1120,6 +1152,10 @@ function renderWorkflowCharacters(){
   const strong=document.createElement("strong");strong.textContent=character.name;
   const description=document.createElement("div");description.className="small";description.textContent=character.look;
   item.append(strong,description);
+  if(character.imageData){const portrait=document.createElement("img");portrait.src=character.imageData;portrait.alt=character.name+" character reference";portrait.style.width="112px";portrait.style.height="140px";portrait.style.objectFit="cover";portrait.style.borderRadius="10px";portrait.style.display="block";portrait.style.marginTop="8px";item.appendChild(portrait)}
+  const portraitPrompt=document.createElement("div");portraitPrompt.className="small";portraitPrompt.textContent="Portrait prompt: "+buildDramaCharacterImagePrompt(character);item.appendChild(portraitPrompt);
+  const portraitButton=document.createElement("button");portraitButton.type="button";portraitButton.className="btn btn-secondary";portraitButton.style.marginTop="8px";portraitButton.textContent=character.imageData?"Regenerate character reference":"Generate character reference";
+  portraitButton.addEventListener("click",()=>generateDramaCharacterImage(index,portraitButton));item.appendChild(portraitButton);
   if(character.role){const role=document.createElement("div");role.className="small";role.textContent="Role: "+character.role;item.appendChild(role)}
   if(character.voice){const voice=document.createElement("div");voice.className="small";voice.textContent="Voice: "+character.voice;item.appendChild(voice)}
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.style.marginTop="8px";remove.textContent="Remove from this drama";
@@ -1362,6 +1398,11 @@ function animOpenLibraryDb(){
   request.onerror=()=>reject(request.error||new Error("Could not open the image library."));
  });
  return animLibraryDbPromise;
+}
+async function animGetLibraryAsset(id){
+ if(!id)return null;
+ const db=await animOpenLibraryDb();
+ return new Promise((resolve,reject)=>{const tx=db.transaction("assets","readonly"),req=tx.objectStore("assets").get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error("Could not read the image library."))});
 }
 async function animSaveLibraryAsset(asset){
  const db=await animOpenLibraryDb();
