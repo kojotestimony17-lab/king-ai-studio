@@ -188,6 +188,7 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 .animator-library textarea{min-height:120px}
 .animator-library .form-grid{gap:8px}
 .animator-library select{padding:10px;font-size:11px}
+.animator-character-library{margin-top:14px;border:1px solid #514779;border-radius:10px;padding:10px;background:#101831}.animator-character-library input{width:100%;margin:8px 0}.anim-character-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:300px;overflow:auto}.anim-character-preset{padding:9px;border:1px solid #514779;border-radius:8px;background:#171d3b;color:#fff;text-align:left;font-size:11px}.anim-character-preset small{display:block;color:#b8b7d4;margin-top:4px}.anim-upload-box{margin-top:14px;padding:12px;border:1px dashed #7660ae;border-radius:10px}.anim-upload-box input{width:100%;margin:8px 0}.anim-upload-box .field-hint{margin:5px 0}
 .animator-generated-wrap{border-top:1px solid #514779;margin-top:18px;padding-top:15px}
 .animator-generated{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:390px;overflow:auto}
 .anim-generated-card{background:#171d3b;border:1px solid #514779;border-radius:10px;padding:7px;color:#fff;min-width:0;text-align:left}
@@ -455,6 +456,19 @@ footer{border-top-color:#55467e;color:#c6c8e7}
    <div class="form-grid">
     <div><label for="animAssetType">Asset type</label><select id="animAssetType"><option value="Character">Character</option><option value="Background">Background / Environment</option><option value="Building">Building</option><option value="Object">Object / Prop</option><option value="Vehicle">Vehicle</option><option value="Animal">Animal</option><option value="Other">Other</option></select></div>
     <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="comic book illustration">Comic book</option></select></div>
+   </div>
+   <div class="animator-character-library">
+    <div class="animator-panel-head"><div><h3>Character Library</h3><span class="small">500+ character design combinations</span></div><span class="animator-count">500+</span></div>
+    <input id="animCharacterSearch" type="search" placeholder="Search character designs…" aria-label="Search character designs">
+    <div class="small" id="animCharacterLibraryCount">Browse character designs and use one as your starting prompt.</div>
+    <div class="anim-character-grid" id="animCharacterPresets"></div>
+   </div>
+   <div class="anim-upload-box">
+    <h3>Upload your own character</h3>
+    <p class="field-hint">Choose a PNG, JPG or WebP image. The studio checks that it is 2D artwork before adding it to the stage. 3D renders and photographs are not supported.</p>
+    <input type="file" id="animCharacterUpload" accept="image/png,image/jpeg,image/webp">
+    <button type="button" class="btn btn-secondary btn-block" id="animValidateUpload">Check image and add to stage</button>
+    <div class="message" id="animUploadMessage" aria-live="polite"></div>
    </div>
    <button class="btn btn-primary btn-block" id="animGenerate">✦ Generate image</button>
    <div class="message" id="animGenerateMessage" aria-live="polite">Write a prompt and generate your first character, place or object.</div>
@@ -1474,6 +1488,39 @@ animCanvas.addEventListener("pointermove",e=>{const p=animPoint(e);
 });
 animCanvas.addEventListener("pointerup",e=>{animRigHandleDrag=null;if(animDrawingLayer>=0){animDrawingLayer=-1;animMessage("Drawing added as an editable timeline layer.");animUpdateTimelineUI()}if(animDrawStart){animAddVector(animActiveTool,animDrawStart,animPoint(e));animDrawStart=null}animDragging=false;animTransform=null});
 animCanvas.addEventListener("pointercancel",()=>{animDrawingLayer=-1;animDrawStart=null;animDragging=false;animTransform=null});
+// Searchable character prompt library: 10 character backgrounds x 10 roles x 5 visual treatments = 500 starting designs.
+const animCharacterOrigins=["Ghanaian","Nigerian","Kenyan","Ethiopian","Egyptian","Japanese","Korean","Indian","Brazilian","Caribbean"];
+const animCharacterRoles=["village storyteller","young explorer","school teacher","market trader","farmer","scientist","royal guard","musician","footballer","community nurse"];
+const animCharacterLooks=["bright family-cartoon design","storybook illustration","clean flat-vector design","hand-drawn 2D animation design","expressive comic-book design"];
+const animCharacterPresets=[];
+animCharacterOrigins.forEach(origin=>animCharacterRoles.forEach(role=>animCharacterLooks.forEach(look=>animCharacterPresets.push({name:origin+" "+role,look,prompt:"Create a complete full-body "+origin+" "+role+" character, "+look+", appealing expressive face, clear separated limbs, front three-quarter view, standing neutral pose, clean plain white background, consistent professional 2D animation model sheet artwork. Absolutely flat 2D illustration, not 3D, not a render, no text."}))));
+function animRenderCharacterPresets(){
+ const host=document.getElementById("animCharacterPresets"),query=(document.getElementById("animCharacterSearch").value||"").trim().toLowerCase();host.innerHTML="";
+ const matches=animCharacterPresets.filter(p=>(p.name+" "+p.look).toLowerCase().includes(query));
+ document.getElementById("animCharacterLibraryCount").textContent=matches.length+" of "+animCharacterPresets.length+" character designs";
+ matches.slice(0,100).forEach(p=>{const b=document.createElement("button");b.type="button";b.className="anim-character-preset";const title=document.createElement("strong");title.textContent=p.name;const sub=document.createElement("small");sub.textContent=p.look;b.append(title,sub);b.addEventListener("click",()=>{document.getElementById("animPrompt").value=p.prompt;document.getElementById("animAssetType").value="Character";animGenerateMessage("Character design selected. Press Generate image to create the artwork.");document.getElementById("animPrompt").focus()});host.appendChild(b)});
+ if(!matches.length){const empty=document.createElement("span");empty.className="small";empty.textContent="No matching designs. Try another search.";host.appendChild(empty)}
+}
+document.getElementById("animCharacterSearch").addEventListener("input",animRenderCharacterPresets);
+animRenderCharacterPresets();
+document.getElementById("animValidateUpload").addEventListener("click",async()=>{
+ const input=document.getElementById("animCharacterUpload"),file=input.files&&input.files[0],btn=document.getElementById("animValidateUpload"),status=document.getElementById("animUploadMessage");
+ const say=(msg,error=false)=>{status.textContent=msg;status.className="message"+(error?" error":"")};
+ if(!file){say("Choose an image from your phone or computer first.",true);return}
+ if(!["image/png","image/jpeg","image/webp"].includes(file.type)){say("Please upload a PNG, JPG or WebP image.",true);return}
+ if(file.size>8*1024*1024){say("This image is larger than 8 MB. Please choose a smaller image.",true);return}
+ btn.disabled=true;btn.textContent="Checking image…";say("Checking whether this is 2D artwork. Please wait.");
+ try{
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Could not read that image."));reader.readAsDataURL(file)});
+  const response=await fetch("/.netlify/functions/validate-animator-image",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({imageData:dataUrl,mimeType:file.type})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Image check failed. Please try again.");
+  if(result.is2D!==true){say("Image rejected: this looks like a 3D image or photograph. The 2D Animator supports 2D drawings, cartoons and illustrations only. Please upload a 2D image.",true);return}
+  const asset={name:file.name.replace(/\.[^.]+$/,""),type:"Character",src:dataUrl};
+  animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);say("2D image approved and added to your animation stage.");
+ }catch(error){say(String(error.message||"Could not check this image."),true)}
+ finally{btn.disabled=false;btn.textContent="Check image and add to stage"}
+});
 let animLastImageRequest=0;
 document.getElementById("animGenerate").addEventListener("click",async()=>{
  const prompt=document.getElementById("animPrompt").value.trim(),type=document.getElementById("animAssetType").value,style=document.getElementById("animArtStyle").value;
