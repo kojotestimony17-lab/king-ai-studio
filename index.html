@@ -211,6 +211,30 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 @media(max-width:1000px){.animator-layout{grid-template-columns:1fr}.animator-generated{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.animator-stage-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.animator-generated{grid-template-columns:repeat(3,minmax(0,1fr))}.animator-panel-head{align-items:flex-start}.animator-layers{align-items:flex-start;flex-direction:column}}
 
+
+/* Adobe Animate-inspired frame timeline */
+.anim-frame-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 9px;padding:10px 12px;background:#0a1221;border:1px solid #30415e;border-radius:10px}
+.anim-frame-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.anim-frame-controls .btn{padding:8px 11px;font-size:11px}
+.anim-onion-toggle{display:flex;align-items:center;gap:6px;margin:0 0 0 7px;font-size:11px;color:#b9c7dc}
+.anim-onion-toggle input{width:auto;margin:0;accent-color:#a78bfa}
+.anim-frame-readout{font-size:10px;letter-spacing:1px;color:#9fb0c9}.anim-frame-readout strong{color:#f3bd59;font-size:14px}
+.anim-timeline-scroll{overflow:auto;border:1px solid #2b3b56;border-radius:9px;background:#09111f;max-height:300px}
+.anim-frame-ruler,.anim-frame-track{display:grid;grid-template-columns:145px repeat(48,22px);min-width:max-content}
+.anim-frame-ruler{position:sticky;top:0;z-index:2;background:#142039;border-bottom:1px solid #394b68}
+.anim-frame-ruler>div{height:28px;display:grid;place-items:center;font-size:9px;color:#aebbd0;border-right:1px solid #263650}
+.anim-frame-ruler>div:first-child,.anim-track-name{position:sticky;left:0;z-index:1;background:#17243a;justify-content:start;padding:0 10px;font-weight:800}
+.anim-frame-track{border-bottom:1px solid #24344d}
+.anim-track-name{height:32px;display:flex;align-items:center;gap:7px;font-size:10px;color:#e5eaf5;border-right:1px solid #34445e;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.anim-frame-cell{height:32px;border-right:1px solid #1d2c43;position:relative;cursor:pointer}
+.anim-frame-cell:nth-child(6n){border-right-color:#40516e}
+.anim-frame-cell:hover{background:#263858}
+.anim-frame-cell.has-keyframe:after{content:"";position:absolute;width:9px;height:9px;background:#f3bd59;transform:rotate(45deg);left:6px;top:11px;border-radius:1px}
+.anim-frame-cell.playhead-cell{background:rgba(128,101,239,.28);box-shadow:inset 1px 0 #a78bfa}
+.anim-playhead-control{display:flex;align-items:center;gap:12px;margin-top:10px}
+.anim-playhead-control label{margin:0;white-space:nowrap}.anim-playhead-control input{flex:1;padding:0;accent-color:#a78bfa}
+@media(max-width:600px){.anim-frame-toolbar{align-items:flex-start}.anim-frame-controls{gap:5px}.anim-frame-readout{width:100%}.anim-frame-ruler,.anim-frame-track{grid-template-columns:112px repeat(48,20px)}}
+
 </style>
 </head>
 <body>
@@ -456,6 +480,20 @@ footer{border-top-color:#55467e;color:#c6c8e7}
    <div class="animator-timeline">
     <div class="animator-panel-head"><div><h3>Animation Timeline</h3><span class="small">Preview the movement and export your scene</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animPlay">▶ Play</button><button class="btn btn-primary" id="animExport">Export video</button></div></div>
     <div class="animator-timeline-row"><label for="animDuration">Duration</label><input id="animDuration" type="range" min="5" max="30" value="10"><strong id="animDurationLabel">10 seconds</strong><span class="small" id="animClock">00:00</span></div>
+    <div class="anim-frame-toolbar">
+     <div class="anim-frame-controls">
+      <button class="btn btn-secondary" id="animPrevFrame" type="button">◀</button>
+      <button class="btn btn-secondary" id="animNextFrame" type="button">▶</button>
+      <button class="btn btn-primary" id="animAddKeyframe" type="button">◆ Add keyframe</button>
+      <label class="anim-onion-toggle"><input id="animOnionSkin" type="checkbox"> Onion skin</label>
+     </div>
+     <div class="anim-frame-readout">FRAME <strong id="animCurrentFrame">1</strong> / <span id="animTotalFrames">240</span> · <span>24 FPS</span></div>
+    </div>
+    <div class="anim-timeline-scroll">
+     <div class="anim-frame-ruler" id="animFrameRuler"></div>
+     <div class="anim-frame-tracks" id="animFrameTracks"></div>
+    </div>
+    <div class="anim-playhead-control"><label for="animPlayhead">Playhead</label><input id="animPlayhead" type="range" min="1" max="240" value="1"><span class="small" id="animTimecode">00:00:00</span></div>
     <div class="animator-layers"><div class="animator-layer-list" id="animLayerList"><span class="small">Your generated scene layers will appear here.</span></div><button class="btn btn-secondary" id="animDeleteLayer">Delete selected layer</button></div>
     <div class="message" id="animMessage" aria-live="polite">Generate an image to add your first layer.</div>
     <div class="notice">Image generation uses Google AI Studio through a secure Netlify function. Scene movement and WebM export run locally in your browser. This creates motion from generated artwork; realistic AI acting, automatic lip-sync and frame-by-frame character animation are not included.</div>
@@ -1098,6 +1136,7 @@ function refreshProjects(){
 
 /* Prompt-first 2D Animation Studio */
 let animLayers=[],animSelected=-1,animPlaying=false,animStart=0,animPausedAt=0,animRaf=0,animDuration=10,animDragOffset={x:0,y:0},animDragging=false;
+let animCurrentFrame=1,animFps=24,animOnionSkin=false;
 const animCanvas=document.getElementById("animCanvas"),animCtx=animCanvas.getContext("2d");
 const animGenerated=[];
 function animMessage(msg){document.getElementById("animMessage").textContent=msg}
@@ -1109,7 +1148,7 @@ function animUpdateGenerated(){
  animGenerated.slice().reverse().forEach(asset=>{const b=document.createElement("button");b.type="button";b.className="anim-generated-card";const img=document.createElement("img");img.src=asset.src;img.alt=asset.name;const label=document.createElement("span");label.textContent=asset.name+" · Add to scene";b.append(img,label);b.addEventListener("click",()=>animAddLayer(asset));host.appendChild(b)})
 }
 function animAddLayer(asset){
- const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,motion:"idle",phase:Math.random()*6.28};
+ const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1,motion:"idle",phase:Math.random()*6.28,keyframes:[{frame:1,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1}]};
  const img=new Image();img.onload=()=>animDraw();img.src=asset.src;layer.image=img;
  if(asset.type==="Background"){animLayers=animLayers.filter(x=>x.type!=="Background");animLayers.unshift(layer);animSelected=0}
  else{animLayers.push(layer);animSelected=animLayers.length-1}
@@ -1125,32 +1164,94 @@ function animBackgroundDraw(){
  const c=animCtx,g=c.createLinearGradient(0,0,0,540);g.addColorStop(0,"#293451");g.addColorStop(1,"#111827");c.fillStyle=g;c.fillRect(0,0,960,540);
  c.strokeStyle="rgba(255,255,255,.045)";c.lineWidth=1;for(let x=0;x<960;x+=48){c.beginPath();c.moveTo(x,0);c.lineTo(x,540);c.stroke()}for(let y=0;y<540;y+=48){c.beginPath();c.moveTo(0,y);c.lineTo(960,y);c.stroke()}
 }
-function animDraw(time=0){
- const c=animCtx;c.clearRect(0,0,960,540);animBackgroundDraw();
- const seconds=animPlaying?(time-animStart)/1000:animPausedAt;
- // Background image is always rendered behind every generated foreground asset.
+
+function animGetFrameState(layer,frame){
+ const keys=(layer.keyframes||[]).slice().sort((a,b)=>a.frame-b.frame);
+ if(!keys.length)return{x:layer.x,y:layer.y,size:layer.size,rotation:layer.rotation||0,opacity:layer.opacity??1};
+ let before=keys[0],after=keys[keys.length-1];
+ for(let i=0;i<keys.length;i++){if(keys[i].frame<=frame)before=keys[i];if(keys[i].frame>=frame){after=keys[i];break}}
+ if(before===after)return{...before};
+ const t=(frame-before.frame)/(after.frame-before.frame);
+ const mix=k=>(Number(before[k]??0)+(Number(after[k]??0)-Number(before[k]??0))*t);
+ return{x:mix("x"),y:mix("y"),size:mix("size"),rotation:mix("rotation"),opacity:mix("opacity")};
+}
+function animRenderFrame(frame,ghost=false){
+ const c=animCtx;
+ c.save();
+ if(ghost)c.globalAlpha=.22;
+ c.clearRect(0,0,960,540);animBackgroundDraw();
  const bg=animLayers.find(l=>l.type==="Background"&&l.image?.complete);
- if(bg)c.drawImage(bg.image,0,0,960,540);
+ if(bg){const st=animGetFrameState(bg,frame);c.globalAlpha=ghost?.22:(st.opacity??1);c.drawImage(bg.image,0,0,960,540);c.globalAlpha=1}
  animLayers.forEach((l,i)=>{
   if(l.type==="Background"||!l.image?.complete)return;
-  let x=l.x,y=l.y,rot=0;const t=seconds+l.phase;
-  if(l.motion==="idle")y+=Math.sin(t*2)*4;
-  if(l.motion==="walk"){x+=Math.sin(t*2.5)*22;y+=Math.abs(Math.sin(t*5))*5}
-  if(l.motion==="run"){x+=Math.sin(t*5)*48;y+=Math.abs(Math.sin(t*10))*9}
-  if(l.motion==="wave"){rot=Math.sin(t*3)*.12;y+=Math.sin(t*2)*5}
-  if(l.motion==="bounce")y-=Math.abs(Math.sin(t*2.4))*42;
-  if(l.motion==="float"){x+=Math.sin(t)*16;y+=Math.cos(t*1.4)*17}
-  if(l.motion==="slide")x=((l.x-60+t*55)%1080+1080)%1080-60;
-  c.save();c.translate(x,y);c.rotate(rot);
-  const ratio=l.image.width/l.image.height||1,ww=l.size,hh=l.size/ratio;c.drawImage(l.image,-ww/2,-hh/2,ww,hh);
-  if(i===animSelected&&!animPlaying){c.shadowBlur=0;c.strokeStyle="#ffcf33";c.lineWidth=3;c.setLineDash([8,5]);c.strokeRect(-ww/2-5,-hh/2-5,ww+10,hh+10)}
+  const st=animGetFrameState(l,frame),ww=st.size,ratio=l.image.width/l.image.height||1,hh=ww/ratio;
+  c.save();c.globalAlpha=(st.opacity??1)*(ghost?.22:1);c.translate(st.x,st.y);c.rotate((st.rotation||0)*Math.PI/180);
+  c.drawImage(l.image,-ww/2,-hh/2,ww,hh);
+  if(i===animSelected&&!ghost){c.globalAlpha=1;c.strokeStyle="#ffcf33";c.lineWidth=2;c.setLineDash([7,4]);c.strokeRect(-ww/2-5,-hh/2-5,ww+10,hh+10)}
   c.restore();
  });
- if(animPlaying){document.getElementById("animClock").textContent="00:"+String(Math.floor(seconds)%60).padStart(2,"0");if(seconds>=animDuration){animPlaying=false;animPausedAt=0;document.getElementById("animPlay").textContent="▶ Play";animDraw();return}animRaf=requestAnimationFrame(animDraw)}
+ c.restore();
 }
+function animDraw(time=0){
+ if(animOnionSkin&&!animPlaying&&animCurrentFrame>1){animRenderFrame(animCurrentFrame-1,true)}
+ animRenderFrame(animCurrentFrame,false);
+ if(animPlaying){
+  const elapsed=(time-animStart)/1000;
+  const max=Math.max(1,Math.round(animDuration*animFps));
+  animCurrentFrame=Math.min(max,Math.max(1,Math.floor(elapsed*animFps)+1));
+  animUpdateTimelineUI();
+  animRenderFrame(animCurrentFrame,false);
+  if(animCurrentFrame>=max){animPlaying=false;document.getElementById("animPlay").textContent="▶ Play";animUpdateTimelineUI();return}
+  animRaf=requestAnimationFrame(animDraw);
+ }
+}
+function animSetFrame(frame){
+ const max=Math.max(1,Math.round(animDuration*animFps));
+ animCurrentFrame=Math.max(1,Math.min(max,Number(frame)||1));
+ animUpdateTimelineUI();animDraw();
+}
+
+function animUpsertCurrentFrame(){
+ const l=animLayers[animSelected];if(!l)return;
+ const k={frame:animCurrentFrame,x:l.x,y:l.y,size:l.size,rotation:l.rotation||0,opacity:l.opacity??1};
+ l.keyframes=l.keyframes||[];const i=l.keyframes.findIndex(v=>v.frame===animCurrentFrame);
+ if(i>=0)l.keyframes[i]=k;else l.keyframes.push(k);l.keyframes.sort((a,b)=>a.frame-b.frame);animUpdateTimelineUI();
+}
+
+function animAddKeyframe(){
+ const l=animLayers[animSelected];if(!l){animMessage("Select a layer before adding a keyframe.");return}
+ const st=animGetFrameState(l,animCurrentFrame);
+ l.keyframes=l.keyframes||[];const idx=l.keyframes.findIndex(k=>k.frame===animCurrentFrame);
+ const key={frame:animCurrentFrame,x:st.x,y:st.y,size:st.size,rotation:st.rotation||0,opacity:st.opacity??1};
+ if(idx>=0)l.keyframes[idx]=key;else l.keyframes.push(key);
+ l.keyframes.sort((a,b)=>a.frame-b.frame);animUpdateTimelineUI();animMessage("Keyframe added for "+l.name+" at frame "+animCurrentFrame+".");
+}
+function animUpdateTimelineUI(){
+ const max=Math.max(1,Math.round(animDuration*animFps));
+ const playhead=document.getElementById("animPlayhead");playhead.max=max;playhead.value=animCurrentFrame;
+ document.getElementById("animCurrentFrame").textContent=animCurrentFrame;
+ document.getElementById("animTotalFrames").textContent=max;
+ const secs=(animCurrentFrame-1)/animFps,mins=Math.floor(secs/60),s=Math.floor(secs%60),fr=Math.floor((secs%1)*animFps);
+ document.getElementById("animTimecode").textContent=String(mins).padStart(2,"0")+":"+String(s).padStart(2,"0")+":"+String(fr).padStart(2,"0");
+ document.getElementById("animClock").textContent=String(mins).padStart(2,"0")+":"+String(s).padStart(2,"0");
+ const ruler=document.getElementById("animFrameRuler"),tracks=document.getElementById("animFrameTracks");
+ if(!ruler||!tracks)return;
+ ruler.innerHTML="";const first=document.createElement("div");first.textContent="LAYERS";ruler.appendChild(first);
+ for(let f=1;f<=48;f++){const cell=document.createElement("div");cell.textContent=f%6===1?String(f):"·";ruler.appendChild(cell)}
+ tracks.innerHTML="";
+ animLayers.forEach((l,i)=>{
+  const row=document.createElement("div");row.className="anim-frame-track";
+  const name=document.createElement("div");name.className="anim-track-name";name.textContent=(i===animSelected?"◆ ":"▰ ")+l.name;name.title=l.name;row.appendChild(name);
+  const keys=new Set((l.keyframes||[]).map(k=>k.frame));
+  for(let f=1;f<=48;f++){const cell=document.createElement("div");cell.className="anim-frame-cell"+(keys.has(f)?" has-keyframe":"")+(f===animCurrentFrame?" playhead-cell":"");cell.title="Frame "+f+(keys.has(f)?" · Keyframe":"");cell.addEventListener("click",()=>{animSelected=i;animSetFrame(f);animUpdateLayers();animSyncControls()});cell.addEventListener("dblclick",()=>{animSelected=i;animSetFrame(f);animAddKeyframe()});row.appendChild(cell)}
+  tracks.appendChild(row);
+ });
+ if(!animLayers.length){const empty=document.createElement("div");empty.className="small";empty.style.padding="12px";empty.textContent="Add an image to the stage to create your first animation layer.";tracks.appendChild(empty)}
+}
+
 function animPoint(e){const r=animCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height}}
 animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(l.type==="Background")continue;const ratio=l.image?.width/l.image?.height||1;if(Math.abs(p.x-l.x)<l.size/2&&Math.abs(p.y-l.y)<l.size/ratio/2){hit=i;break}}if(hit>=0){animSelected=hit;animDragging=true;animDragOffset={x:p.x-animLayers[hit].x,y:p.y-animLayers[hit].y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}});
-animCanvas.addEventListener("pointermove",e=>{if(!animDragging||!animLayers[animSelected])return;const p=animPoint(e);animLayers[animSelected].x=p.x-animDragOffset.x;animLayers[animSelected].y=p.y-animDragOffset.y;animDraw()});
+animCanvas.addEventListener("pointermove",e=>{if(!animDragging||!animLayers[animSelected])return;const p=animPoint(e);animLayers[animSelected].x=p.x-animDragOffset.x;animLayers[animSelected].y=p.y-animDragOffset.y;animUpsertCurrentFrame();animDraw()});
 animCanvas.addEventListener("pointerup",()=>{animDragging=false});animCanvas.addEventListener("pointercancel",()=>{animDragging=false});
 let animLastImageRequest=0;
 document.getElementById("animGenerate").addEventListener("click",async()=>{
@@ -1205,12 +1306,12 @@ function animApplyTextCommand(raw){
 document.getElementById("animApplyCommand").addEventListener("click",()=>animApplyTextCommand(document.getElementById("animCommandInput").value));
 document.getElementById("animCommandInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();animApplyTextCommand(e.currentTarget.value)}});
 document.querySelectorAll(".anim-command-example").forEach(b=>b.addEventListener("click",()=>{document.getElementById("animCommandInput").value=b.dataset.command;animApplyTextCommand(b.dataset.command)}));
-document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].size=Number(e.target.value);animDraw()}});
-document.getElementById("animMotion").addEventListener("change",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].motion=e.target.value;animDraw();animMessage("Movement updated for "+animLayers[animSelected].name+".")}});
-document.getElementById("animDuration").addEventListener("input",e=>{animDuration=Number(e.target.value);document.getElementById("animDurationLabel").textContent=animDuration+" seconds"});
+document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].size=Number(e.target.value);animUpsertCurrentFrame();animDraw()}});
+document.getElementById("animMotion").addEventListener("change",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].motion=e.target.value;animDraw();animMessage("Movement preset updated. Add keyframes to animate transforms over time.")}});
+document.getElementById("animDuration").addEventListener("input",e=>{animDuration=Number(e.target.value);document.getElementById("animDurationLabel").textContent=animDuration+" seconds";animCurrentFrame=Math.min(animCurrentFrame,Math.round(animDuration*animFps));animUpdateTimelineUI();animDraw()});
 document.getElementById("animDeleteLayer").addEventListener("click",()=>{if(animSelected<0)return;animLayers.splice(animSelected,1);animSelected=Math.min(animSelected,animLayers.length-1);animUpdateLayers();animSyncControls();animDraw()});
 document.getElementById("animClear").addEventListener("click",()=>{animLayers=[];animSelected=-1;animPausedAt=0;animUpdateLayers();animSyncControls();animDraw();animMessage("Scene cleared. Your generated images remain in Your generated assets.")});
-document.getElementById("animPlay").addEventListener("click",()=>{if(animPlaying){animPausedAt=(performance.now()-animStart)/1000;animPlaying=false;cancelAnimationFrame(animRaf);document.getElementById("animPlay").textContent="▶ Play";animDraw();return}if(animPausedAt>=animDuration)animPausedAt=0;animStart=performance.now()-animPausedAt*1000;animPlaying=true;document.getElementById("animPlay").textContent="Ⅱ Pause";animRaf=requestAnimationFrame(animDraw)});
+document.getElementById("animPlay").addEventListener("click",()=>{if(animPlaying){animPlaying=false;cancelAnimationFrame(animRaf);document.getElementById("animPlay").textContent="▶ Play";animDraw();return}if(animCurrentFrame>=Math.round(animDuration*animFps))animCurrentFrame=1;animStart=performance.now()-(animCurrentFrame-1)/animFps*1000;animPlaying=true;document.getElementById("animPlay").textContent="Ⅱ Pause";animRaf=requestAnimationFrame(animDraw)});
 document.getElementById("animExport").addEventListener("click",()=>{
  if(!animLayers.length){animMessage("Generate at least one image before exporting.");return}
  if(!HTMLCanvasElement.prototype.captureStream||!window.MediaRecorder){animMessage("Video export is not supported in this browser. Try a recent Chrome browser.");return}
@@ -1221,6 +1322,13 @@ document.getElementById("animExport").addEventListener("click",()=>{
  recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="kingsley-2d-animation.webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);stream.getTracks().forEach(t=>t.stop());btn.disabled=false;animPlaying=false;animPausedAt=0;document.getElementById("animPlay").textContent="▶ Play";animDraw();animMessage("Your animated scene has been exported as a WebM video.")};
  recorder.start();animPausedAt=0;animStart=performance.now();animPlaying=true;document.getElementById("animPlay").textContent="Ⅱ Recording";animRaf=requestAnimationFrame(animDraw);setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop()},animDuration*1000);
 });
+
+document.getElementById("animAddKeyframe").addEventListener("click",animAddKeyframe);
+document.getElementById("animPlayhead").addEventListener("input",e=>{if(animPlaying){animPlaying=false;cancelAnimationFrame(animRaf);document.getElementById("animPlay").textContent="▶ Play"}animSetFrame(e.target.value)});
+document.getElementById("animPrevFrame").addEventListener("click",()=>animSetFrame(animCurrentFrame-1));
+document.getElementById("animNextFrame").addEventListener("click",()=>animSetFrame(animCurrentFrame+1));
+document.getElementById("animOnionSkin").addEventListener("change",e=>{animOnionSkin=e.target.checked;animDraw()});
+
 animUpdateGenerated();animUpdateLayers();animSyncControls();animDraw();
 
 /* Start up */
