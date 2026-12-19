@@ -36,6 +36,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="side-label">WORKSPACE</div>
 <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
 <button class="nav-btn" data-view="story"><span class="nav-icon">📖</span>AI Story Writer</button>
+<button class="nav-btn" data-view="animation"><span class="nav-icon">🎞️</span>AI Story Animation</button>
 <button class="nav-btn" data-view="video"><span class="nav-icon">🎬</span>AI Video Generator</button>
 <button class="nav-btn" data-view="audio"><span class="nav-icon">🎙️</span>AI Voice Studio</button>
 <div class="side-label">MY STUDIO</div>
@@ -64,6 +65,7 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="quick-grid">
 <div class="quick-card" onclick="showView('story')"><div class="emoji">📖</div><h3>AI Story Writer</h3><p>Turn your idea into a complete story, script or folktale.</p></div>
 <div class="quick-card" onclick="showView('video')"><div class="emoji">🎬</div><h3>AI Video Generator</h3><p>Create video clips from text prompts or a reference image.</p></div>
+<div class="quick-card" onclick="showView('animation')"><div class="emoji">🎞️</div><h3>AI Story Animation</h3><p>Turn a story into characters, a storyboard, animated scenes and a finished film.</p></div>
 <div class="quick-card" onclick="showView('audio')"><div class="emoji">🎙️</div><h3>AI Voice Studio</h3><p>Turn your narration text into spoken audio where supported.</p></div>
 <div class="quick-card" onclick="showView('projects')"><div class="emoji">📁</div><h3>My Projects</h3><p>Find recent work and generated media saved in this browser.</p></div>
 <div class="quick-card" onclick="showView('plans')"><div class="emoji">💎</div><h3>Plans & Credits</h3><p>Review the proposed plans and allowance information.</p></div>
@@ -90,6 +92,49 @@ input,textarea,select{width:100%;background:#0b1324;color:white;border:1px solid
 <div class="result-actions"><button class="btn btn-secondary" onclick="copyStory()">Copy Story</button><button class="btn btn-secondary" onclick="downloadStory()">Download TXT</button><button class="btn btn-primary" onclick="saveStory()">Save Project</button><button class="btn btn-secondary" onclick="useStoryForVideo()">Use for Video</button></div>
 <div class="small" style="margin-top:12px">Save Project stores this result in your browser and, when signed in, in your Supabase story account.</div>
 </div>
+</div>
+</section>
+
+<section class="view" id="view-animation">
+<div class="page-heading"><div><div class="eyebrow">STORY-TO-FILM WORKSPACE</div><h1>AI Story Animation Studio</h1><p>Plan a complete animated story with reusable characters, scene prompts, video engines, voice and music.</p></div></div>
+<div class="notice">Production workspace is ready for planning. Image, video, voice and music providers are not connected here yet. Selecting an engine does not connect it, generate media or spend credits.</div>
+<div class="workspace-grid" style="margin-top:18px">
+<div class="card">
+<h3>1. Your story</h3>
+<label for="animationTitle">Film title</label><input id="animationTitle" placeholder="The Corpse Bride's Release">
+<label for="animationStory">Paste your story or script</label><textarea id="animationStory" style="min-height:190px" placeholder="Paste a complete story or script here. You can also bring in a story from AI Story Writer."></textarea>
+<div class="btn-row"><button class="btn btn-secondary" onclick="importGeneratedStory()">Use my AI Story Writer result</button><button class="btn btn-primary" onclick="buildAnimationStoryboard()">Build storyboard</button></div>
+<div class="message" id="animationMessage" aria-live="polite"></div>
+<hr style="border-color:var(--line);margin:22px 0">
+<h3>2. Create your own characters</h3>
+<p class="small">Describe each character in your own words. The character image generator will be enabled when an image engine is connected.</p>
+<label for="characterName">Character name</label><input id="characterName" placeholder="The bride">
+<label for="characterPrompt">Character appearance prompt</label><textarea id="characterPrompt" placeholder="A mysterious young bride with long blue hair, a detailed gothic wedding dress, expressive eyes, full-body character design, consistent 3D animated film style..."></textarea>
+<div class="form-grid">
+<div><label for="characterStyle">Character style</label><select id="characterStyle"><option>3D animated film</option><option>2D animation</option><option>Anime</option><option>Storybook illustration</option><option>Realistic cinematic</option><option>African folktale animation</option></select></div>
+<div><label for="characterRole">Character role</label><select id="characterRole"><option>Main character</option><option>Supporting character</option><option>Villain</option><option>Narrator</option><option>Background character</option></select></div>
+</div>
+<button class="btn btn-secondary btn-block" onclick="addAnimationCharacter()">＋ Add character to project</button>
+<div class="info-box" id="characterList">No characters added yet.</div>
+<div class="field-hint">Character descriptions are saved in this production plan. Actual character image generation requires a connected image engine.</div>
+</div>
+<div class="card">
+<h3>3. Choose your production engines</h3>
+<label for="animationImageEngine">Image / character engine</label><select id="animationImageEngine"><option value="">Select an image engine</option><option>GPT Image</option><option>FLUX</option><option>Imagen</option><option>Seedream</option><option>Ideogram</option><option>Recraft</option></select>
+<label for="animationVideoEngine">Video animation engine</label><select id="animationVideoEngine"><option value="">Select a video engine</option><option>Google Veo</option><option>Kling AI</option><option>Runway</option><option>Seedance</option><option>Wan AI</option><option>Hailuo AI</option><option>PixVerse</option><option>Vidu</option></select>
+<label for="animationVoiceEngine">Voice engine</label><select id="animationVoiceEngine"><option value="">Select a voice engine</option><option>ElevenLabs</option><option>Cartesia</option><option>PlayHT</option><option>OpenAI TTS</option><option>Google Cloud TTS</option></select>
+<label for="animationMusicEngine">Music engine</label><select id="animationMusicEngine"><option value="">Select a music engine</option><option>Suno</option><option>Udio</option><option>Stable Audio</option><option>Google Lyria</option></select>
+<div class="info-box">Engine names are planning choices only. They are not connected to your account yet. The studio must verify provider access and API configuration before generation can begin.</div>
+<hr style="border-color:var(--line);margin:22px 0">
+<h3>4. Storyboard and scenes</h3>
+<label for="animationSceneStyle">Scene visual direction</label><textarea id="animationSceneStyle" placeholder="Moonlit gothic fantasy, cinematic lighting, detailed environments, expressive characters, smooth camera movement..."></textarea>
+<div class="btn-row"><button class="btn btn-secondary" onclick="buildAnimationStoryboard()">Create / refresh scenes</button><button class="btn btn-primary" onclick="saveAnimationPlan()">Save production plan</button></div>
+<div class="message" id="animationSaveMessage" aria-live="polite"></div>
+</div>
+</div>
+<div class="card" style="margin-top:18px">
+<div class="page-heading" style="margin-bottom:14px"><div><div class="eyebrow">SCENE WORKBENCH</div><h2 style="margin:0">5. Review your storyboard</h2><p>Each scene can be refined before you connect an animation engine.</p></div><span class="badge" style="background:#26304a;padding:7px 10px;border-radius:20px;font-size:11px" id="animationSceneCount">0 scenes</span></div>
+<div id="animationScenes" class="history-list"><p class="small">Your storyboard scenes will appear here after you build the storyboard.</p></div>
 </div>
 </section>
 
@@ -191,7 +236,7 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Dashboard",story:"AI Story Writer",video:"AI Video Generator",audio:"AI Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
+ const titles={dashboard:"Dashboard",story:"AI Story Writer",animation:"AI Story Animation",video:"AI Video Generator",audio:"AI Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"My Account",help:"Help & Information"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";$("sidebar").classList.remove("open");
  if(name==="projects")refreshProjects();window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -307,6 +352,48 @@ function saveStory(){
  }else showMessage("storyMessage","Saved in this browser. Log in to use cloud story saving.","success");
 }
 function useStoryForVideo(){if(!generatedStory){alert("Generate a story first.");return}$("videoPrompt").value=generatedStory.slice(0,5000);showView("video")}
+
+/* VIDEO GENERATOR */
+let animationCharacters=[];
+function importGeneratedStory(){
+ if(!generatedStory){showMessage("animationMessage","There is no generated story yet. Write one in AI Story Writer or paste a script here.","error");return}
+ $("animationStory").value=generatedStory;
+ if(!$("animationTitle").value.trim())$("animationTitle").value=$("storyTitle").value.trim()||"Untitled Animation";
+ showMessage("animationMessage","Your AI Story Writer story has been added to the animation workspace.","success");
+}
+function addAnimationCharacter(){
+ const name=$("characterName").value.trim(),prompt=$("characterPrompt").value.trim();
+ if(!name||!prompt){showMessage("animationMessage","Enter a character name and appearance prompt first.","error");return}
+ animationCharacters.push({name,prompt,style:$("characterStyle").value,role:$("characterRole").value});
+ $("characterName").value="";$("characterPrompt").value="";
+ $("characterList").innerHTML=animationCharacters.map((c,i)=>'<div class="history-item"><div><strong>'+escapeAnimationText(c.name)+'</strong><small>'+escapeAnimationText(c.role)+' · '+escapeAnimationText(c.style)+'</small><small>'+escapeAnimationText(c.prompt)+'</small></div><button class="btn btn-danger" onclick="removeAnimationCharacter('+i+')">Remove</button></div>').join("");
+ showMessage("animationMessage","Character added to this production plan. No image has been generated yet.","success");
+}
+function removeAnimationCharacter(index){
+ animationCharacters.splice(index,1);
+ $("characterList").innerHTML=animationCharacters.length?animationCharacters.map((c,i)=>'<div class="history-item"><div><strong>'+escapeAnimationText(c.name)+'</strong><small>'+escapeAnimationText(c.role)+' · '+escapeAnimationText(c.style)+'</small><small>'+escapeAnimationText(c.prompt)+'</small></div><button class="btn btn-danger" onclick="removeAnimationCharacter('+i+')">Remove</button></div>').join(""):"No characters added yet.";
+}
+function escapeAnimationText(value){
+ return String(value||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function buildAnimationStoryboard(){
+ const raw=$("animationStory").value.trim();
+ if(!raw){showMessage("animationMessage","Paste or import a story before building the storyboard.","error");return}
+ const chunks=raw.split(/\n\s*\n|(?<=[.!?])\s+(?=[A-Z“"'])/).map(x=>x.trim()).filter(x=>x.length>18);
+ const scenes=(chunks.length?chunks:[raw]).slice(0,30);
+ const direction=$("animationSceneStyle").value.trim()||"Cinematic animated story scene, consistent character appearance, clear subject movement, coherent environment and lighting.";
+ $("animationScenes").innerHTML=scenes.map((scene,i)=>'<div class="history-item" style="display:block"><strong>Scene '+(i+1)+'</strong><p class="small" style="color:#eef2fb">'+escapeAnimationText(scene)+'</p><label>Visual prompt</label><textarea id="animationScenePrompt'+i+'" rows="3">'+escapeAnimationText(direction+" "+scene)+'</textarea><div class="field-hint">Scene '+(i+1)+' of '+scenes.length+' · Image and video generation become available after provider connection.</div></div>').join("");
+ $("animationSceneCount").textContent=scenes.length+" scenes";
+ showMessage("animationMessage","Storyboard created with "+scenes.length+" scenes. Review and edit each visual prompt.","success");
+}
+function saveAnimationPlan(){
+ const title=$("animationTitle").value.trim()||"Untitled Story Animation";
+ const story=$("animationStory").value.trim();
+ if(!story){showMessage("animationSaveMessage","Add a story before saving the production plan.","error");return}
+ const scenePrompts=[...document.querySelectorAll('[id^="animationScenePrompt"]')].map(el=>el.value);
+ addProject({type:"animation-plan",title,content:JSON.stringify({story,characters:animationCharacters,scenePrompts,engines:{image:$("animationImageEngine").value,video:$("animationVideoEngine").value,voice:$("animationVoiceEngine").value,music:$("animationMusicEngine").value},sceneStyle:$("animationSceneStyle").value},null,2)});
+ showMessage("animationSaveMessage","Production plan saved in My Projects on this browser. Media generation is not active until providers are connected.","success");
+}
 
 /* VIDEO GENERATOR */
 function changeVideoMode(){
