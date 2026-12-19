@@ -458,7 +458,7 @@ footer{border-top-color:#55467e;color:#c6c8e7}
     <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="comic book illustration">Comic book</option></select></div>
    </div>
    <div class="animator-character-library">
-    <div class="animator-panel-head"><div><h3>Character Library</h3><span class="small">500+ character design combinations</span></div><span class="animator-count">500+</span></div>
+    <div class="animator-panel-head"><div><h3>Character Library</h3><span class="small">600+ character design combinations</span></div><span class="animator-count">600+</span></div>
     <input id="animCharacterSearch" type="search" placeholder="Search character designs…" aria-label="Search character designs">
     <div class="small" id="animCharacterLibraryCount">Browse character designs and use one as your starting prompt.</div>
     <div class="anim-character-grid" id="animCharacterPresets"></div>
@@ -1488,10 +1488,10 @@ animCanvas.addEventListener("pointermove",e=>{const p=animPoint(e);
 });
 animCanvas.addEventListener("pointerup",e=>{animRigHandleDrag=null;if(animDrawingLayer>=0){animDrawingLayer=-1;animMessage("Drawing added as an editable timeline layer.");animUpdateTimelineUI()}if(animDrawStart){animAddVector(animActiveTool,animDrawStart,animPoint(e));animDrawStart=null}animDragging=false;animTransform=null});
 animCanvas.addEventListener("pointercancel",()=>{animDrawingLayer=-1;animDrawStart=null;animDragging=false;animTransform=null});
-// Searchable character prompt library: 10 character backgrounds x 10 roles x 5 visual treatments = 500 starting designs.
+// Searchable character prompt library: 10 character backgrounds x 10 roles x 6 visual treatments = 600 starting designs.
 const animCharacterOrigins=["Ghanaian","Nigerian","Kenyan","Ethiopian","Egyptian","Japanese","Korean","Indian","Brazilian","Caribbean"];
 const animCharacterRoles=["village storyteller","young explorer","school teacher","market trader","farmer","scientist","royal guard","musician","footballer","community nurse"];
-const animCharacterLooks=["bright family-cartoon design","storybook illustration","clean flat-vector design","hand-drawn 2D animation design","expressive comic-book design"];
+const animCharacterLooks=["bright family-cartoon design","storybook illustration","clean flat-vector design","hand-drawn 2D animation design","expressive comic-book design","soft-colour cutout 2D animation design"];
 const animCharacterPresets=[];
 animCharacterOrigins.forEach(origin=>animCharacterRoles.forEach(role=>animCharacterLooks.forEach(look=>animCharacterPresets.push({name:origin+" "+role,look,prompt:"Create a complete full-body "+origin+" "+role+" character, "+look+", appealing expressive face, clear separated limbs, front three-quarter view, standing neutral pose, clean plain white background, consistent professional 2D animation model sheet artwork. Absolutely flat 2D illustration, not 3D, not a render, no text."}))));
 function animRenderCharacterPresets(){
