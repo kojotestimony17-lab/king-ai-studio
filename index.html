@@ -1179,6 +1179,7 @@ function refreshProjects(){
 let animLayers=[],animSelected=-1,animPlaying=false,animStart=0,animPausedAt=0,animRaf=0,animDuration=10,animDragOffset={x:0,y:0},animDragging=false;
 let animCurrentFrame=1,animFps=24,animOnionSkin=false;
 let animActiveTool='select',animDrawingLayer=-1,animDrawStart=null,animDrawEnd=null;
+let animRigHandleDrag=null;
 const animCanvas=document.getElementById("animCanvas"),animCtx=animCanvas.getContext("2d");
 const animGenerated=[];
 function animMessage(msg){document.getElementById("animMessage").textContent=msg}
@@ -1279,6 +1280,15 @@ function animRenderFrame(frame,ghost=false){
   }else if(l.image?.complete){const ratio=l.image.width/l.image.height||1;boxW=st.size;boxH=st.size/ratio;c.drawImage(l.image,-boxW/2,-boxH/2,boxW,boxH);animDrawFaceOverlay(l,frame,boxW,boxH,ghost)}
   c.restore();
  });
+ if(!ghost){
+  animLayers.forEach(child=>{
+   if(!child.parentRigId)return;
+   const parent=animLayers.find(q=>q.rigId===child.parentRigId);if(!parent)return;
+   const ps=animGetFrameState(parent,frame),cs=animGetFrameState(child,frame),mid={x:(ps.x+cs.x)/2,y:(ps.y+cs.y)/2};
+   c.save();c.strokeStyle="#53d6c7";c.fillStyle="#0b1020";c.lineWidth=3;c.beginPath();c.moveTo(ps.x,ps.y);c.lineTo(cs.x,cs.y);c.stroke();
+   [ps,mid,cs].forEach((q,n)=>{c.beginPath();c.arc(q.x,q.y,n===1?8:5,0,Math.PI*2);c.fill();c.stroke()});c.restore();
+  });
+ }
  if(!ghost&&animSelected>=0&&animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){
   const l=animLayers[animSelected],st=animGetFrameState(l,frame),ratio=l.image?.width/l.image?.height||1;
   const w=l.kind==="vector"?Math.max(36,l.size||40):st.size,h=l.kind==="vector"?Math.max(36,l.size||40):st.size/ratio;
@@ -1359,18 +1369,24 @@ animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);
  if(animActiveTool==="pencil"||animActiveTool==="brush"){const layer={name:animActiveTool+" "+(animLayers.length+1),type:"Drawing",kind:"vector",shape:animActiveTool,color:document.getElementById("animDrawColor").value,strokeWidth:Number(document.getElementById("animDrawWidth").value)*(animActiveTool==="brush"?2:1),points:[p],x:p.x,y:p.y,size:40,rotation:0,opacity:1,keyframes:[{frame:animCurrentFrame,x:p.x,y:p.y,size:40,rotation:0,opacity:1}]};animLayers.push(layer);animSelected=animLayers.length-1;animDrawingLayer=animSelected;animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animUpdateTimelineUI();animDraw();return}
  if(["rect","ellipse","line"].includes(animActiveTool)){animDrawStart=p;animCanvas.setPointerCapture(e.pointerId);return}
  if(animActiveTool==="eraser"){for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(l.kind!=="vector")continue;if(Math.hypot(p.x-l.x,p.y-l.y)<Math.max(30,l.size/2)){animLayers.splice(i,1);animSelected=Math.min(i,animLayers.length-1);animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw();animMessage("Drawing object erased.");break}}return}
+ let rigHit=null;
+ if(animActiveTool==="select"){
+  for(let i=animLayers.length-1;i>=0;i--){const child=animLayers[i];if(!child.parentRigId)continue;const parent=animLayers.find(q=>q.rigId===child.parentRigId);if(!parent)continue;const ps=animGetFrameState(parent,animCurrentFrame),cs=animGetFrameState(child,animCurrentFrame),mid={x:(ps.x+cs.x)/2,y:(ps.y+cs.y)/2};if(Math.hypot(p.x-mid.x,p.y-mid.y)<14){rigHit={child,index:i,parent};break}}
+ }
+ if(rigHit){const child=rigHit.child,st=animGetFrameState(child,animCurrentFrame);animSelected=rigHit.index;child.x=st.x;child.y=st.y;child.size=st.size;child.rotation=st.rotation||0;child.opacity=st.opacity??1;animRigHandleDrag={index:rigHit.index,dx:p.x-st.x,dy:p.y-st.y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animMessage("Joint handle selected. Drag to reposition the connected part.");animDraw();return}
  let l=animLayers[animSelected],st=l?animGetFrameState(l,animCurrentFrame):null,mode=null;
  if(animActiveTool==="select"&&l&&l.type!=="Background"){const hp=animHandlePoints(l,st);if(Math.hypot(p.x-hp.rotation.x,p.y-hp.rotation.y)<13)mode="rotate";else if(hp.corners.some(q=>Math.hypot(p.x-q.x,p.y-q.y)<13))mode="resize";if(mode){animTransform={mode,start:st,pointer:p,startAngle:Math.atan2(p.y-st.y,p.x-st.x),startDistance:Math.max(1,Math.hypot(p.x-st.x,p.y-st.y)),startSize:st.size};l.x=st.x;l.y=st.y;l.size=st.size;l.rotation=st.rotation||0;l.opacity=st.opacity??1;animCanvas.setPointerCapture(e.pointerId);return}}
  let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const q=animLayers[i];if(q.type==="Background")continue;const qs=animGetFrameState(q,animCurrentFrame),b=animLayerBox(q,qs),local=animLocalPoint(p,qs);if(Math.abs(local.x)<=b.w/2&&Math.abs(local.y)<=b.h/2){hit=i;break}}
  if(hit>=0){animSelected=hit;const q=animLayers[hit],qs=animGetFrameState(q,animCurrentFrame);q.x=qs.x;q.y=qs.y;q.size=qs.size;q.rotation=qs.rotation||0;q.opacity=qs.opacity??1;animDragging=true;animDragOffset={x:p.x-qs.x,y:p.y-qs.y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}
 });
 animCanvas.addEventListener("pointermove",e=>{const p=animPoint(e);
+ if(animRigHandleDrag&&animLayers[animRigHandleDrag.index]){const child=animLayers[animRigHandleDrag.index],ox=child.x,oy=child.y;child.x=p.x-animRigHandleDrag.dx;child.y=p.y-animRigHandleDrag.dy;animUpsertLayerFrame(child,animCurrentFrame);animRigDescendants(child,child.x-ox,child.y-oy,0,1,animCurrentFrame);animDraw();return}
  if(animDrawingLayer>=0&&animLayers[animDrawingLayer]){animLayers[animDrawingLayer].points.push(p);animDraw();return}
  if(animDrawStart){animDraw();const c=animCtx;c.save();c.strokeStyle=document.getElementById("animDrawColor").value;c.lineWidth=Number(document.getElementById("animDrawWidth").value);c.setLineDash([5,4]);c.beginPath();if(animActiveTool==="rect")c.rect(animDrawStart.x,animDrawStart.y,p.x-animDrawStart.x,p.y-animDrawStart.y);else if(animActiveTool==="ellipse")c.ellipse((p.x+animDrawStart.x)/2,(p.y+animDrawStart.y)/2,Math.max(1,Math.abs(p.x-animDrawStart.x)/2),Math.max(1,Math.abs(p.y-animDrawStart.y)/2),0,0,Math.PI*2);else{c.moveTo(animDrawStart.x,animDrawStart.y);c.lineTo(p.x,p.y)}c.stroke();c.restore();animDrawEnd=p;return}
  if(animTransform&&animLayers[animSelected]){const l=animLayers[animSelected],t=animTransform,oldRot=l.rotation||0,oldSize=l.size;if(t.mode==="rotate"){l.rotation=(t.start.rotation||0)+(Math.atan2(p.y-t.start.y,p.x-t.start.x)-t.startAngle)*180/Math.PI}else{const scale=Math.max(.2,Math.min(4,Math.hypot(p.x-t.start.x,p.y-t.start.y)/t.startDistance));l.size=Math.max(20,Math.min(900,t.startSize*scale))}const angleDelta=(l.rotation||0)-oldRot,scaleFactor=t.mode==="resize"&&oldSize?l.size/oldSize:1;animUpsertCurrentFrame();animRigDescendants(l,0,0,angleDelta,scaleFactor,animCurrentFrame);animSyncControls();animDraw();return}
  if(!animDragging||!animLayers[animSelected])return;const moving=animLayers[animSelected],oldX=moving.x,oldY=moving.y;moving.x=p.x-animDragOffset.x;moving.y=p.y-animDragOffset.y;animUpsertCurrentFrame();animRigDescendants(moving,moving.x-oldX,moving.y-oldY,0,1,animCurrentFrame);animDraw()
 });
-animCanvas.addEventListener("pointerup",e=>{if(animDrawingLayer>=0){animDrawingLayer=-1;animMessage("Drawing added as an editable timeline layer.");animUpdateTimelineUI()}if(animDrawStart){animAddVector(animActiveTool,animDrawStart,animPoint(e));animDrawStart=null}animDragging=false;animTransform=null});
+animCanvas.addEventListener("pointerup",e=>{animRigHandleDrag=null;if(animDrawingLayer>=0){animDrawingLayer=-1;animMessage("Drawing added as an editable timeline layer.");animUpdateTimelineUI()}if(animDrawStart){animAddVector(animActiveTool,animDrawStart,animPoint(e));animDrawStart=null}animDragging=false;animTransform=null});
 animCanvas.addEventListener("pointercancel",()=>{animDrawingLayer=-1;animDrawStart=null;animDragging=false;animTransform=null});
 let animLastImageRequest=0;
 document.getElementById("animGenerate").addEventListener("click",async()=>{
