@@ -1031,6 +1031,27 @@ async function generateDramaSceneImage(index,button){
   showMessage("workflowMessage","Storyboard image created for Scene "+(index+1)+". Review it before sending it to video generation.","success");
  }catch(error){showMessage("workflowMessage",String(error.message||"Could not generate storyboard image."),"error");button.disabled=false;button.textContent=scene.imageData?"Regenerate storyboard image":"Generate storyboard image"}
 }
+function dramaSrtTime(seconds){
+ const ms=Math.max(0,Math.round((Number(seconds)||0)*1000)),hours=Math.floor(ms/3600000),minutes=Math.floor((ms%3600000)/60000),secs=Math.floor((ms%60000)/1000),millis=ms%1000;
+ return String(hours).padStart(2,"0")+":"+String(minutes).padStart(2,"0")+":"+String(secs).padStart(2,"0")+","+String(millis).padStart(3,"0");
+}
+function downloadDramaSubtitles(){
+ let offset=0,entries=[];
+ workflowScenes.forEach((scene,index)=>{
+  const duration=Number(scene.duration)||10;
+  (Array.isArray(scene.captions)?scene.captions:[]).forEach(caption=>{
+   const text=String(caption.text||"").trim(),start=Math.max(0,Number(caption.start)||0),end=Math.max(start+0.1,Number(caption.end)||start+2);
+   if(text)entries.push({start:offset+start,end:offset+Math.min(duration,end),text});
+  });
+  offset+=duration;
+ });
+ entries.sort((a,b)=>a.start-b.start);
+ if(!entries.length){showMessage("workflowMessage","Add at least one subtitle caption before exporting.","error");return}
+ const srt=entries.map((entry,index)=>(index+1)+"\\n"+dramaSrtTime(entry.start)+" --> "+dramaSrtTime(entry.end)+"\\n"+entry.text).join("\\n\\n")+"\\n";
+ const blob=new Blob([srt],{type:"application/x-subrip;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="kingsley-short-drama-subtitles.srt";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ showMessage("workflowMessage","Subtitle file exported with "+entries.length+" caption(s).","success");
+}
 function formatDramaTime(seconds){
  const value=Math.max(0,Number(seconds)||0),minutes=Math.floor(value/60),remaining=value-minutes*60;
  return String(minutes).padStart(2,"0")+":"+remaining.toFixed(1).padStart(4,"0");
@@ -1124,6 +1145,32 @@ function renderWorkflowScenes(){
   [["dialogueAudioData","Generated dialogue"],["narrationAudioData","Generated narration"]].forEach(([key,labelText])=>{if(!scene[key])return;const wrap=document.createElement("div"),label=document.createElement("label"),audio=document.createElement("audio");label.textContent=labelText;audio.controls=true;audio.src=scene[key];audio.style.width="100%";wrap.append(label,audio);generatedTracks.appendChild(wrap)});
   const audioNote=document.createElement("div");audioNote.className="field-hint";audioNote.textContent="Voice generation uses Kingsley's connected Abena speech service. Each button sends one request; provider charges or credits may apply. Supported voices: English and Twi female/male; Ewe and Hausa male. Generation only starts when you click.";
   audioPanel.append(speakerLabel,speaker,voiceHint,dialogueLabel,dialogue,narrationLabel,narration,timingGrid,speechSettings,speechActions,generatedTracks,audioFileLabel,audioFile,audioStatus,audioPreview,audioNote);
+  const captionPanel=document.createElement("div");captionPanel.className="info-box";
+  const captionHeading=document.createElement("strong");captionHeading.textContent="Subtitles & captions";
+  if(!Array.isArray(scene.captions))scene.captions=[];
+  const captionList=document.createElement("div");
+  const renderCaptions=()=>{
+   captionList.innerHTML="";
+   scene.captions.forEach((caption,captionIndex)=>{
+    const row=document.createElement("div");row.className="form-grid";
+    const textWrap=document.createElement("div"),textLabel=document.createElement("label"),textInput=document.createElement("textarea");textLabel.textContent="Caption "+(captionIndex+1);textInput.value=caption.text||"";textInput.rows=2;textInput.addEventListener("input",()=>caption.text=textInput.value);textWrap.append(textLabel,textInput);
+    const startWrap=document.createElement("div"),startLabel=document.createElement("label"),startInput=document.createElement("input");startLabel.textContent="Start (scene seconds)";startInput.type="number";startInput.min="0";startInput.step="0.1";startInput.value=caption.start??0;startInput.addEventListener("input",()=>caption.start=Math.max(0,Number(startInput.value)||0));startWrap.append(startLabel,startInput);
+    const endWrap=document.createElement("div"),endLabel=document.createElement("label"),endInput=document.createElement("input");endLabel.textContent="End (scene seconds)";endInput.type="number";endInput.min="0.1";endInput.step="0.1";endInput.value=caption.end??Math.min(sceneDuration,Math.max(1,(String(caption.text||"").length/14)));endInput.addEventListener("input",()=>caption.end=Math.max(0.1,Number(endInput.value)||0.1));endWrap.append(endLabel,endInput);
+    const removeCaption=document.createElement("button");removeCaption.type="button";removeCaption.className="btn btn-secondary";removeCaption.textContent="Remove caption";removeCaption.addEventListener("click",()=>{scene.captions.splice(captionIndex,1);renderCaptions()});
+    row.append(textWrap,startWrap,endWrap,removeCaption);captionList.appendChild(row);
+   });
+  };
+  const captionActions=document.createElement("div");captionActions.className="workflow-actions";
+  const addCaption=document.createElement("button");addCaption.type="button";addCaption.className="btn btn-secondary";addCaption.textContent="Add caption";addCaption.addEventListener("click",()=>{scene.captions.push({text:"",start:0,end:Math.min(sceneDuration,3)});renderCaptions()});
+  const autoCaptions=document.createElement("button");autoCaptions.type="button";autoCaptions.className="btn btn-secondary";autoCaptions.textContent="Create caption from dialogue";autoCaptions.disabled=!(scene.dialogue||"").trim();autoCaptions.addEventListener("click",()=>{const text=(scene.dialogue||"").trim();if(!text)return;scene.captions.push({text,start:Math.max(0,Number(scene.audioStart)||0),end:Math.min(sceneDuration,Math.max((Number(scene.audioStart)||0)+1,(Number(scene.audioStart)||0)+text.length/14))});renderCaptions()});
+  captionActions.append(addCaption,autoCaptions);
+  const captionStyle=document.createElement("div");captionStyle.className="field-hint";captionStyle.textContent="Captions are timed relative to this scene. Edit each line and its start/end time. Export all scenes as an SRT subtitle file below.";
+  const captionPreview=document.createElement("div");captionPreview.className="preview-box";captionPreview.style.cssText="min-height:42px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font-weight:700;background:#171923;color:white;text-shadow:1px 1px 2px #000";captionPreview.textContent=scene.captions.length?(scene.captions[0].text||"Caption preview"):"Subtitle preview";
+  const updateCaptionPreview=()=>{captionPreview.textContent=scene.captions.find(c=>String(c.text||"").trim())?.text||"Subtitle preview";};captionList.addEventListener("input",updateCaptionPreview);
+  renderCaptions();
+  const captionPanelActions=document.createElement("div");captionPanelActions.className="workflow-actions";
+  const exportSrt=document.createElement("button");exportSrt.type="button";exportSrt.className="btn btn-primary";exportSrt.textContent="Export all subtitles (.srt)";exportSrt.addEventListener("click",downloadDramaSubtitles);
+  captionPanel.append(captionHeading,captionStyle,captionList,captionActions,captionPreview,exportSrt);
   const durationLabel=document.createElement("label");durationLabel.textContent="Planned clip duration";
   const duration=document.createElement("select");
   [4,5,6,8,10,12].forEach(seconds=>{const option=document.createElement("option");option.value=String(seconds);option.textContent=seconds+" seconds";duration.appendChild(option)});
@@ -1138,7 +1185,7 @@ function renderWorkflowScenes(){
   down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
   remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
-  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,timelinePanel,audioPanel,durationLabel,duration,actions);root.appendChild(card);
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,timelinePanel,audioPanel,captionPanel,durationLabel,duration,actions);root.appendChild(card);
  });
  updateWorkflowDurationSummary();
 }
