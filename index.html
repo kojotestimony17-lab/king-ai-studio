@@ -419,7 +419,24 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 <section class="view" id="view-story-video">
 <div class="page-heading"><div><div class="eyebrow">SCRIPT TO SCENES</div><h1>Story to Video</h1><p>Build a complete scene plan from your story, then send approved scenes individually to the connected short-clip video engine.</p></div></div>
 <div class="photo-rail" aria-label="Visual inspiration gallery"><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85" alt="Scene one" loading="lazy"><figcaption>Scene one</figcaption></figure><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=85" alt="Scene two" loading="lazy"><figcaption>Scene two</figcaption></figure><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1000&q=85" alt="Scene three" loading="lazy"><figcaption>Scene three</figcaption></figure></div>
-<div id="storyWorkflowHost"></div>
+<div id="shortDramaStudio" class="card workflow-card">
+ <div class="eyebrow">MAGICLIGHT-INSPIRED WORKFLOW</div><h2 style="margin:4px 0 8px">🎭 Short Drama Studio</h2>
+ <p class="small">Create a dramatic episode from an idea: write the screenplay, build your cast, split it into scenes, review each shot, then generate clips.</p>
+ <div class="workflow-steps"><div class="workflow-step"><strong>01 · IDEA</strong>Choose your drama</div><div class="workflow-step"><strong>02 · SCRIPT</strong>Generate screenplay</div><div class="workflow-step"><strong>03 · CAST</strong>Define characters</div><div class="workflow-step"><strong>04 · SCENES</strong>Storyboard & animate</div></div>
+ <div class="form-grid">
+  <div><label for="dramaTitle">Drama title</label><input id="dramaTitle" maxlength="100" placeholder="e.g. The Mother's Secret"></div>
+  <div><label for="dramaGenre">Drama genre</label><select id="dramaGenre"><option>Family drama</option><option>Romance</option><option>Comedy</option><option>Crime and mystery</option><option>Thriller and suspense</option><option>Historical drama</option><option>African village drama</option><option>Inspirational drama</option><option>School and youth drama</option></select></div>
+  <div><label for="dramaLength">Episode length target</label><select id="dramaLength"><option value="1">1–2 minutes · short</option><option value="3" selected>3–5 minutes · standard</option><option value="5">5–8 minutes · extended</option></select></div>
+  <div><label for="dramaLanguage">Dialogue language</label><select id="dramaLanguage"><option>English</option><option>Twi</option><option>Fante</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>French</option><option>Spanish</option><option>Arabic</option></select></div>
+ </div>
+ <label for="dramaIdea">Your drama idea</label><textarea id="dramaIdea" maxlength="5000" placeholder="Describe the main character, what they want, the secret or conflict, the setting and how you want the story to feel."></textarea>
+ <div class="form-grid"><div><label for="dramaTone">Mood and tone</label><select id="dramaTone"><option>Emotional and realistic</option><option>Suspenseful and mysterious</option><option>Funny and entertaining</option><option>Romantic and heartfelt</option><option>Dark and intense</option><option>Hopeful and inspirational</option></select></div><div><label for="dramaVisualStyle">Visual direction</label><select id="dramaVisualStyle"><option>Cinematic live action</option><option>3D animation</option><option>2D animation</option><option>African folktale animation</option><option>Anime</option></select></div></div>
+ <div class="workflow-actions"><button class="btn btn-primary" id="dramaGenerate" type="button" onclick="generateShortDrama()">✨ Generate drama screenplay</button><button class="btn btn-secondary" type="button" onclick="loadDramaIntoStoryboard()">Use screenplay in storyboard</button></div>
+ <div class="message" id="dramaMessage" aria-live="polite"></div>
+ <label for="dramaScript">Screenplay · edit anything before storyboarding</label><textarea id="dramaScript" maxlength="12000" style="min-height:260px" placeholder="Your generated screenplay will appear here, with scene headings, action and character dialogue. You can also write or paste your own script."></textarea>
+ <div class="workflow-actions"><button class="btn btn-secondary" type="button" onclick="saveShortDrama()">Save screenplay</button><button class="btn btn-secondary" type="button" onclick="downloadShortDrama()">Download screenplay</button></div>
+ <div class="notice">Text generation uses the existing Kingsley AI Story service and its configured story credit cost when you press Generate. No video is generated automatically. Video clips use the connected Agnes or Runway engines below; MagicLight's Seedance engine is not currently connected to this project.</div>
+</div><div id="storyWorkflowHost"></div>
 </section>
 <section class="view" id="view-trailer">
 <div class="page-heading"><div><div class="eyebrow">CINEMATIC PROMOTION</div><h1>Trailer Maker</h1><p>Plan a short promotional trailer as a sequence of individual cinematic shots.</p></div></div>
@@ -919,6 +936,48 @@ function saveStory(){
  }else showMessage("storyMessage","Saved in this browser. Log in to use cloud story saving.","success");
 }
 function useStoryForVideo(){if(!generatedStory){alert("Generate a story first.");return}$("videoPrompt").value=generatedStory.slice(0,5000);showView("video")}
+
+/* SHORT DRAMA STUDIO */
+let shortDramaScript="";
+async function generateShortDrama(){
+ const title=$("dramaTitle").value.trim(),idea=$("dramaIdea").value.trim();
+ if(!title||!idea){showMessage("dramaMessage","Enter a drama title and describe your idea first.","error");return}
+ const button=$("dramaGenerate");button.disabled=true;button.textContent="Writing screenplay…";
+ showMessage("dramaMessage","Creating your screenplay. Please wait…");
+ const prompt=[
+  "Write a complete original short-drama screenplay, not a summary or outline.",
+  "Title: "+title,"Genre: "+$("dramaGenre").value,"Target length: "+$("dramaLength").value+" minutes",
+  "Dialogue language: "+$("dramaLanguage").value,"Tone: "+$("dramaTone").value,
+  "Visual direction: "+$("dramaVisualStyle").value,
+  "Format the screenplay with clear numbered scene headings, INT./EXT. location and time, visual action, character names, natural dialogue, emotional beats, and a strong opening, escalating conflict, turning point and satisfying ending.",
+  "Keep the cast manageable and repeat character names consistently. Make every scene visually filmable. Do not include production notes outside the screenplay.",
+  "Drama idea:\n"+idea
+ ].join("\n");
+ try{
+  const data=await postFunction(API.story,{prompt,language:$("dramaLanguage").value});
+  if(typeof data.story!=="string"||!data.story.trim())throw new Error("The story service returned an empty screenplay.");
+  shortDramaScript=data.story.trim();$("dramaScript").value=shortDramaScript;
+  showMessage("dramaMessage","Screenplay created. Review it, add your cast, then send it to the storyboard.","success");
+  addGeneration();if(currentUser)refreshCreditBalance();
+ }catch(error){showMessage("dramaMessage",error.message||"Could not generate the screenplay.","error");if(currentUser)refreshCreditBalance()}
+ finally{button.disabled=false;button.textContent="✨ Generate drama screenplay"}
+}
+function loadDramaIntoStoryboard(){
+ const script=$("dramaScript").value.trim();if(!script){showMessage("dramaMessage","Generate, write or paste a screenplay first.","error");return}
+ $("workflowScript").value=script.slice(0,12000);
+ buildWorkflowStoryboard();
+ $("workflowScript").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function saveShortDrama(){
+ const script=$("dramaScript").value.trim();if(!script){showMessage("dramaMessage","There is no screenplay to save yet.","error");return}
+ const title=$("dramaTitle").value.trim()||"Untitled Short Drama";
+ addProject({type:"short-drama",title,content:script});
+ showMessage("dramaMessage","Screenplay saved to My Creations in this browser.","success");
+}
+function downloadShortDrama(){
+ const script=$("dramaScript").value.trim();if(!script){showMessage("dramaMessage","There is no screenplay to download yet.","error");return}
+ saveTextFile(safeFilename($("dramaTitle").value||"short-drama")+".txt",script);
+}
 
 /* STORY-TO-VIDEO WORKFLOW */
 let workflowScenes=[];
