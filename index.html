@@ -1218,6 +1218,33 @@ let animActiveTool='select',animDrawingLayer=-1,animDrawStart=null,animDrawEnd=n
 let animRigHandleDrag=null;
 const animCanvas=document.getElementById("animCanvas"),animCtx=animCanvas.getContext("2d");
 const animGenerated=[];
+/* Persistent in-studio image library: generated assets remain available after refresh. */
+let animLibraryDbPromise=null;
+function animOpenLibraryDb(){
+ if(!("indexedDB" in window))return Promise.reject(new Error("This browser does not support saved image libraries."));
+ if(!animLibraryDbPromise)animLibraryDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open("kingsley-animator-library",1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("assets"))db.createObjectStore("assets",{keyPath:"id"})};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error("Could not open the image library."));
+ });
+ return animLibraryDbPromise;
+}
+async function animSaveLibraryAsset(asset){
+ const db=await animOpenLibraryDb();
+ const record={...asset,id:asset.id||("asset-"+Date.now()+"-"+Math.random().toString(36).slice(2)),savedAt:Date.now()};
+ await new Promise((resolve,reject)=>{const tx=db.transaction("assets","readwrite");tx.objectStore("assets").put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not save this image."));tx.onabort=()=>reject(tx.error||new Error("Image save was cancelled."))});
+ asset.id=record.id;return record;
+}
+async function animRestoreGenerated(){
+ try{
+  const db=await animOpenLibraryDb();
+  const records=await new Promise((resolve,reject)=>{const tx=db.transaction("assets","readonly"),req=tx.objectStore("assets").getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});
+  records.sort((a,b)=>(a.savedAt||0)-(b.savedAt||0)).forEach(record=>{if(record.src&&record.src.startsWith("data:image/")&&!animGenerated.some(a=>a.id===record.id))animGenerated.push(record)});
+  animUpdateGenerated();
+  if(records.length)animGenerateMessage(records.length+" saved image"+(records.length===1?"":"s")+" restored from your studio library.");
+ }catch(error){animGenerateMessage("Generated images will work in this session, but this browser could not reopen the saved library.",true)}
+}
 
 
 
@@ -1538,7 +1565,9 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
   if(!response.ok)throw new Error(result.error||"Google image generation failed (HTTP "+response.status+").");
   if(!result.image||!result.image.startsWith("data:image/"))throw new Error("Google did not return a usable image. Please try another prompt.");
   const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src:result.image};
-  animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);animGenerateMessage("Google AI Studio created your image and added it to the scene.");
+  try{await animSaveLibraryAsset(asset)}catch(saveError){console.warn("Animator image library save failed:",saveError)}
+  animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);
+  animGenerateMessage(asset.id?"Image created, saved in your studio library, and added to the scene.":"Image created and added to the scene; this browser could not save a library copy.");
  }catch(error){animGenerateMessage(String(error.message||"Google AI Studio image generation failed."),true)}
  finally{btn.disabled=false;btn.textContent="✦ Generate image"}
 });
@@ -1674,7 +1703,7 @@ document.getElementById("animPrevFrame").addEventListener("click",()=>animSetFra
 document.getElementById("animNextFrame").addEventListener("click",()=>animSetFrame(animCurrentFrame+1));
 document.getElementById("animOnionSkin").addEventListener("change",e=>{animOnionSkin=e.target.checked;animDraw()});
 
-animUpdateGenerated();animUpdateLayers();animSyncControls();animDraw();
+animUpdateGenerated();animRestoreGenerated();animUpdateLayers();animSyncControls();animDraw();
 
 /* Start up */
 $("storyWorkflowHost").appendChild($("storyWorkflow"));
