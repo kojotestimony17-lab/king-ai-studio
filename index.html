@@ -520,6 +520,8 @@ footer{border-top-color:#55467e;color:#c6c8e7}
      <div style="display:flex;align-items:end"><button class="btn btn-primary" id="animFaceKeyframe" type="button">Save face keyframe</button></div>
     </div>
     <p class="small" id="animFaceStatus" aria-live="polite" style="margin:9px 0 0">Select a character image. Adjust the face position to place the overlay on its face, then change expression or mouth shape at different frames. This is a drawn overlay, not automatic speech-to-phoneme lip-sync.</p>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px"><button class="btn btn-primary" id="animLipSyncEnable" type="button">Enable voice mouth sync</button><span class="small" id="animLipSyncStatus" aria-live="polite">Select a character image and load or record voice audio first.</span></div>
+    <p class="small" style="margin:6px 0 0">Mouth opening follows the loudness of the voice track. This is approximate volume-based sync, not exact word or phoneme matching.</p>
    </div>
    <div class="animator-audio-panel" style="margin-top:16px;padding:14px;background:#0a1221;border:1px solid #514779;border-radius:12px">
     <div class="animator-panel-head"><div><h3>Voice & Audio Track</h3><span class="small">Add dialogue, narration or sound effects and sync them with your animation.</span></div></div>
@@ -1308,19 +1310,40 @@ function animFaceState(layer,frame){
  for(const k of keys){if(k.frame>frame)break;state=k}
  return state;
 }
+function animBuildVoiceEnvelope(arrayBuffer){
+ const status=document.getElementById("animLipSyncStatus");
+ if(!window.AudioContext){animVoiceEnvelope=[];status.textContent="Audio analysis is not supported in this browser.";return}
+ const ctx=new AudioContext();
+ ctx.decodeAudioData(arrayBuffer.slice(0)).then(buf=>{
+  const data=buf.getChannelData(0),sampleRate=buf.sampleRate,step=Math.max(256,Math.floor(sampleRate/30)),env=[];
+  for(let i=0;i<data.length;i+=step){let sum=0,n=Math.min(step,data.length-i);for(let j=0;j<n;j++)sum+=data[i+j]*data[i+j];env.push(Math.sqrt(sum/Math.max(1,n)))}
+  animVoiceEnvelope=env;animVoiceEnvelopeDuration=buf.duration;
+  status.textContent="Voice analysed. Select a character image and enable voice mouth sync.";
+  ctx.close().catch(()=>{});
+ }).catch(()=>{status.textContent="Could not analyse this audio file. Try another recording.";ctx.close().catch(()=>{})});
+}
+function animVoiceMouthForTime(){
+ const audio=document.getElementById("animVoiceAudio");
+ if(!animVoiceEnvelope.length||!audio||audio.paused)return "rest";
+ const offset=Math.max(0,Number(document.getElementById("animVoiceOffset").value)||0),t=audio.currentTime-offset;
+ if(t<0||t>animVoiceEnvelopeDuration)return "rest";
+ const level=animVoiceEnvelope[Math.min(animVoiceEnvelope.length-1,Math.floor(t*30))]||0;
+ return level>.13?"open":level>.045?"wide":"rest";
+}
 function animDrawFaceOverlay(layer,frame,w,h,ghost){
- if(!layer.faceKeys?.length)return;
+ if(!layer.faceKeys?.length&&!layer.autoLipSync)return;
  const f=animFaceState(layer,frame),c=animCtx,scale=Math.max(0.35,Math.min(1.4,w/150));
  const x=(Number(f.x)||0)*w/100,y=(Number(f.y??-18))*h/100;
  c.save();c.translate(x,y);c.scale(scale,scale);
  c.strokeStyle="#24170f";c.fillStyle="#24170f";c.lineWidth=3;c.lineCap="round";
  const brow=f.expression==="angry"?"angry":f.expression==="sad"?"sad":"normal";
  [-19,19].forEach(ex=>{c.beginPath();if(brow==="angry"){c.moveTo(ex-8,-17);c.lineTo(ex+7,-12)}else if(brow==="sad"){c.moveTo(ex-7,-14);c.lineTo(ex+7,-18)}else{c.moveTo(ex-7,-15);c.quadraticCurveTo(ex,-19,ex+7,-15)}c.stroke();c.beginPath();c.ellipse(ex,0,4,5,0,0,Math.PI*2);c.fill()});
+ const mouth=layer.autoLipSync&&!ghost?animVoiceMouthForTime():f.mouth;
  c.strokeStyle="#6f241e";c.fillStyle="#8f2d2b";c.lineWidth=3;c.beginPath();
- if(f.mouth==="open"||f.expression==="surprised"){c.ellipse(0,25, f.expression==="surprised"?9:7, f.expression==="surprised"?12:9,0,0,Math.PI*2);c.fill()}
- else if(f.mouth==="o"){c.ellipse(0,25,7,9,0,0,Math.PI*2);c.stroke()}
- else if(f.mouth==="wide"){c.moveTo(-15,22);c.quadraticCurveTo(0,39,15,22);c.stroke()}
- else if(f.mouth==="smile"||f.expression==="happy"){c.moveTo(-15,20);c.quadraticCurveTo(0,43,15,20);c.stroke()}
+ if(mouth==="open"||f.expression==="surprised"){c.ellipse(0,25, f.expression==="surprised"?9:7, f.expression==="surprised"?12:9,0,0,Math.PI*2);c.fill()}
+ else if(mouth==="o"){c.ellipse(0,25,7,9,0,0,Math.PI*2);c.stroke()}
+ else if(mouth==="wide"){c.moveTo(-15,22);c.quadraticCurveTo(0,39,15,22);c.stroke()}
+ else if(mouth==="smile"||f.expression==="happy"){c.moveTo(-15,20);c.quadraticCurveTo(0,43,15,20);c.stroke()}
  else if(f.expression==="sad"){c.moveTo(-13,31);c.quadraticCurveTo(0,17,13,31);c.stroke()}
  else{c.moveTo(-10,25);c.lineTo(10,25);c.stroke()}
  c.restore();
@@ -1526,14 +1549,21 @@ document.getElementById("animExport").addEventListener("click",()=>{
  recorder.start();animPausedAt=0;animStart=performance.now();animPlaying=true;document.getElementById("animPlay").textContent="Ⅱ Recording";animRaf=requestAnimationFrame(animDraw);setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop()},animDuration*1000);
 });
 
-let animVoiceRecorder=null,animVoiceChunks=[];
+let animVoiceRecorder=null,animVoiceChunks=[],animVoiceEnvelope=[],animVoiceEnvelopeDuration=0;
 const animVoiceAudio=document.getElementById("animVoiceAudio");
-document.getElementById("animVoiceFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;animVoiceAudio.src=URL.createObjectURL(f);animVoiceAudio.hidden=false;document.getElementById("animVoiceStatus").textContent="Audio loaded: "+f.name+" · "+Math.round(f.size/1024)+" KB";});
+document.getElementById("animVoiceFile").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;animVoiceAudio.src=URL.createObjectURL(f);animVoiceAudio.hidden=false;document.getElementById("animVoiceStatus").textContent="Audio loaded: "+f.name+" · "+Math.round(f.size/1024)+" KB";f.arrayBuffer().then(animBuildVoiceEnvelope).catch(()=>{document.getElementById("animLipSyncStatus").textContent="Could not read this audio file.";});});
 document.getElementById("animVoiceVolume").addEventListener("input",e=>{animVoiceAudio.volume=Number(e.target.value)/100});
-document.getElementById("animRecordVoice").addEventListener("click",async()=>{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){document.getElementById("animVoiceStatus").textContent="Voice recording is not supported in this browser.";return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});animVoiceChunks=[];animVoiceRecorder=new MediaRecorder(stream);animVoiceRecorder.ondataavailable=e=>{if(e.data.size)animVoiceChunks.push(e.data)};animVoiceRecorder.onstop=()=>{const blob=new Blob(animVoiceChunks,{type:animVoiceRecorder.mimeType||"audio/webm"});animVoiceAudio.src=URL.createObjectURL(blob);animVoiceAudio.hidden=false;stream.getTracks().forEach(t=>t.stop());document.getElementById("animVoiceStatus").textContent="Voice recording ready. Set its start time, then play or export your animation."};animVoiceRecorder.start();document.getElementById("animRecordVoice").disabled=true;document.getElementById("animStopVoice").disabled=false;document.getElementById("animVoiceStatus").textContent="Recording… speak into your microphone.";}catch(err){document.getElementById("animVoiceStatus").textContent="Microphone access was not granted or is unavailable."}});
+document.getElementById("animRecordVoice").addEventListener("click",async()=>{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){document.getElementById("animVoiceStatus").textContent="Voice recording is not supported in this browser.";return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});animVoiceChunks=[];animVoiceRecorder=new MediaRecorder(stream);animVoiceRecorder.ondataavailable=e=>{if(e.data.size)animVoiceChunks.push(e.data)};animVoiceRecorder.onstop=()=>{const blob=new Blob(animVoiceChunks,{type:animVoiceRecorder.mimeType||"audio/webm"});animVoiceAudio.src=URL.createObjectURL(blob);animVoiceAudio.hidden=false;blob.arrayBuffer().then(animBuildVoiceEnvelope).catch(()=>{});stream.getTracks().forEach(t=>t.stop());document.getElementById("animVoiceStatus").textContent="Voice recording ready. Set its start time, then play or export your animation."};animVoiceRecorder.start();document.getElementById("animRecordVoice").disabled=true;document.getElementById("animStopVoice").disabled=false;document.getElementById("animVoiceStatus").textContent="Recording… speak into your microphone.";}catch(err){document.getElementById("animVoiceStatus").textContent="Microphone access was not granted or is unavailable."}});
 document.getElementById("animStopVoice").addEventListener("click",()=>{if(animVoiceRecorder&&animVoiceRecorder.state!=="inactive")animVoiceRecorder.stop();document.getElementById("animRecordVoice").disabled=false;document.getElementById("animStopVoice").disabled=true;});
 document.getElementById("animAssignBodyPart").addEventListener("click",()=>{const l=animLayers[animSelected];if(!l){document.getElementById("animRigStatus").textContent="Select a generated layer first.";return}l.bodyPart=document.getElementById("animBodyPart").value;document.getElementById("animRigStatus").textContent=l.bodyPart?(l.name+" assigned as "+l.bodyPart+". Move and pose this part independently on the stage."):(l.name+" is no longer assigned to a body part.");animUpdateLayers();animUpdateTimelineUI()});
 document.getElementById("animEnableIK").addEventListener("click",animEnableLimbIK);
+document.getElementById("animLipSyncEnable").addEventListener("click",()=>{
+ const l=animLayers[animSelected],status=document.getElementById("animLipSyncStatus");
+ if(!l||!l.image){status.textContent="Select a generated character image layer first.";return}
+ if(!animVoiceEnvelope.length){status.textContent="Import or record a voice track and wait for its audio analysis to finish.";return}
+ l.autoLipSync=true;status.textContent="Voice mouth sync enabled for "+(l.name||"this character")+". Press Play to preview it.";
+ animDraw();
+});
 document.getElementById("animAutoRig").addEventListener("click",animAutoConnectBodyParts);
 document.getElementById("animCheckRig").addEventListener("click",animCheckRigSetup);
 document.getElementById("animRigConnect").addEventListener("click",()=>{
