@@ -497,6 +497,18 @@ footer{border-top-color:#55467e;color:#c6c8e7}
      <div style="display:flex;align-items:end"><button class="btn btn-primary" id="animAutoRig" type="button">Auto-connect body parts</button></div>
     </div>
     <p class="small" id="animRigStatus" aria-live="polite" style="margin:9px 0 0">Quick setup: generate separate body-part images, assign each part using the dropdown, then click Auto-connect body parts. The assistant links the named arms, legs, head and torso for you. You can still adjust connections manually.</p>
+    <div style="margin-top:12px;padding:14px;border:1px solid #514779;border-radius:10px;background:#0d1526">
+     <h4 style="margin:0 0 8px">Beginner rig setup guide</h4>
+     <ol class="small" style="margin:0;padding-left:20px;line-height:1.8">
+      <li><b>Create:</b> Generate each body part as a separate image layer.</li>
+      <li><b>Label:</b> Select each layer, choose its body-part name and click Assign body part.</li>
+      <li><b>Connect:</b> Click Auto-connect body parts, or connect parts manually.</li>
+      <li><b>Animate:</b> Select a hand or foot, enable limb bending, then drag it on the stage. Add pose keyframes at different frames.</li>
+     </ol>
+     <p class="small" style="margin:8px 0">Tip: keep the shoulder, elbow and wrist (or hip, knee and ankle) positions close to the segment centres for the best basic bend.</p>
+     <button class="btn btn-secondary" id="animCheckRig" type="button">Check my character setup</button>
+     <p class="small" id="animRigCheckResult" aria-live="polite" style="margin:8px 0 0">Check your setup at any time to see which parts still need attention.</p>
+    </div>
    </div>
    <div class="animator-audio-panel" style="margin-top:16px;padding:14px;background:#111a2c;border:1px solid #514779;border-radius:12px">
     <div class="animator-panel-head"><div><h3>Facial Expressions & Mouth Animation</h3><span class="small">Add a stylised face overlay to a selected character image and keyframe expressions.</span></div></div>
@@ -1221,6 +1233,17 @@ function animGetFrameState(layer,frame){
  const mix=k=>(Number(before[k]??0)+(Number(after[k]??0)-Number(before[k]??0))*t);
  return{x:mix("x"),y:mix("y"),size:mix("size"),rotation:mix("rotation"),opacity:mix("opacity")};
 }
+function animCheckRigSetup(){
+ const result=document.getElementById("animRigCheckResult");
+ const labels=animLayers.map(l=>String(l.bodyPart||"").toLowerCase().replace(/[^a-z]/g,""));
+ const wanted=["torso","head","leftupperarm","leftforearm","lefthand","rightupperarm","rightforearm","righthand","leftthigh","leftlowerleg","leftfoot","rightthigh","rightlowerleg","rightfoot"];
+ const present=wanted.filter(x=>labels.includes(x)),missing=wanted.filter(x=>!labels.includes(x));
+ const linked=animLayers.filter(l=>l.bodyPart&&l.parentRigId).length;
+ const total=animLayers.filter(l=>l.bodyPart).length;
+ if(!total){result.textContent="No body parts assigned yet. Select a generated layer, choose its body-part name and click Assign body part.";return}
+ const coreMissing=["torso","leftupperarm","leftforearm","lefthand","rightupperarm","rightforearm","righthand","leftthigh","leftlowerleg","leftfoot","rightthigh","rightlowerleg","rightfoot"].filter(x=>missing.includes(x));
+ result.textContent="Assigned "+present.length+" of "+wanted.length+" suggested parts; "+linked+" of "+total+" assigned parts connected. "+(coreMissing.length?"Still missing: "+coreMissing.map(x=>x.replace(/([a-z])([A-Z])/g,"$1 $2")).join(", ")+".":"All suggested body parts are present. ")+(linked?"Continue by testing the movement and saving pose keyframes.":"Click Auto-connect body parts after assigning the labels.");
+}
 function animAutoConnectBodyParts(){
  const status=document.getElementById("animRigStatus");
  const norm=v=>String(v||"").toLowerCase().replace(/[^a-z]/g,"");
@@ -1512,6 +1535,7 @@ document.getElementById("animStopVoice").addEventListener("click",()=>{if(animVo
 document.getElementById("animAssignBodyPart").addEventListener("click",()=>{const l=animLayers[animSelected];if(!l){document.getElementById("animRigStatus").textContent="Select a generated layer first.";return}l.bodyPart=document.getElementById("animBodyPart").value;document.getElementById("animRigStatus").textContent=l.bodyPart?(l.name+" assigned as "+l.bodyPart+". Move and pose this part independently on the stage."):(l.name+" is no longer assigned to a body part.");animUpdateLayers();animUpdateTimelineUI()});
 document.getElementById("animEnableIK").addEventListener("click",animEnableLimbIK);
 document.getElementById("animAutoRig").addEventListener("click",animAutoConnectBodyParts);
+document.getElementById("animCheckRig").addEventListener("click",animCheckRigSetup);
 document.getElementById("animRigConnect").addEventListener("click",()=>{
  const child=animLayers[animSelected],parentId=document.getElementById("animRigParent").value;
  if(!child||child.type==="Background"){document.getElementById("animRigStatus").textContent="Select the body part you want to attach first.";return}
