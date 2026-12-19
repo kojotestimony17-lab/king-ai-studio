@@ -382,8 +382,21 @@ footer{border-top-color:#55467e;color:#c6c8e7}
    <label for="workflowCharacterLook">Character appearance and personality</label>
    <input id="workflowCharacterLook" placeholder="e.g. young Ghanaian girl, yellow dress, curious">
   </div>
+  <div>
+   <label for="workflowCharacterRole">Role in the drama</label>
+   <input id="workflowCharacterRole" placeholder="e.g. lead character, mother, antagonist">
+  </div>
+  <div>
+   <label for="workflowCharacterVoice">Voice and dialogue direction</label>
+   <input id="workflowCharacterVoice" placeholder="e.g. calm, warm Ghanaian English; speaks Twi">
+  </div>
  </div>
- <div class="workflow-actions"><button class="btn btn-secondary" type="button" onclick="addWorkflowCharacter()">＋ Add character to cast</button></div>
+ <div class="workflow-actions">
+  <button class="btn btn-secondary" type="button" onclick="addWorkflowCharacter()">＋ Add character to cast</button>
+  <button class="btn btn-secondary" type="button" onclick="restoreDramaCast()">Load saved cast</button>
+  <button class="btn btn-secondary" type="button" onclick="saveDramaCast()">Save cast library</button>
+ </div>
+ <div class="field-hint">Cast profiles are saved in this browser. Add a character once, then reuse the same appearance and voice notes in future drama projects on this device.</div>
  <div id="workflowCharacters" class="character-list"><p class="small">No characters added yet. Add descriptions to help keep your cast consistent between scenes.</p></div>
  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap">
   <h3 style="margin:0">Storyboard scenes</h3><span class="small" id="workflowSceneCount">0 scenes</span>
@@ -1039,11 +1052,32 @@ function renderWorkflowScenes(){
  });
  updateWorkflowDurationSummary();
 }
+function readDramaCastLibrary(){
+ try{const saved=JSON.parse(localStorage.getItem("kingsley_drama_cast")||"[]");return Array.isArray(saved)?saved:[]}catch(error){return []}
+}
+function saveDramaCast(){
+ try{
+  localStorage.setItem("kingsley_drama_cast",JSON.stringify(workflowCharacters));
+  showMessage("workflowMessage","Cast library saved in this browser. These profiles can be reused in future dramas on this device.","success");
+ }catch(error){showMessage("workflowMessage","Could not save the cast library in this browser.","error")}
+}
+function restoreDramaCast(){
+ const saved=readDramaCastLibrary();
+ if(!saved.length){showMessage("workflowMessage","No saved cast profiles were found in this browser yet.","error");return}
+ const existing=new Set(workflowCharacters.map(c=>c.name.toLowerCase()));
+ saved.forEach(c=>{if(c&&c.name&&!existing.has(c.name.toLowerCase()))workflowCharacters.push(c)});
+ renderWorkflowCharacters();
+ showMessage("workflowMessage",saved.length+" saved cast profile(s) loaded. Existing characters were kept.","success");
+}
 function addWorkflowCharacter(){
  const name=$("workflowCharacterName").value.trim(),look=$("workflowCharacterLook").value.trim();
+ const role=$("workflowCharacterRole").value.trim(),voice=$("workflowCharacterVoice").value.trim();
  if(!name||!look){showMessage("workflowMessage","Enter a character name and appearance first.","error");return}
- workflowCharacters.push({name,look});$("workflowCharacterName").value="";$("workflowCharacterLook").value="";
- renderWorkflowCharacters();showMessage("workflowMessage",name+" added to the cast.","success");
+ if(workflowCharacters.some(c=>c.name.toLowerCase()===name.toLowerCase())){showMessage("workflowMessage","A character with that name is already in this cast.","error");return}
+ workflowCharacters.push({name,look,role,voice});
+ $("workflowCharacterName").value="";$("workflowCharacterLook").value="";
+ $("workflowCharacterRole").value="";$("workflowCharacterVoice").value="";
+ renderWorkflowCharacters();showMessage("workflowMessage",name+" added to the cast. Save the cast library to reuse this profile later.","success");
 }
 function renderWorkflowCharacters(){
  const root=$("workflowCharacters");root.innerHTML="";
@@ -1052,14 +1086,17 @@ function renderWorkflowCharacters(){
   const item=document.createElement("div");item.className="character-item";
   const strong=document.createElement("strong");strong.textContent=character.name;
   const description=document.createElement("div");description.className="small";description.textContent=character.look;
-  const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.style.marginTop="8px";remove.textContent="Remove";
+  item.append(strong,description);
+  if(character.role){const role=document.createElement("div");role.className="small";role.textContent="Role: "+character.role;item.appendChild(role)}
+  if(character.voice){const voice=document.createElement("div");voice.className="small";voice.textContent="Voice: "+character.voice;item.appendChild(voice)}
+  const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.style.marginTop="8px";remove.textContent="Remove from this drama";
   remove.addEventListener("click",()=>{workflowCharacters.splice(index,1);renderWorkflowCharacters()});
-  item.append(strong,description,remove);root.appendChild(item);
+  item.appendChild(remove);root.appendChild(item);
  });
 }
 function useWorkflowScene(index){
  const scene=workflowScenes[index];if(!scene)return;
- const cast=workflowCharacters.map(c=>c.name+": "+c.look).join("\n");
+ const cast=workflowCharacters.map(c=>c.name+": "+c.look+(c.role?" | Role: "+c.role:"")+(c.voice?" | Voice: "+c.voice:"")).join("\n");
  $("videoMode").value="text";changeVideoMode();
  $("videoPrompt").value=scene.title+". "+scene.text+(cast?"\nCharacter continuity:\n"+cast:"");
  $("videoStyle").focus();
