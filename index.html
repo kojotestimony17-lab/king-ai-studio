@@ -1349,7 +1349,7 @@ function animBuildVoiceEnvelope(arrayBuffer){
  }).catch(()=>{status.textContent="Could not analyse this audio file. Try another recording.";ctx.close().catch(()=>{})});
 }
 function animVoiceMouthForTime(layer){
- const dialogue=animDialogueTracks.find(t=>t.layerIndex===animLayers.indexOf(layer));
+ const dialogue=animDialogueTracks.find(t=>t.layer===layer);
  if(dialogue){const a=dialogue.audio;if(a.paused)return "rest";return "open"}
  const audio=document.getElementById("animVoiceAudio");
  if(!animVoiceEnvelope.length||!audio||audio.paused)return "rest";
@@ -1661,7 +1661,7 @@ document.getElementById("animAddDialogue").addEventListener("click",()=>{
  if(!select.value||!animLayers[idx]||animLayers[idx].type==="Background"){status.textContent="Select a character layer first.";return}
  if(!file||!file.type.startsWith("audio/")){status.textContent="Choose an audio file for this character.";return}
  const offset=Math.max(0,Number(document.getElementById("animDialogueOffset").value)||0),url=URL.createObjectURL(file),audio=new Audio();audio.src=url;audio.preload="auto";
- animDialogueTracks.push({layerIndex:idx,name:animLayers[idx].name||("Character "+(idx+1)),offset,url,audio});
+ animDialogueTracks.push({layer:animLayers[idx],name:animLayers[idx].name||("Character "+(idx+1)),offset,url,audio});
  animRenderDialogueTracks();status.textContent="Dialogue track added. It starts at "+offset.toFixed(1)+" seconds.";document.getElementById("animDialogueFile").value="";
 });
 
