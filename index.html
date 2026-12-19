@@ -402,6 +402,21 @@ footer{border-top-color:#55467e;color:#c6c8e7}
   <h3 style="margin:0">Storyboard scenes</h3><span class="small" id="workflowSceneCount">0 scenes</span>
  </div>
  <div id="workflowScenes" class="scene-list"><p class="small">Your scenes will appear here after you create the storyboard.</p></div>
+ <section class="info-box" id="dramaProductionPanel" style="margin-top:16px">
+  <h3 style="margin-top:0">🎞️ Production, audio mix & project export</h3>
+  <p class="small">Arrange scene transitions, set dialogue/narration levels, add a music bed, then export a reusable production package. This prepares an edit plan; it does not render a finished MP4.</p>
+  <div class="form-grid">
+   <div><label for="dramaMusicFile">Background music / soundtrack</label><input id="dramaMusicFile" type="file" accept="audio/*"><div class="field-hint" id="dramaMusicStatus">No soundtrack attached.</div></div>
+   <div><label for="dramaMusicVolume">Music volume: <span id="dramaMusicVolumeLabel">25%</span></label><input id="dramaMusicVolume" type="range" min="0" max="100" value="25"></div>
+  </div>
+  <audio id="dramaMusicPreview" controls hidden style="width:100%;margin:8px 0"></audio>
+  <div class="workflow-actions">
+   <button type="button" class="btn btn-primary" onclick="exportDramaProductionPackage()">Export production package (.json)</button>
+   <button type="button" class="btn btn-secondary" onclick="$('dramaPackageImport').click()">Import production package</button>
+   <input id="dramaPackageImport" type="file" accept="application/json,.json" hidden onchange="importDramaProductionPackage(event)">
+  </div>
+  <div class="field-hint" id="dramaProductionStatus" aria-live="polite">The package includes your script, cast, scene order, visual references, audio tracks, captions and mix settings.</div>
+ </section>
  <div class="notice" id="engineStatus">Agnes AI and Runway Gen-4.5 are available as separate video engines. Runway API key connection has been verified; actual video generation still needs a successful test. This workflow prepares and reviews scenes without generating video. No automatic fallback is enabled.</div>
 </div>
 <div class="workspace-grid">
@@ -1031,6 +1046,39 @@ async function generateDramaSceneImage(index,button){
   showMessage("workflowMessage","Storyboard image created for Scene "+(index+1)+". Review it before sending it to video generation.","success");
  }catch(error){showMessage("workflowMessage",String(error.message||"Could not generate storyboard image."),"error");button.disabled=false;button.textContent=scene.imageData?"Regenerate storyboard image":"Generate storyboard image"}
 }
+let dramaProductionSettings={musicData:"",musicName:"",musicVolume:0.25};
+function initDramaProductionControls(){
+ const file=$("dramaMusicFile"),volume=$("dramaMusicVolume"),preview=$("dramaMusicPreview");
+ if(file&&!file.dataset.bound){file.dataset.bound="1";file.addEventListener("change",()=>{const selected=file.files&&file.files[0];if(!selected)return;if(!selected.type.startsWith("audio/")){$("dramaMusicStatus").textContent="Choose an audio file.";return}const reader=new FileReader();reader.onload=()=>{dramaProductionSettings.musicData=String(reader.result);dramaProductionSettings.musicName=selected.name;preview.src=dramaProductionSettings.musicData;preview.hidden=false;$("dramaMusicStatus").textContent="Attached: "+selected.name+" · "+Math.round(selected.size/1024)+" KB"};reader.onerror=()=>{$("dramaMusicStatus").textContent="Could not read the soundtrack file."};reader.readAsDataURL(selected)})}
+ if(volume&&!volume.dataset.bound){volume.dataset.bound="1";volume.addEventListener("input",()=>{dramaProductionSettings.musicVolume=Number(volume.value)/100;$("dramaMusicVolumeLabel").textContent=volume.value+"%"})}
+}
+function exportDramaProductionPackage(){
+ if(!workflowScenes.length){showMessage("workflowMessage","Create at least one storyboard scene before exporting the production package.","error");return}
+ const payload={format:"kingsley-short-drama-project",version:1,exportedAt:new Date().toISOString(),title:$("dramaTitle").value.trim()||"Untitled Short Drama",genre:$("dramaGenre").value,language:$("dramaLanguage").value,episodeLength:$("dramaLength").value,screenplay:$("dramaScript").value,storyboardScript:$("workflowScript").value,characters:workflowCharacters,scenes:workflowScenes,production:dramaProductionSettings};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download=safeFilename(payload.title)+"-production.kingsley.json";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ $("dramaProductionStatus").textContent="Production package exported. Keep this JSON file as your editable project backup.";
+}
+async function importDramaProductionPackage(event){
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{
+  if(file.size>100*1024*1024)throw new Error("The project package is larger than the 100 MB import limit.");
+  const payload=JSON.parse(await file.text());
+  if(payload.format!=="kingsley-short-drama-project"||payload.version!==1||!Array.isArray(payload.scenes)||!Array.isArray(payload.characters))throw new Error("This file is not a supported Kingsley Short Drama project package.");
+  if(payload.scenes.length>200||payload.characters.length>100)throw new Error("The project contains too many scenes or characters.");
+  $("dramaTitle").value=String(payload.title||"").slice(0,100);if(payload.genre)$("dramaGenre").value=payload.genre;if(payload.language)$("dramaLanguage").value=payload.language;if(payload.episodeLength)$("dramaLength").value=payload.episodeLength;
+  $("dramaScript").value=String(payload.screenplay||"");$("workflowScript").value=String(payload.storyboardScript||"").slice(0,12000);
+  workflowCharacters=payload.characters;workflowScenes=payload.scenes;
+  dramaProductionSettings={musicData:payload.production?.musicData||"",musicName:payload.production?.musicName||"",musicVolume:Number(payload.production?.musicVolume??0.25)};
+  const musicPreview=$("dramaMusicPreview");musicPreview.src=dramaProductionSettings.musicData;musicPreview.hidden=!dramaProductionSettings.musicData;
+  $("dramaMusicStatus").textContent=dramaProductionSettings.musicName||"No soundtrack attached.";
+  $("dramaMusicVolume").value=String(Math.round(dramaProductionSettings.musicVolume*100));$("dramaMusicVolumeLabel").textContent=$("dramaMusicVolume").value+"%";
+  renderWorkflowCharacters();renderWorkflowScenes();
+  $("dramaProductionStatus").textContent="Imported "+workflowScenes.length+" scene(s) and "+workflowCharacters.length+" character(s). Review the project before continuing.";
+  showMessage("workflowMessage","Short Drama production package imported successfully.","success");
+ }catch(error){showMessage("workflowMessage",error.message||"Could not import this project package.","error")}
+ finally{event.target.value=""}
+}
 function dramaSrtTime(seconds){
  const ms=Math.max(0,Math.round((Number(seconds)||0)*1000)),hours=Math.floor(ms/3600000),minutes=Math.floor((ms%3600000)/60000),secs=Math.floor((ms%60000)/1000),millis=ms%1000;
  return String(hours).padStart(2,"0")+":"+String(minutes).padStart(2,"0")+":"+String(secs).padStart(2,"0")+","+String(millis).padStart(3,"0");
@@ -1067,6 +1115,7 @@ function updateWorkflowDurationSummary(){
  $("workflowSceneCount").textContent=workflowScenes.length+" scenes · "+total+" sec";
 }
 function renderWorkflowScenes(){
+ initDramaProductionControls();
  const root=$("workflowScenes");root.innerHTML="";
  $("workflowSceneCount").textContent=workflowScenes.length+" scene"+(workflowScenes.length===1?"":"s");
  if(!workflowScenes.length){root.innerHTML='<p class="small">No scenes yet.</p>';return}
@@ -1171,6 +1220,12 @@ function renderWorkflowScenes(){
   const captionPanelActions=document.createElement("div");captionPanelActions.className="workflow-actions";
   const exportSrt=document.createElement("button");exportSrt.type="button";exportSrt.className="btn btn-primary";exportSrt.textContent="Export all subtitles (.srt)";exportSrt.addEventListener("click",downloadDramaSubtitles);
   captionPanel.append(captionHeading,captionStyle,captionList,captionActions,captionPreview,exportSrt);
+  const editControls=document.createElement("div");editControls.className="form-grid";
+  const transitionWrap=document.createElement("div"),transitionLabel=document.createElement("label"),transition=document.createElement("select");transitionLabel.textContent="Transition into next scene";
+  [["cut","Hard cut"],["fade","Crossfade / fade"],["dissolve","Dissolve"],["wipe","Wipe"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;transition.appendChild(option)});transition.value=scene.transition||"cut";transition.addEventListener("change",()=>scene.transition=transition.value);transitionWrap.append(transitionLabel,transition);
+  const dialogueGainWrap=document.createElement("div"),dialogueGainLabel=document.createElement("label"),dialogueGain=document.createElement("input");dialogueGainLabel.textContent="Dialogue level: "+Math.round((scene.dialogueGain??1)*100)+"%";dialogueGain.type="range";dialogueGain.min="0";dialogueGain.max="1.5";dialogueGain.step="0.05";dialogueGain.value=String(scene.dialogueGain??1);dialogueGain.addEventListener("input",()=>{scene.dialogueGain=Number(dialogueGain.value);dialogueGainLabel.textContent="Dialogue level: "+Math.round(scene.dialogueGain*100)+"%"});dialogueGainWrap.append(dialogueGainLabel,dialogueGain);
+  const narrationGainWrap=document.createElement("div"),narrationGainLabel=document.createElement("label"),narrationGain=document.createElement("input");narrationGainLabel.textContent="Narration level: "+Math.round((scene.narrationGain??1)*100)+"%";narrationGain.type="range";narrationGain.min="0";narrationGain.max="1.5";narrationGain.step="0.05";narrationGain.value=String(scene.narrationGain??1);narrationGain.addEventListener("input",()=>{scene.narrationGain=Number(narrationGain.value);narrationGainLabel.textContent="Narration level: "+Math.round(scene.narrationGain*100)+"%"});narrationGainWrap.append(narrationGainLabel,narrationGain);
+  editControls.append(transitionWrap,dialogueGainWrap,narrationGainWrap);
   const durationLabel=document.createElement("label");durationLabel.textContent="Planned clip duration";
   const duration=document.createElement("select");
   [4,5,6,8,10,12].forEach(seconds=>{const option=document.createElement("option");option.value=String(seconds);option.textContent=seconds+" seconds";duration.appendChild(option)});
@@ -1185,7 +1240,7 @@ function renderWorkflowScenes(){
   down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
   remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
-  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,timelinePanel,audioPanel,captionPanel,durationLabel,duration,actions);root.appendChild(card);
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,timelinePanel,audioPanel,captionPanel,editControls,durationLabel,duration,actions);root.appendChild(card);
  });
  updateWorkflowDurationSummary();
 }
