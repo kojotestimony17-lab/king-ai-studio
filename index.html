@@ -289,7 +289,6 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 .nav-btn:hover,.tool-card:hover{transform:translateY(-2px)}
 @media(prefers-reduced-motion:reduce){.cosmic-stars,.cosmic-stars:before,.cosmic-stars:after,.cosmic-nebula,.cosmic-planet,.cosmic-shooting-star{animation:none!important}.nav-btn,.btn,.primary-btn{transition:none!important}}
 @media(max-width:760px){.cosmic-planet.p1{width:76px;height:76px;right:3%;top:12%}.cosmic-planet.p1:after{width:112px;height:28px;top:24px;left:-18px}.cosmic-planet.p2{width:45px;height:45px;left:2%;bottom:12%}}
-.engine-admin-hero{padding:24px;border:1px solid #594b83;border-radius:16px;background:radial-gradient(ellipse at 85% 0%,#382d65,transparent 48%),linear-gradient(120deg,#151f35,#111827);margin-bottom:18px}.engine-admin-hero h1{font-size:27px;margin:8px 0}.engine-admin-hero p{color:#bdc7d9;line-height:1.65;font-size:13px}.engine-admin-alert{border:1px solid #765b32;background:#302719;color:#f1d49a;padding:14px;border-radius:11px;font-size:12px;line-height:1.65;margin:12px 0}.engine-admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.engine-admin-stat{background:#111c2e;border:1px solid #253550;border-radius:12px;padding:15px}.engine-admin-stat small{color:#aab7ca;font-size:10px}.engine-admin-stat strong{display:block;font-size:22px;margin-top:8px}.engine-group{margin:20px 0}.engine-group h2{font-size:17px;margin:0 0 11px}.engine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.engine-item{background:#101a2b;border:1px solid #2a3a54;border-radius:11px;padding:13px}.engine-item strong{display:block;font-size:13px}.engine-item small{display:block;color:#aab7ca;font-size:10px;line-height:1.5;margin-top:5px}.engine-state{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:850;margin-top:10px;padding:5px 8px;border-radius:99px;background:#302719;color:#f1d49a;border:1px solid #765b32}.engine-state:before{content:"";width:6px;height:6px;border-radius:50%;background:#e2ad55}.engine-state.unavailable{background:#3a2029;color:#ffb0b0;border-color:#70404c}.engine-state.unavailable:before{background:#ff8585}.engine-admin-foot{font-size:11px;color:#aab7ca;line-height:1.65;margin-top:15px}@media(max-width:900px){.engine-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.engine-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.engine-grid{grid-template-columns:1fr}.engine-admin-hero h1{font-size:22px}}
 </style>
 </head>
 <body>
@@ -322,8 +321,6 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <button class="nav-btn" data-view="plans"><span class="nav-icon">◇</span><span class="nav-copy">Plans & Credits</span></button>
 <button class="nav-btn" data-view="account"><span class="nav-icon">◎</span><span class="nav-copy">Account settings</span></button>
 <button class="nav-btn" data-view="help"><span class="nav-icon">?</span><span class="nav-copy">Help centre</span></button>
-<div class="side-label">ADMINISTRATION</div>
-<button class="nav-btn" data-view="engines" id="engineAdminNav" hidden><span class="nav-icon">⚙</span><span class="nav-copy">AI Engine Control</span></button>
 <div class="sidebar-bottom"><div class="profile-mini"><strong id="sideUser">Guest account</strong><small id="sideEmail">Log in to save your projects</small></div></div>
 </aside>
 <div class="main">
@@ -741,15 +738,6 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <h3>Can I create a long movie?</h3><p class="small">The video generator requests short clips. Longer films require multiple generated clips, narration, editing and joining them with a video editor or a supported rendering service.</p>
 </div>
 </section>
-<section class="view" id="view-engines">
-<div class="page-heading"><div><div class="eyebrow">OWNER CONTROL ROOM</div><h1>AI Engine Control Centre</h1><p>Monitor providers, protect generation capacity and prevent customer jobs from failing unexpectedly.</p></div></div>
-<div class="engine-admin-hero"><div class="eyebrow">KINGSLEY OPERATIONS</div><h1>Engine health & credit protection</h1><p>Provider balances and health checks must come from secure server-side integrations. Kingsley will not invent balances or claim an engine is connected without a verified check.</p></div>
-<div class="engine-admin-alert"><strong>Live monitoring is not active yet.</strong> Engines are listed for setup. Automatic low-credit alerts, generation blocking and provider failover require secure backend monitoring first.</div>
-<div class="engine-admin-stats"><div class="engine-admin-stat"><small>LIVE CONNECTED PROVIDERS</small><strong>0 verified</strong></div><div class="engine-admin-stat"><small>PROVIDER BALANCES</small><strong>Not available</strong></div><div class="engine-admin-stat"><small>LOW-CREDIT ALERTS</small><strong>Not active</strong></div><div class="engine-admin-stat"><small>AUTOMATIC FAILOVER</small><strong>Not active</strong></div></div>
-<div class="card"><h2>Credit protection rules to activate</h2><div class="form-grid"><div><strong>Low-balance warning</strong><p class="small">Alert the owner when a provider reaches its warning threshold.</p></div><div><strong>Generation stop limit</strong><p class="small">Block new jobs before a provider cannot finish a request.</p></div><div><strong>Pre-generation cost estimate</strong><p class="small">Estimate cost from model, duration, resolution and audio options.</p></div><div><strong>Backup engine routing</strong><p class="small">Switch only to a tested alternative within the configured cost cap.</p></div><div><strong>Customer-safe job status</strong><p class="small">Show queued, processing, completed or failed instead of a blank result.</p></div><div><strong>Owner alerts & audit log</strong><p class="small">Record balances, errors, estimated costs and provider switches.</p></div></div></div>
-<div id="engineGroups"></div>
-<div class="card"><h2>Secure connection checklist</h2><ol class="small"><li>Add API keys as private Netlify environment variables. Never paste keys into this page or browser code.</li><li>Build server-side balance and health-check adapters for providers that expose those endpoints.</li><li>Where no balance API exists, track estimated spend in a transaction ledger and reconcile it.</li><li>Set warning thresholds, per-job maximums and daily/monthly spend caps.</li><li>Test every provider with an approved small request before marking it Connected.</li></ol><p class="engine-admin-foot">Some providers do not expose live balance endpoints. Kingsley must label ledger-derived spend as an estimate, not an actual provider balance.</p></div>
-</section></div>
 <footer>KINGSLEY AI STUDIO · Your Stories. Your Language. Your Imagination.</footer>
 </div>
 </div>
@@ -770,11 +758,10 @@ function readCount(){return Number(localStorage.getItem("kingsley_generations")|
 function addGeneration(){localStorage.setItem("kingsley_generations",String(readCount()+1));updateDashboardStats()}
 
 function showView(name){
- if(name==="engines"&&!isKingsleyAdmin()){showView("account");return}
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={engines:"AI Engine Control",dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio",video:"AI Video Studio","story-video":"Story & Storyboard Studio",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
+ const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio",video:"AI Video Studio","story-video":"Story & Storyboard Studio",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
  if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -847,16 +834,6 @@ async function initializeSupabase(){
   const balanceMessage=$("creditBalanceMessage");if(balanceMessage)balanceMessage.textContent=message;
   setTopbarCreditBalance("Unavailable");
  }
-}
-function isKingsleyAdmin(){return !!(currentUser&&(currentUser.app_metadata?.role==="admin"||currentUser.app_metadata?.is_admin===true));}
-function renderEngineAdmin(){
- const host=$("engineGroups");if(!host)return;
- const groups=[
- {title:"Video generation",items:[["Seedance","Runway Dev model access can provide Seedance variants."],["Kling","Requires verified API gateway access."],["Google Veo","Requires verified Google video API access."],["MiniMax Hailuo","Requires verified MiniMax or gateway access."],["Wan","WAN / HappyWan route must be configured."],["Sora","OpenAI discontinued the Sora API on 24 September 2026."],["Runway","Existing Runway route must be health-checked."]]},
- {title:"Image generation",items:[["Nano Banana","Verify the exact Gemini image model and account."],["Google Imagen","Requires verified Imagen API access."],["FLUX","Configure a provider such as fal.ai."],["Seedream","Requires verified Seedream API access."],["Ideogram","Requires verified Ideogram API access."],["Leonardo AI","Requires verified Leonardo API access."]]},
- {title:"Voice, music & sound",items:[["ElevenLabs","Requires API key, usage tracking and voice tests."],["MiniMax Audio","Requires verified MiniMax audio API access."],["Abena TTS","Existing Abena route must be tested and monitored."],["AI music generation","Choose and verify a music provider."],["Sound-effect generation","Choose and verify an SFX provider."],["Audio mixing and synchronization","Kingsley-side processing; monitor job and render capacity."]]}
- ];
- host.innerHTML=groups.map(g=>'<div class="engine-group"><h2>'+g.title+'</h2><div class="engine-grid">'+g.items.map(it=>'<div class="engine-item"><strong>'+it[0]+'</strong><small>'+it[1]+'</small><span class="engine-state '+(it[0]==="Sora"?"unavailable":"")+'">'+(it[0]==="Sora"?"Unavailable":"Not connected / not verified")+'</span></div>').join("")+'</div></div>').join("");
 }
 async function updateAuthUI(user){
  currentUser=user||null;
@@ -2150,7 +2127,6 @@ document.getElementById("animOnionSkin").addEventListener("change",e=>{animOnion
 
 animUpdateGenerated();animRestoreGenerated();animUpdateLayers();animSyncControls();animDraw();
 
-renderEngineAdmin();
 /* Start up */
 $("storyWorkflowHost").appendChild($("storyWorkflow"));
 changeVideoMode();
