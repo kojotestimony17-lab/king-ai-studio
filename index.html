@@ -1046,6 +1046,7 @@ function renderWorkflowScenes(){
  $("workflowSceneCount").textContent=workflowScenes.length+" scene"+(workflowScenes.length===1?"":"s");
  if(!workflowScenes.length){root.innerHTML='<p class="small">No scenes yet.</p>';return}
  workflowScenes.forEach((scene,index)=>{
+  if(!Array.isArray(scene.dialogueLines))scene.dialogueLines=[];
   const card=document.createElement("div");card.className="scene-card";
   const heading=document.createElement("label");heading.textContent="Scene "+(index+1)+" title";
   const title=document.createElement("input");title.value=scene.title;title.addEventListener("input",()=>scene.title=title.value);
@@ -1067,6 +1068,31 @@ function renderWorkflowScenes(){
   const imagePreview=document.createElement("div");imagePreview.className="preview-box";imagePreview.style.minHeight="150px";imagePreview.style.marginTop="10px";
   if(scene.imageData){const img=document.createElement("img");img.src=scene.imageData;img.alt="Storyboard image for "+scene.title;img.style.maxHeight="260px";imagePreview.appendChild(img)}else imagePreview.textContent="No storyboard image generated yet.";
   imageActions.append(makeImage);
+  const audioPanel=document.createElement("div");audioPanel.className="info-box";
+  const audioHeading=document.createElement("strong");audioHeading.textContent="Dialogue, narration & audio timing";audioPanel.appendChild(audioHeading);
+  const speakerLabel=document.createElement("label");speakerLabel.textContent="Dialogue speaker";
+  const speaker=document.createElement("select");
+  const narratorOption=document.createElement("option");narratorOption.value="Narrator";narratorOption.textContent="Narrator";speaker.appendChild(narratorOption);
+  workflowCharacters.forEach(character=>{const option=document.createElement("option");option.value=character.name;option.textContent=character.name;speaker.appendChild(option)});
+  speaker.value=scene.dialogueSpeaker||"Narrator";speaker.addEventListener("change",()=>scene.dialogueSpeaker=speaker.value);
+  const dialogueLabel=document.createElement("label");dialogueLabel.textContent="Dialogue for this scene";
+  const dialogue=document.createElement("textarea");dialogue.placeholder="Write the spoken lines for the selected character…";dialogue.style.minHeight="85px";dialogue.value=scene.dialogue||"";dialogue.addEventListener("input",()=>scene.dialogue=dialogue.value);
+  const voiceHint=document.createElement("div");voiceHint.className="field-hint";
+  const updateVoiceHint=()=>{const c=workflowCharacters.find(x=>x.name===speaker.value);voiceHint.textContent=c&&c.voice?"Saved voice direction: "+c.voice:"Voice direction: add a voice description to this cast member in the Cast section. Narrator uses the project's narration direction."};
+  speaker.addEventListener("change",updateVoiceHint);updateVoiceHint();
+  const narrationLabel=document.createElement("label");narrationLabel.textContent="Narration / voice-over (optional)";
+  const narration=document.createElement("textarea");narration.placeholder="Write narrator lines, scene-setting or inner thoughts…";narration.style.minHeight="75px";narration.value=scene.narration||"";narration.addEventListener("input",()=>scene.narration=narration.value);
+  const timingGrid=document.createElement("div");timingGrid.className="form-grid";
+  const startWrap=document.createElement("div"),startLabel=document.createElement("label"),startInput=document.createElement("input");startLabel.textContent="Audio start time (seconds)";startInput.type="number";startInput.min="0";startInput.step="0.1";startInput.value=scene.audioStart??0;startInput.addEventListener("input",()=>scene.audioStart=Math.max(0,Number(startInput.value)||0));startWrap.append(startLabel,startInput);
+  const deliveryWrap=document.createElement("div"),deliveryLabel=document.createElement("label"),deliveryInput=document.createElement("input");deliveryLabel.textContent="Delivery / emotion";deliveryInput.placeholder="e.g. whispering, angry, joyful";deliveryInput.value=scene.delivery||"";deliveryInput.addEventListener("input",()=>scene.delivery=deliveryInput.value);deliveryWrap.append(deliveryLabel,deliveryInput);
+  timingGrid.append(startWrap,deliveryWrap);
+  const audioFileLabel=document.createElement("label");audioFileLabel.textContent="Attach recorded or generated audio for this scene";
+  const audioFile=document.createElement("input");audioFile.type="file";audioFile.accept="audio/*";
+  const audioStatus=document.createElement("div");audioStatus.className="field-hint";audioStatus.textContent=scene.audioData?"Audio attached for this scene. Start time: "+(Number(scene.audioStart)||0)+"s.":"No audio attached. Record or generate audio elsewhere, then upload it here.";
+  const audioPreview=document.createElement("audio");audioPreview.controls=true;audioPreview.style.width="100%";audioPreview.style.marginTop="8px";audioPreview.hidden=!scene.audioData;if(scene.audioData)audioPreview.src=scene.audioData;
+  audioFile.addEventListener("change",()=>{const file=audioFile.files&&audioFile.files[0];if(!file)return;if(!file.type.startsWith("audio/")){audioStatus.textContent="Please choose an audio file.";return}const reader=new FileReader();reader.onload=()=>{scene.audioData=String(reader.result);scene.audioName=file.name;audioPreview.src=scene.audioData;audioPreview.hidden=false;audioStatus.textContent="Attached: "+file.name+" · "+Math.round(file.size/1024)+" KB. Audio is held in this browser session until the project is saved/exported.";};reader.onerror=()=>audioStatus.textContent="Could not read this audio file.";reader.readAsDataURL(file)});
+  const audioNote=document.createElement("div");audioNote.className="field-hint";audioNote.textContent="This editor assigns dialogue and timing and lets you preview an uploaded audio track. It does not synthesize voices or create speech automatically yet.";
+  audioPanel.append(speakerLabel,speaker,voiceHint,dialogueLabel,dialogue,narrationLabel,narration,timingGrid,audioFileLabel,audioFile,audioStatus,audioPreview,audioNote);
   const durationLabel=document.createElement("label");durationLabel.textContent="Planned clip duration";
   const duration=document.createElement("select");
   [4,5,6,8,10,12].forEach(seconds=>{const option=document.createElement("option");option.value=String(seconds);option.textContent=seconds+" seconds";duration.appendChild(option)});
@@ -1081,7 +1107,7 @@ function renderWorkflowScenes(){
   down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
   remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
-  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,durationLabel,duration,actions);root.appendChild(card);
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,audioPanel,durationLabel,duration,actions);root.appendChild(card);
  });
  updateWorkflowDurationSummary();
 }
