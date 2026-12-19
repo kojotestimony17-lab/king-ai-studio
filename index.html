@@ -1148,7 +1148,7 @@ function animUpdateGenerated(){
  animGenerated.slice().reverse().forEach(asset=>{const b=document.createElement("button");b.type="button";b.className="anim-generated-card";const img=document.createElement("img");img.src=asset.src;img.alt=asset.name;const label=document.createElement("span");label.textContent=asset.name+" · Add to scene";b.append(img,label);b.addEventListener("click",()=>animAddLayer(asset));host.appendChild(b)})
 }
 function animAddLayer(asset){
- const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1,motion:"idle",phase:Math.random()*6.28,keyframes:[{frame:1,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1}]};
+ const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1,motion:"idle",phase:Math.random()*6.28};layer.keyframes=[{frame:1,x:layer.x,y:layer.y,size:layer.size,rotation:0,opacity:1}];
  const img=new Image();img.onload=()=>animDraw();img.src=asset.src;layer.image=img;
  if(asset.type==="Background"){animLayers=animLayers.filter(x=>x.type!=="Background");animLayers.unshift(layer);animSelected=0}
  else{animLayers.push(layer);animSelected=animLayers.length-1}
@@ -1177,11 +1177,9 @@ function animGetFrameState(layer,frame){
 }
 function animRenderFrame(frame,ghost=false){
  const c=animCtx;
- c.save();
- if(ghost)c.globalAlpha=.22;
- c.clearRect(0,0,960,540);animBackgroundDraw();
+ if(!ghost){c.clearRect(0,0,960,540);animBackgroundDraw()}
  const bg=animLayers.find(l=>l.type==="Background"&&l.image?.complete);
- if(bg){const st=animGetFrameState(bg,frame);c.globalAlpha=ghost?.22:(st.opacity??1);c.drawImage(bg.image,0,0,960,540);c.globalAlpha=1}
+ if(bg&&!ghost){const st=animGetFrameState(bg,frame);c.save();c.globalAlpha=st.opacity??1;c.drawImage(bg.image,0,0,960,540);c.restore()}
  animLayers.forEach((l,i)=>{
   if(l.type==="Background"||!l.image?.complete)return;
   const st=animGetFrameState(l,frame),ww=st.size,ratio=l.image.width/l.image.height||1,hh=ww/ratio;
@@ -1190,11 +1188,9 @@ function animRenderFrame(frame,ghost=false){
   if(i===animSelected&&!ghost){c.globalAlpha=1;c.strokeStyle="#ffcf33";c.lineWidth=2;c.setLineDash([7,4]);c.strokeRect(-ww/2-5,-hh/2-5,ww+10,hh+10)}
   c.restore();
  });
- c.restore();
 }
 function animDraw(time=0){
- if(animOnionSkin&&!animPlaying&&animCurrentFrame>1){animRenderFrame(animCurrentFrame-1,true)}
- animRenderFrame(animCurrentFrame,false);
+ if(animOnionSkin&&!animPlaying&&animCurrentFrame>1){animRenderFrame(animCurrentFrame,false);animRenderFrame(animCurrentFrame-1,true)}else{animRenderFrame(animCurrentFrame,false)}
  if(animPlaying){
   const elapsed=(time-animStart)/1000;
   const max=Math.max(1,Math.round(animDuration*animFps));
