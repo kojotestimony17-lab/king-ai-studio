@@ -306,6 +306,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <button class="nav-btn nav-featured" data-view="story-video" onclick="showView('story-video');document.getElementById('shortDramaStudio').scrollIntoView({behavior:'smooth',block:'start'})"><span class="nav-icon">◈</span><span class="nav-copy">Short Drama Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn" data-view="story-video" onclick="openCreationMode('Story to Video','text')"><span class="nav-icon">▤</span><span class="nav-copy">Story to Video</span></button>
 <button class="nav-btn" data-view="story-video" onclick="openCreationMode('Storyboard','text')"><span class="nav-icon">▦</span><span class="nav-copy">Storyboard editor</span></button>
+<button class="nav-btn nav-featured" data-view="story-film"><span class="nav-icon">🎞</span><span class="nav-copy">AI Story-to-Film Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn" data-view="trailer" onclick="openCreationMode('Trailer Maker','text')"><span class="nav-icon">▣</span><span class="nav-copy">Trailer studio</span></button>
 <button class="nav-btn" data-view="dual-drama" onclick="openCreationMode('Dual Drama','text')"><span class="nav-icon">◉</span><span class="nav-copy">Dual drama</span></button>
 <div class="side-label">VISUAL CREATION</div>
@@ -548,6 +549,44 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 </section>
 
 
+
+<section class="view" id="view-story-film">
+ <div class="page-heading"><div><div class="eyebrow">WRITE · CAST · STORYBOARD · ANIMATE · EDIT</div><h1>AI Story-to-Film Studio</h1><p>A complete production room for turning your own stories into animated films. Build your cast and scenes here, then connect generation providers as they become available.</p></div></div>
+ <div class="studio-hero" style="min-height:210px"><div class="studio-hero-copy"><div class="eyebrow">YOUR FILM STARTS HERE</div><h1>From a simple idea<br><span>to a complete film.</span></h1><p>Keep your characters, scene plans, visual prompts, voice tracks and clips together in one production workspace.</p><div class="hero-actions"><button class="btn btn-primary" onclick="document.getElementById('filmStory').focus()">＋ Start a film</button><button class="btn btn-secondary" onclick="filmLoadStory()">Import Story Writer text</button></div></div><div class="hero-art"><div class="art-core">K<span>✦</span></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-tag tag-top">STORY TO SCREEN</div><div class="art-tag tag-bottom">KINGSLEY FILM WORKSPACE</div></div></div>
+ <div class="workflow-steps">
+  <div class="workflow-step"><strong>01 · STORY</strong>Write or import your script</div><div class="workflow-step"><strong>02 · CHARACTERS</strong>Generate your own cast</div><div class="workflow-step"><strong>03 · STORYBOARD</strong>Build and approve scenes</div><div class="workflow-step"><strong>04 · PRODUCTION</strong>Images, motion, sound and edit</div>
+ </div>
+ <div class="workspace-grid">
+  <div class="card">
+   <div class="eyebrow">01 · STORY DEVELOPMENT</div><h2>Film story and script</h2><label for="filmTitle">Film title</label><input id="filmTitle" placeholder="e.g. The Queen of the Golden Stool"><label for="filmStory">Paste or write your story</label><textarea id="filmStory" maxlength="16000" placeholder="Write your complete story here. Separate paragraphs or scenes with blank lines."></textarea>
+   <div class="form-grid"><div><label for="filmGenre">Genre</label><select id="filmGenre"><option>African folktale</option><option>Adventure</option><option>Fantasy</option><option>Drama</option><option>Comedy</option><option>Educational</option><option>Horror</option></select></div><div><label for="filmLook">Visual direction</label><select id="filmLook"><option>2D animated folktale</option><option>3D animation</option><option>Anime</option><option>Cinematic realism</option><option>Cartoon</option></select></div></div>
+   <div class="btn-row"><button class="btn btn-primary" onclick="filmBuildScenes()">Split story into scenes</button><button class="btn btn-secondary" onclick="filmSaveProject()">Save production plan</button></div><p class="message" id="filmStoryStatus">Your script stays editable. Scene splitting creates a draft plan for you to review.</p>
+  </div>
+  <div class="card">
+   <div class="eyebrow">02 · CHARACTER WORKSHOP</div><h2>Create your own characters</h2><p class="small">No preloaded cast. Describe exactly what you want, then save each character description for consistent reuse in your scenes.</p>
+   <label for="filmCharacterName">Character name</label><input id="filmCharacterName" placeholder="e.g. Ama"><label for="filmCharacterPrompt">Describe the character</label><textarea id="filmCharacterPrompt" maxlength="1200" placeholder="An elderly Ghanaian queen, dark skin, kind expressive eyes, royal kente cloth, full-body character design, front view..."></textarea>
+   <div class="form-grid"><div><label for="filmCharacterStyle">Character style</label><select id="filmCharacterStyle"><option>2D animation</option><option>3D animation</option><option>Anime</option><option>Realistic</option></select></div><div><label for="filmCharacterRole">Role</label><select id="filmCharacterRole"><option>Main character</option><option>Supporting character</option><option>Villain</option><option>Background character</option><option>Animal / creature</option></select></div></div>
+   <div class="btn-row"><button class="btn btn-primary" onclick="filmAddCharacter()">＋ Add character brief</button><button class="btn btn-secondary" onclick="showView('ai-image')">Open AI Image Studio</button></div>
+   <div class="character-list" id="filmCharacterList"><div class="small">Your created character briefs will appear here.</div></div>
+  </div>
+ </div>
+ <div class="card workflow-card" style="margin-top:18px">
+  <div class="eyebrow">03 · SCENE-BY-SCENE STORYBOARD</div><h2>Storyboard and visual prompts</h2><p class="small">Review every scene, adjust its action and camera direction, and prepare a visual prompt. You control what appears in the film.</p>
+  <div class="form-grid"><div><label for="filmSceneCount">Scene split</label><select id="filmSceneCount"><option value="auto">Automatic from paragraphs</option><option value="4">4 scenes</option><option value="6">6 scenes</option><option value="8">8 scenes</option><option value="12">12 scenes</option></select></div><div><label for="filmAspect">Film format</label><select id="filmAspect"><option>Landscape 16:9</option><option>Portrait 9:16</option><option>Square 1:1</option></select></div></div>
+  <div id="filmSceneList" class="scene-list"><div class="preview-placeholder">Your storyboard scenes will appear here after you split your story.</div></div>
+ </div>
+ <div class="quick-grid" style="margin-top:18px">
+  <div class="card"><div class="eyebrow">04A · IMAGE GENERATION</div><h3>Scene images</h3><p class="small">Prepare prompts for each scene and create or upload the approved visual. Reuse saved character references.</p><button class="btn btn-secondary btn-block" onclick="showView('ai-image')">Open AI Image Studio</button></div>
+  <div class="card"><div class="eyebrow">04B · VIDEO ANIMATION</div><h3>Animate scene clips</h3><p class="small">Choose a connected image-to-video provider, motion prompt, clip duration and aspect ratio. Provider access must be configured.</p><button class="btn btn-secondary btn-block" onclick="showView('video')">Open AI Video Studio</button></div>
+  <div class="card"><div class="eyebrow">04C · VOICE & MUSIC</div><h3>Dialogue and soundtrack</h3><p class="small">Prepare character dialogue, narration, music and sound-effect tracks. Upload audio or use a connected voice provider.</p><button class="btn btn-secondary btn-block" onclick="showView('audio')">Open Voice Studio</button></div>
+ </div>
+ <div class="card" style="margin-top:18px">
+  <div class="eyebrow">05 · FILM ASSEMBLY</div><h2>Production assets and final edit</h2><p class="small">Keep your generated scene images, animated clips, voice tracks and music organised. Final multi-clip editing and automatic film export require a dedicated editor integration; this panel does not pretend those services are already connected.</p>
+  <div class="form-grid"><div><label for="filmVideoAssets">Scene video clips</label><input id="filmVideoAssets" type="file" accept="video/*" multiple></div><div><label for="filmAudioAssets">Voice and music tracks</label><input id="filmAudioAssets" type="file" accept="audio/*" multiple></div></div>
+  <div class="info-box" id="filmAssetStatus">No production files selected yet.</div>
+  <div class="notice">Provider availability: engine names and workspace controls are not proof of a live API connection. Actual image, video, voice and music generation will only be enabled after the relevant provider credentials and backend jobs are configured and tested. No Agnes provider is included.</div>
+ </div>
+</section>
 <section class="view" id="view-animator">
  <div class="page-heading"><div><div class="eyebrow">IMAGINE · GENERATE · ANIMATE</div><h1>2D Animation Studio</h1><p>Describe anything you need. Generate your own characters, backgrounds, buildings and props, then arrange and animate them on your scene stage.</p></div></div>
  <div class="animator-layout">
@@ -761,7 +800,7 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio",video:"AI Video Studio","story-video":"Story & Storyboard Studio",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
+ const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio",video:"AI Video Studio","story-video":"Story & Storyboard Studio",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
  if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -2125,6 +2164,43 @@ document.getElementById("animNextFrame").addEventListener("click",()=>animSetFra
 document.getElementById("animOnionSkin").addEventListener("change",e=>{animOnionSkin=e.target.checked;animDraw()});
 
 animUpdateGenerated();animRestoreGenerated();animUpdateLayers();animSyncControls();animDraw();
+
+
+/* AI Story-to-Film production planner */
+let filmCharacters=[];
+function filmAddCharacter(){
+ const name=document.getElementById("filmCharacterName").value.trim(),prompt=document.getElementById("filmCharacterPrompt").value.trim();
+ if(!name||!prompt){document.getElementById("filmStoryStatus").textContent="Enter a character name and description first.";return}
+ filmCharacters.push({name,prompt,style:document.getElementById("filmCharacterStyle").value,role:document.getElementById("filmCharacterRole").value});
+ filmRenderCharacters();document.getElementById("filmCharacterName").value="";document.getElementById("filmCharacterPrompt").value="";
+}
+function filmRenderCharacters(){
+ const host=document.getElementById("filmCharacterList");host.innerHTML="";
+ filmCharacters.forEach((c,i)=>{const el=document.createElement("div");el.className="character-item";const strong=document.createElement("strong");strong.textContent=c.name+" · "+c.role;const p=document.createElement("p");p.className="small";p.textContent=c.prompt+" · "+c.style;const del=document.createElement("button");del.className="btn btn-secondary";del.textContent="Remove";del.onclick=()=>{filmCharacters.splice(i,1);filmRenderCharacters()};el.append(strong,p,del);host.appendChild(el)});
+ if(!filmCharacters.length)host.innerHTML='<div class="small">Your created character briefs will appear here.</div>';
+}
+function filmLoadStory(){
+ const source=document.querySelector("#view-story textarea");if(source&&source.value.trim())document.getElementById("filmStory").value=source.value;
+ else document.getElementById("filmStoryStatus").textContent="No story text found in the Story Writer yet. Copy your story into this workspace.";
+}
+function filmBuildScenes(){
+ const story=document.getElementById("filmStory").value.trim(),host=document.getElementById("filmSceneList");if(!story){document.getElementById("filmStoryStatus").textContent="Write or import a story before building scenes.";return}
+ let parts=story.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
+ const requested=document.getElementById("filmSceneCount").value;
+ if(requested!=="auto"){const n=Number(requested),words=story.split(/\s+/),size=Math.ceil(words.length/n);parts=Array.from({length:n},(_,i)=>words.slice(i*size,(i+1)*size).join(" ")).filter(Boolean)}
+ if(parts.length===1){const sentences=story.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[story];const n=Math.min(8,Math.max(3,Math.ceil(sentences.length/2)));const size=Math.ceil(sentences.length/n);parts=Array.from({length:n},(_,i)=>sentences.slice(i*size,(i+1)*size).join(" ").trim()).filter(Boolean)}
+ host.innerHTML="";
+ parts.forEach((part,i)=>{const card=document.createElement("article");card.className="scene-card";const head=document.createElement("strong");head.textContent="Scene "+(i+1);const desc=document.createElement("textarea");desc.value=part;desc.setAttribute("aria-label","Scene "+(i+1)+" story action");const prompt=document.createElement("textarea");prompt.placeholder="Visual prompt: describe setting, character appearance, action, lighting and camera angle.";prompt.value="Create a "+document.getElementById("filmLook").value+" scene. "+part;prompt.setAttribute("aria-label","Scene "+(i+1)+" visual prompt");const meta=document.createElement("div");meta.className="small";meta.textContent="Format: "+document.getElementById("filmAspect").value+" · Review and edit both fields before production.";card.append(head,desc,prompt,meta);host.appendChild(card)});
+ document.getElementById("filmStoryStatus").textContent=parts.length+" draft scenes created. Edit each scene and visual prompt before generating assets.";
+}
+function filmSaveProject(){
+ const data={title:document.getElementById("filmTitle").value||"Untitled film",story:document.getElementById("filmStory").value,genre:document.getElementById("filmGenre").value,visualStyle:document.getElementById("filmLook").value,aspect:document.getElementById("filmAspect").value,characters:filmCharacters,scenes:Array.from(document.querySelectorAll("#filmSceneList .scene-card")).map(card=>({story:card.querySelectorAll("textarea")[0].value,visualPrompt:card.querySelectorAll("textarea")[1].value})),updatedAt:new Date().toISOString()};
+ if(!data.story.trim()){document.getElementById("filmStoryStatus").textContent="Add a story before saving the production plan.";return}
+ let saved=[];try{saved=JSON.parse(localStorage.getItem("kingsley_film_projects")||"[]")}catch(e){}
+ saved.unshift(data);localStorage.setItem("kingsley_film_projects",JSON.stringify(saved.slice(0,30)));document.getElementById("filmStoryStatus").textContent="Production plan saved in this browser. It is not yet uploaded to cloud storage.";
+}
+document.getElementById("filmVideoAssets").addEventListener("change",e=>{document.getElementById("filmAssetStatus").textContent=e.target.files.length+" video clip(s) selected. Files remain in this browser session until you upload them to a connected project store."});
+document.getElementById("filmAudioAssets").addEventListener("change",e=>{document.getElementById("filmAssetStatus").textContent=e.target.files.length+" audio track(s) selected. Files remain in this browser session until you upload them to a connected project store."});
 
 /* Start up */
 $("storyWorkflowHost").appendChild($("storyWorkflow"));
