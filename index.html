@@ -1010,9 +1010,26 @@ function buildWorkflowStoryboard(){
   parts=[];
   for(let i=0;i<sentences.length;i+=3)parts.push(sentences.slice(i,i+3).join(" ").trim());
  }
- workflowScenes=parts.map((text,index)=>({title:"Scene "+(index+1),text,duration:10}));
+ workflowScenes=parts.map((text,index)=>({title:"Scene "+(index+1),text,duration:10,camera:"Wide establishing shot",framing:"16:9 landscape",movement:"Slow cinematic push-in",lighting:"Natural cinematic lighting",location:"",emotion:"",imageData:""}));
  renderWorkflowScenes();
  showMessage("workflowMessage","Storyboard created. Review and edit the scenes before animating them.","success");
+}
+function buildDramaSceneImagePrompt(scene){
+ const cast=workflowCharacters.map(c=>c.name+": "+c.look+(c.role?" ("+c.role+")":"")).join("; ");
+ return [scene.text,scene.location?"Location: "+scene.location:"",scene.emotion?"Mood and expression: "+scene.emotion:"","Camera: "+(scene.camera||"Wide establishing shot"),"Framing: "+(scene.framing||"16:9 landscape"),"Lighting: "+(scene.lighting||"Natural cinematic lighting"),"Camera movement intention: "+(scene.movement||"Static locked shot"),cast?"Character continuity: "+cast:"","Create one coherent cinematic storyboard frame, consistent character appearance, detailed environment, no captions, no text, no watermark."].filter(Boolean).join("\n");
+}
+async function generateDramaSceneImage(index,button){
+ const scene=workflowScenes[index];if(!scene)return;
+ const prompt=buildDramaSceneImagePrompt(scene);button.disabled=true;button.textContent="Generating…";
+ showMessage("workflowMessage","Generating the storyboard still for Scene "+(index+1)+". This only runs because you clicked the button.","");
+ try{
+  const response=await fetch("/.netlify/functions/generate-animator-image",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,type:"Other",style:"Cinematic live action"})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||"Storyboard image generation failed (HTTP "+response.status+").");
+  if(!result.image||!result.image.startsWith("data:image/"))throw new Error("The image service did not return a usable image.");
+  scene.imageData=result.image;renderWorkflowScenes();
+  showMessage("workflowMessage","Storyboard image created for Scene "+(index+1)+". Review it before sending it to video generation.","success");
+ }catch(error){showMessage("workflowMessage",String(error.message||"Could not generate storyboard image."),"error");button.disabled=false;button.textContent=scene.imageData?"Regenerate storyboard image":"Generate storyboard image"}
 }
 function getWorkflowPlannedDuration(){
  return workflowScenes.reduce((total,scene)=>total+(Number(scene.duration)||10),0);
@@ -1034,6 +1051,22 @@ function renderWorkflowScenes(){
   const title=document.createElement("input");title.value=scene.title;title.addEventListener("input",()=>scene.title=title.value);
   const bodyLabel=document.createElement("label");bodyLabel.textContent="Scene description and action";
   const body=document.createElement("textarea");body.value=scene.text;body.addEventListener("input",()=>scene.text=body.value);
+  const visualGrid=document.createElement("div");visualGrid.className="form-grid";
+  const addChoice=(labelText,values,key)=>{const wrap=document.createElement("div"),lab=document.createElement("label"),sel=document.createElement("select");lab.textContent=labelText;values.forEach(value=>{const opt=document.createElement("option");opt.value=value;opt.textContent=value;sel.appendChild(opt)});sel.value=scene[key]||values[0];sel.addEventListener("change",()=>scene[key]=sel.value);wrap.append(lab,sel);visualGrid.appendChild(wrap)};
+  addChoice("Camera angle",["Wide establishing shot","Eye-level medium shot","Close-up portrait","Over-the-shoulder shot","Low-angle dramatic shot","High-angle shot","Bird’s-eye overhead shot"],"camera");
+  addChoice("Framing / aspect",["16:9 landscape","9:16 portrait","1:1 square"],"framing");
+  addChoice("Camera movement",["Static locked shot","Slow cinematic push-in","Pull-back reveal","Pan left","Pan right","Tracking shot","Handheld documentary"],"movement");
+  addChoice("Lighting",["Natural cinematic lighting","Golden-hour warm light","Moody low-key lighting","Bright soft daylight","Night scene with practical lights"],"lighting");
+  const detailGrid=document.createElement("div");detailGrid.className="form-grid";
+  const locationWrap=document.createElement("div"),locationLabel=document.createElement("label"),locationInput=document.createElement("input");locationLabel.textContent="Scene location / environment";locationInput.placeholder="e.g. family house in Kumasi";locationInput.value=scene.location||"";locationInput.addEventListener("input",()=>scene.location=locationInput.value);locationWrap.append(locationLabel,locationInput);
+  const emotionWrap=document.createElement("div"),emotionLabel=document.createElement("label"),emotionInput=document.createElement("input");emotionLabel.textContent="Mood / character expression";emotionInput.placeholder="e.g. tense, worried, joyful";emotionInput.value=scene.emotion||"";emotionInput.addEventListener("input",()=>scene.emotion=emotionInput.value);emotionWrap.append(emotionLabel,emotionInput);detailGrid.append(locationWrap,emotionWrap);
+  const imagePrompt=document.createElement("div");imagePrompt.className="info-box";imagePrompt.textContent="Visual prompt: "+buildDramaSceneImagePrompt(scene);
+  const imageActions=document.createElement("div");imageActions.className="workflow-actions";
+  const makeImage=document.createElement("button");makeImage.type="button";makeImage.className="btn btn-secondary";makeImage.textContent=scene.imageData?"Regenerate storyboard image":"Generate storyboard image";
+  makeImage.addEventListener("click",()=>generateDramaSceneImage(index,makeImage));
+  const imagePreview=document.createElement("div");imagePreview.className="preview-box";imagePreview.style.minHeight="150px";imagePreview.style.marginTop="10px";
+  if(scene.imageData){const img=document.createElement("img");img.src=scene.imageData;img.alt="Storyboard image for "+scene.title;img.style.maxHeight="260px";imagePreview.appendChild(img)}else imagePreview.textContent="No storyboard image generated yet.";
+  imageActions.append(makeImage);
   const durationLabel=document.createElement("label");durationLabel.textContent="Planned clip duration";
   const duration=document.createElement("select");
   [4,5,6,8,10,12].forEach(seconds=>{const option=document.createElement("option");option.value=String(seconds);option.textContent=seconds+" seconds";duration.appendChild(option)});
@@ -1048,7 +1081,7 @@ function renderWorkflowScenes(){
   down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
   remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
-  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,durationLabel,duration,actions);root.appendChild(card);
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,durationLabel,duration,actions);root.appendChild(card);
  });
  updateWorkflowDurationSummary();
 }
@@ -1097,11 +1130,12 @@ function renderWorkflowCharacters(){
 function useWorkflowScene(index){
  const scene=workflowScenes[index];if(!scene)return;
  const cast=workflowCharacters.map(c=>c.name+": "+c.look+(c.role?" | Role: "+c.role:"")+(c.voice?" | Voice: "+c.voice:"")).join("\n");
- $("videoMode").value="text";changeVideoMode();
- $("videoPrompt").value=scene.title+". "+scene.text+(cast?"\nCharacter continuity:\n"+cast:"");
+ $("videoMode").value=scene.imageData?"image":"text";changeVideoMode();
+ if(scene.imageData){referenceImageData=scene.imageData;referenceImageName=safeFilename(scene.title||"storyboard-scene")+".png";$("referencePreview").textContent="Storyboard image loaded: "+scene.title}
+ $("videoPrompt").value=buildDramaSceneImagePrompt(scene)+(cast?"\nCharacter continuity:\n"+cast:"");
  $("videoStyle").focus();
  $("videoJobInfo").textContent="Scene "+(index+1)+" is ready. Review the prompt and settings, then choose Generate Video when ready.";
- showMessage("workflowMessage","Scene "+(index+1)+" has been loaded into the clip generator. No video has been generated yet.","success");
+ showMessage("workflowMessage","Scene "+(index+1)+" has been loaded into the clip generator"+(scene.imageData?" with its storyboard image":" as a text prompt")+". No video has been generated yet.","success");
  $("videoPrompt").scrollIntoView({behavior:"smooth",block:"center"});
 }
  
