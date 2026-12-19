@@ -237,6 +237,8 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 @media(max-width:600px){.anim-frame-toolbar{align-items:flex-start}.anim-frame-controls{gap:5px}.anim-frame-readout{width:100%}.anim-frame-ruler,.anim-frame-track{grid-template-columns:112px repeat(48,20px)}}
 
 .anim-drawing-toolbar{margin:10px 0;padding:12px;border:1px solid #354767;border-radius:10px;background:#0b1425}.anim-drawing-tools,.anim-drawing-options{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.anim-drawing-options{margin-top:10px;padding-top:10px;border-top:1px solid #293b58}.anim-tool{border:1px solid #3b4d6d;border-radius:7px;padding:8px 10px;background:#17243a;color:#dce6f7;font-size:11px;cursor:pointer}.anim-tool.active{border-color:#f5bd55;background:#443653;color:#fff}.anim-drawing-options label{display:flex;align-items:center;gap:7px;margin:0;color:#aebbd0;font-size:10px}.anim-drawing-options input[type=color]{width:34px;height:28px;padding:2px;border:0;background:transparent}.anim-drawing-options input[type=range]{width:90px;padding:0}.anim-drawing-options .anim-text-option{flex:1;min-width:160px}.anim-drawing-options input[type=text]{min-width:100px;padding:7px;font-size:11px}@media(max-width:600px){.anim-tool{padding:7px;font-size:10px}.anim-drawing-options .anim-text-option{width:100%}}
+
+.anim-library-filters{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 12px}.anim-library-filter{border:1px solid var(--line);background:#0b1324;color:var(--muted);padding:8px 10px;border-radius:999px;font-size:11px;font-weight:750}.anim-library-filter.active{border-color:var(--purple);background:#292044;color:#fff}
 </style>
 </head>
 <body>
@@ -455,7 +457,7 @@ footer{border-top-color:#55467e;color:#c6c8e7}
    <textarea id="animPrompt" rows="4" maxlength="600" placeholder="Example: An African mother sweeping the compound of a traditional Ghanaian home, full body, colourful 2D cartoon illustration…"></textarea>
    <div class="form-grid">
     <div><label for="animAssetType">Asset type</label><select id="animAssetType"><option value="Character">Character</option><option value="Background">Background / Environment</option><option value="Building">Building</option><option value="Object">Object / Prop</option><option value="Vehicle">Vehicle</option><option value="Animal">Animal</option><option value="Other">Other</option></select></div>
-    <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="comic book illustration">Comic book</option></select></div>
+    <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="black-and-white pencil character sketch">Black-and-white pencil sketch</option><option value="comic book illustration">Comic book</option></select></div>
    </div>
    <div class="animator-character-library animator-prompt-first-note"><div class="animator-panel-head"><div><h3>Your characters, your imagination</h3><span class="small">No stock characters or repeated templates. Generate the exact character you describe above.</span></div></div><p class="field-hint">Example: “An African mother sweeping her compound, full-body colourful 2D cartoon, wearing a blue-and-gold kente cloth.” Your generated artwork will appear in Your generated assets and can be added to the stage.</p></div>
    <div class="anim-upload-box">
@@ -467,7 +469,7 @@ footer{border-top-color:#55467e;color:#c6c8e7}
    </div>
    <button class="btn btn-primary btn-block" id="animGenerate">✦ Generate image</button>
    <div class="message" id="animGenerateMessage" aria-live="polite">Write a prompt and generate your first character, place or object.</div>
-   <div class="animator-generated-wrap"><div class="animator-panel-head"><h3>Your generated assets</h3><span class="small" id="animAssetCount">0 created</span></div><div class="animator-generated" id="animGeneratedAssets"><span class="small">Your generated images will appear here.</span></div></div>
+   <div class="animator-generated-wrap"><div class="animator-panel-head"><h3>Sketch Characters & Asset Library</h3><span class="small" id="animAssetCount">0 created</span></div><div class="anim-library-filters" role="group" aria-label="Filter library"><button type="button" class="anim-library-filter active" data-anim-filter="all">All assets</button><button type="button" class="anim-library-filter" data-anim-filter="sketch">Pencil sketches</button><button type="button" class="anim-library-filter" data-anim-filter="character">All characters</button></div><div class="animator-generated" id="animGeneratedAssets"><span class="small">Your generated images will appear here.</span></div></div>
    <p class="field-hint">Images are generated with Google AI Studio. Usage limits and any charges depend on your Google AI Studio account and model availability.</p>
   </aside>
   <div class="card animator-stage-panel">
@@ -1218,6 +1220,7 @@ let animActiveTool='select',animDrawingLayer=-1,animDrawStart=null,animDrawEnd=n
 let animRigHandleDrag=null;
 const animCanvas=document.getElementById("animCanvas"),animCtx=animCanvas.getContext("2d");
 const animGenerated=[];
+let animLibraryFilter="all";
 /* Persistent in-studio image library: generated assets remain available after refresh. */
 let animLibraryDbPromise=null;
 function animOpenLibraryDb(){
@@ -1254,9 +1257,12 @@ function animGenerateMessage(msg,isError=false){const el=document.getElementById
 function animUpdateGenerated(){
  const host=document.getElementById("animGeneratedAssets");host.innerHTML="";
  document.getElementById("animAssetCount").textContent=animGenerated.length+" created";
- if(!animGenerated.length){const s=document.createElement("span");s.className="small";s.textContent="Your generated images will appear here.";host.appendChild(s);return}
- animGenerated.slice().reverse().forEach(asset=>{const b=document.createElement("button");b.type="button";b.className="anim-generated-card";const img=document.createElement("img");img.src=asset.src;img.alt=asset.name;const label=document.createElement("span");label.textContent=asset.name+" · Add to scene";b.append(img,label);b.addEventListener("click",()=>animAddLayer(asset));host.appendChild(b)})
+ const visible=animGenerated.filter(asset=>animLibraryFilter==="all"||(animLibraryFilter==="sketch"&&(asset.isSketch||/pencil|sketch/i.test(asset.style||"")))||(animLibraryFilter==="character"&&asset.type==="Character"));
+ if(!visible.length){const empty=document.createElement("span");empty.className="small";empty.textContent=animGenerated.length?"No assets match this filter yet. Generate a pencil sketch character or choose another filter.":"Your generated characters and artwork will appear here.";host.appendChild(empty);return}
+ visible.slice().reverse().forEach(asset=>{const card=document.createElement("button");card.type="button";card.className="anim-generated-card";const img=document.createElement("img");img.src=asset.src;img.alt=asset.name;const label=document.createElement("span");label.textContent=asset.name+(asset.isSketch?" · Pencil sketch":"")+" · Add to scene";card.append(img,label);card.addEventListener("click",()=>animAddLayer(asset));host.appendChild(card)})
 }
+document.querySelectorAll("[data-anim-filter]").forEach(button=>button.addEventListener("click",()=>{animLibraryFilter=button.dataset.animFilter;document.querySelectorAll("[data-anim-filter]").forEach(b=>b.classList.toggle("active",b===button));animUpdateGenerated()}));
+
 function animAddLayer(asset){
  const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1,motion:"idle",phase:Math.random()*6.28};layer.keyframes=[{frame:1,x:layer.x,y:layer.y,size:layer.size,rotation:0,opacity:1}];
  if(asset.svg&&typeof createImageBitmap==="function"){createImageBitmap(new Blob([asset.svg],{type:"image/svg+xml"})).then(bitmap=>{layer.image=bitmap;animDraw()}).catch(()=>{const fallback=new Image();fallback.onload=()=>{layer.image=fallback;animDraw()};fallback.src=asset.src;layer.image=fallback})}else{const img=new Image();img.onload=()=>animDraw();img.src=asset.src;layer.image=img}
@@ -1553,8 +1559,9 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
  if(!prompt){animGenerateMessage("Describe the image you want to create first.",true);return}
  const wait=12000-(Date.now()-animLastImageRequest);
  if(wait>0){animGenerateMessage("Please wait "+Math.ceil(wait/1000)+" seconds before sending another Google image request.",true);return}
- let detailedPrompt=prompt+". "+style+", high-quality 2D animation artwork, clear shapes, appealing colours.";
- if(type==="Character")detailedPrompt+=" Show one complete character from head to toe, centered in a readable pose, isolated against a simple clean plain white background. No text, no labels, no collage.";
+ const isSketch=/pencil|sketch/i.test(style);
+ let detailedPrompt=prompt+". "+(isSketch?"traditional black-and-white graphite pencil character sketch, hand-drawn on clean white paper, visible pencil strokes, delicate cross-hatching and varied line weight, monochrome grayscale only, no colour, no paint, no 3D, professional character concept art.":" "+style+", high-quality 2D animation artwork, clear shapes, appealing colours.");
+ if(type==="Character")detailedPrompt+=" Show one complete character from head to toe, centered in a readable neutral standing pose, isolated against a simple clean plain white background. Keep the full silhouette visible with hands and feet inside the frame. No text, no labels, no collage."+(isSketch?" Use confident clean pencil contour lines and detailed facial features, clothing folds, hair texture and anatomy.":"");
  else if(type==="Background")detailedPrompt+=" Create a wide 16:9 environment background only. No characters, no people, no text, no labels.";
  else detailedPrompt+=" Show one main "+type.toLowerCase()+" clearly, centered, isolated against a simple clean plain white background. No text, no labels, no collage.";
  const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Sending your prompt to Google AI Studio. This may take a little while.");
@@ -1564,7 +1571,7 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Google image generation failed (HTTP "+response.status+").");
   if(!result.image||!result.image.startsWith("data:image/"))throw new Error("Google did not return a usable image. Please try another prompt.");
-  const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src:result.image};
+  const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src:result.image,style,isSketch};
   try{await animSaveLibraryAsset(asset)}catch(saveError){console.warn("Animator image library save failed:",saveError)}
   animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);
   animGenerateMessage(asset.id?"Image created, saved in your studio library, and added to the scene.":"Image created and added to the scene; this browser could not save a library copy.");
