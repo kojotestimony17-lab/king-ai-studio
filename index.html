@@ -1031,6 +1031,10 @@ async function generateDramaSceneImage(index,button){
   showMessage("workflowMessage","Storyboard image created for Scene "+(index+1)+". Review it before sending it to video generation.","success");
  }catch(error){showMessage("workflowMessage",String(error.message||"Could not generate storyboard image."),"error");button.disabled=false;button.textContent=scene.imageData?"Regenerate storyboard image":"Generate storyboard image"}
 }
+function formatDramaTime(seconds){
+ const value=Math.max(0,Number(seconds)||0),minutes=Math.floor(value/60),remaining=value-minutes*60;
+ return String(minutes).padStart(2,"0")+":"+remaining.toFixed(1).padStart(4,"0");
+}
 function getWorkflowPlannedDuration(){
  return workflowScenes.reduce((total,scene)=>total+(Number(scene.duration)||10),0);
 }
@@ -1068,6 +1072,23 @@ function renderWorkflowScenes(){
   const imagePreview=document.createElement("div");imagePreview.className="preview-box";imagePreview.style.minHeight="150px";imagePreview.style.marginTop="10px";
   if(scene.imageData){const img=document.createElement("img");img.src=scene.imageData;img.alt="Storyboard image for "+scene.title;img.style.maxHeight="260px";imagePreview.appendChild(img)}else imagePreview.textContent="No storyboard image generated yet.";
   imageActions.append(makeImage);
+  const timelinePanel=document.createElement("div");timelinePanel.className="info-box";
+  const sceneStart=workflowScenes.slice(0,index).reduce((sum,item)=>sum+(Number(item.duration)||10),0);
+  const sceneDuration=Number(scene.duration)||10;
+  const sceneEnd=sceneStart+sceneDuration;
+  const timelineTitle=document.createElement("strong");timelineTitle.textContent="Scene timeline · "+formatDramaTime(sceneStart)+" – "+formatDramaTime(sceneEnd);
+  const timelineTrack=document.createElement("div");timelineTrack.style.cssText="display:flex;height:14px;border-radius:8px;overflow:hidden;background:#252b3b;margin:9px 0";
+  const audioOffset=Math.min(sceneDuration,Math.max(0,Number(scene.audioStart)||0));
+  const offsetGap=document.createElement("div");offsetGap.style.width=(audioOffset/sceneDuration*100)+"%";offsetGap.style.background="#454b5d";
+  const dialogueBar=document.createElement("div");dialogueBar.title="Dialogue track estimate";dialogueBar.style.width=(Math.min(sceneDuration-audioOffset,Math.max(0,(String(scene.dialogue||"").length/14)))/sceneDuration*100)+"%";dialogueBar.style.background="#e0ad55";
+  const narrationBar=document.createElement("div");narrationBar.title="Narration track estimate";narrationBar.style.width=(Math.min(sceneDuration-audioOffset,Math.max(0,(String(scene.narration||"").length/14)))/sceneDuration*100)+"%";narrationBar.style.background="#8b79df";
+  timelineTrack.append(offsetGap,dialogueBar,narrationBar);
+  const timelineMeta=document.createElement("div");timelineMeta.className="field-hint";timelineMeta.textContent="Gold = dialogue estimate · purple = narration estimate · grey = lead-in. Speech lengths are estimates from text, not measured audio waveforms.";
+  const offsetControl=document.createElement("div");offsetControl.className="form-grid";
+  const offsetWrap=document.createElement("div"),offsetLabel=document.createElement("label"),offsetSlider=document.createElement("input");offsetLabel.textContent="Audio offset within scene: "+audioOffset.toFixed(1)+"s";offsetSlider.type="range";offsetSlider.min="0";offsetSlider.max=String(sceneDuration);offsetSlider.step="0.1";offsetSlider.value=String(audioOffset);
+  offsetSlider.addEventListener("input",()=>{scene.audioStart=Number(offsetSlider.value);offsetLabel.textContent="Audio offset within scene: "+scene.audioStart.toFixed(1)+"s";});
+  offsetWrap.append(offsetLabel,offsetSlider);offsetControl.append(offsetWrap);
+  timelinePanel.append(timelineTitle,timelineTrack,timelineMeta,offsetControl);
   const audioPanel=document.createElement("div");audioPanel.className="info-box";
   const audioHeading=document.createElement("strong");audioHeading.textContent="Dialogue, narration & audio timing";audioPanel.appendChild(audioHeading);
   const speakerLabel=document.createElement("label");speakerLabel.textContent="Dialogue speaker";
@@ -1117,7 +1138,7 @@ function renderWorkflowScenes(){
   down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
   remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
-  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,audioPanel,durationLabel,duration,actions);root.appendChild(card);
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,timelinePanel,audioPanel,durationLabel,duration,actions);root.appendChild(card);
  });
  updateWorkflowDurationSummary();
 }
