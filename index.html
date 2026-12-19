@@ -1091,8 +1091,18 @@ function renderWorkflowScenes(){
   const audioStatus=document.createElement("div");audioStatus.className="field-hint";audioStatus.textContent=scene.audioData?"Audio attached for this scene. Start time: "+(Number(scene.audioStart)||0)+"s.":"No audio attached. Record or generate audio elsewhere, then upload it here.";
   const audioPreview=document.createElement("audio");audioPreview.controls=true;audioPreview.style.width="100%";audioPreview.style.marginTop="8px";audioPreview.hidden=!scene.audioData;if(scene.audioData)audioPreview.src=scene.audioData;
   audioFile.addEventListener("change",()=>{const file=audioFile.files&&audioFile.files[0];if(!file)return;if(!file.type.startsWith("audio/")){audioStatus.textContent="Please choose an audio file.";return}const reader=new FileReader();reader.onload=()=>{scene.audioData=String(reader.result);scene.audioName=file.name;audioPreview.src=scene.audioData;audioPreview.hidden=false;audioStatus.textContent="Attached: "+file.name+" · "+Math.round(file.size/1024)+" KB. Audio is held in this browser session until the project is saved/exported.";};reader.onerror=()=>audioStatus.textContent="Could not read this audio file.";reader.readAsDataURL(file)});
-  const audioNote=document.createElement("div");audioNote.className="field-hint";audioNote.textContent="This editor assigns dialogue and timing and lets you preview an uploaded audio track. It does not synthesize voices or create speech automatically yet.";
-  audioPanel.append(speakerLabel,speaker,voiceHint,dialogueLabel,dialogue,narrationLabel,narration,timingGrid,audioFileLabel,audioFile,audioStatus,audioPreview,audioNote);
+  const speechSettings=document.createElement("div");speechSettings.className="form-grid";
+  const languageWrap=document.createElement("div"),languageLabel=document.createElement("label"),language=document.createElement("select");languageLabel.textContent="Speech language";
+  ["English","Twi (Akan)","Ewe","Hausa"].forEach(value=>{const o=document.createElement("option");o.value=value;o.textContent=value;language.appendChild(o)});language.value=scene.audioLanguage||"English";language.addEventListener("change",()=>{scene.audioLanguage=language.value;const female=gender.querySelector('option[value="female"]');if(female){female.disabled=["Ewe","Hausa"].includes(language.value);if(female.disabled)gender.value="male";scene.audioVoice=gender.value}});languageWrap.append(languageLabel,language);
+  const genderWrap=document.createElement("div"),genderLabel=document.createElement("label"),gender=document.createElement("select");genderLabel.textContent="Voice type";[["female","Female"],["male","Male"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;gender.appendChild(o)});gender.value=scene.audioVoice||"female";gender.addEventListener("change",()=>scene.audioVoice=gender.value);genderWrap.append(genderLabel,gender);speechSettings.append(languageWrap,genderWrap);
+  const speechActions=document.createElement("div");speechActions.className="workflow-actions";
+  const dialogueButton=document.createElement("button");dialogueButton.type="button";dialogueButton.className="btn btn-secondary";dialogueButton.textContent=scene.dialogueAudioData?"Regenerate dialogue voice":"Generate dialogue voice";dialogueButton.disabled=!scene.dialogue.trim();dialogueButton.addEventListener("click",()=>generateDramaSceneSpeech(index,"dialogue",dialogueButton));
+  const narrationButton=document.createElement("button");narrationButton.type="button";narrationButton.className="btn btn-secondary";narrationButton.textContent=scene.narrationAudioData?"Regenerate narration voice":"Generate narration voice";narrationButton.disabled=!scene.narration.trim();narrationButton.addEventListener("click",()=>generateDramaSceneSpeech(index,"narration",narrationButton));
+  speechActions.append(dialogueButton,narrationButton);
+  const generatedTracks=document.createElement("div");generatedTracks.className="form-grid";
+  [["dialogueAudioData","Generated dialogue"],["narrationAudioData","Generated narration"]].forEach(([key,labelText])=>{if(!scene[key])return;const wrap=document.createElement("div"),label=document.createElement("label"),audio=document.createElement("audio");label.textContent=labelText;audio.controls=true;audio.src=scene[key];audio.style.width="100%";wrap.append(label,audio);generatedTracks.appendChild(wrap)});
+  const audioNote=document.createElement("div");audioNote.className="field-hint";audioNote.textContent="Voice generation uses Kingsley's connected Abena speech service. Each button sends one request; provider charges or credits may apply. Supported voices: English and Twi female/male; Ewe and Hausa male. Generation only starts when you click.";
+  audioPanel.append(speakerLabel,speaker,voiceHint,dialogueLabel,dialogue,narrationLabel,narration,timingGrid,speechSettings,speechActions,generatedTracks,audioFileLabel,audioFile,audioStatus,audioPreview,audioNote);
   const durationLabel=document.createElement("label");durationLabel.textContent="Planned clip duration";
   const duration=document.createElement("select");
   [4,5,6,8,10,12].forEach(seconds=>{const option=document.createElement("option");option.value=String(seconds);option.textContent=seconds+" seconds";duration.appendChild(option)});
@@ -1111,6 +1121,36 @@ function renderWorkflowScenes(){
  });
  updateWorkflowDurationSummary();
 }
+async function generateDramaSceneSpeech(index,kind,button){
+ const scene=workflowScenes[index];if(!scene)return;
+ const text=String(kind==="dialogue"?scene.dialogue||"":scene.narration||"").trim();
+ if(!text){showMessage("workflowMessage","Write the "+kind+" text for this scene first.","error");return}
+ if(text.length>500){showMessage("workflowMessage","Keep each "+kind+" request to 500 characters or fewer.","error");return}
+ const language=scene.audioLanguage||"English",voice=scene.audioVoice||"female";
+ if(["Ewe","Hausa"].includes(language)&&voice==="female"){showMessage("workflowMessage","The connected speech service currently offers male voices only for "+language+".","error");return}
+ const original=button.textContent;button.disabled=true;button.textContent="Generating "+kind+"…";
+ showMessage("workflowMessage","Submitting "+kind+" for Scene "+(index+1)+". The speech provider may charge for this request.","");
+ try{
+  const created=await postFunction(API.audio,{text,language,voice});
+  if(!created.job_id)throw new Error("The narration service did not return a job ID.");
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;
+  const accessToken=sessionData.session?.access_token;if(!accessToken)throw new Error("Please sign in again before generating speech.");
+  const workerResponse=await fetch("/.netlify/functions/generate-audio-background",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+accessToken},body:JSON.stringify({job_id:created.job_id})});
+  if(!workerResponse.ok&&workerResponse.status!==202){const workerError=await readFunctionResponse(workerResponse);throw new Error(workerError.error||"The speech worker could not start (HTTP "+workerResponse.status+").")}
+  let completed=null;
+  for(let attempt=0;attempt<120;attempt++){
+   button.textContent="Generating "+kind+"… "+(attempt+1)+"/120";await sleep(3000);
+   const status=await getAudioJobStatus(created.job_id);
+   if(status.status==="completed"){completed=status;break}
+   if(status.status==="failed")throw new Error(status.error||"The speech provider could not complete this request.");
+  }
+  if(!completed)throw new Error("Speech is still processing. Try again later and check the provider job.");
+  if(typeof completed.audio_base64!=="string"||!completed.audio_base64)throw new Error("The completed speech job did not include audio.");
+  scene[kind+"AudioData"]="data:"+(completed.mime_type||"audio/wav")+";base64,"+completed.audio_base64;
+  renderWorkflowScenes();showMessage("workflowMessage",kind==="dialogue"?"Dialogue voice generated for Scene "+(index+1)+".":"Narration voice generated for Scene "+(index+1)+".","success");addGeneration();
+ }catch(error){showMessage("workflowMessage",String(error.message||"Could not generate scene speech."),"error");button.disabled=false;button.textContent=original}
+}
+
 function readDramaCastLibrary(){
  try{const saved=JSON.parse(localStorage.getItem("kingsley_drama_cast")||"[]");return Array.isArray(saved)?saved:[]}catch(error){return []}
 }
