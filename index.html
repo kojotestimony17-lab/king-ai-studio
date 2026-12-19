@@ -479,7 +479,10 @@ footer{border-top-color:#55467e;color:#c6c8e7}
     <div><label for="animScale">Selected size</label><input id="animScale" type="range" min="35" max="500" value="120"></div>
     <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Idle / breathe</option><option value="walk">Walk</option><option value="run">Run</option><option value="wave">Wave / sway</option><option value="bounce">Jump / bounce</option><option value="float">Float</option><option value="slide">Move across scene</option></select></div>
     <div><label for="animLayerName">Selected layer</label><input id="animLayerName" placeholder="No layer selected" disabled></div>
+    <div><label for="animRotation">Rotation <span id="animRotationValue">0°</span></label><input id="animRotation" type="range" min="-180" max="180" value="0"></div>
+    <div><label for="animOpacity">Opacity <span id="animOpacityValue">100%</span></label><input id="animOpacity" type="range" min="0" max="100" value="100"></div>
     <div><label>Stage format</label><div class="info-box" style="margin:0">16:9 · 960 × 540</div></div>
+    <div class="anim-object-actions"><button class="btn btn-secondary" id="animDuplicateLayer" type="button">Duplicate</button><button class="btn btn-secondary" id="animLayerUp" type="button">Bring forward</button><button class="btn btn-secondary" id="animLayerDown" type="button">Send backward</button></div>
    </div>
    <div class="animator-timeline">
     <div class="animator-panel-head"><div><h3>Animation Timeline</h3><span class="small">Preview the movement and export your scene</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animPlay">▶ Play</button><button class="btn btn-primary" id="animExport">Export video</button></div></div>
@@ -1159,12 +1162,13 @@ function animAddLayer(asset){
  else{animLayers.push(layer);animSelected=animLayers.length-1}
  animUpdateLayers();animSyncControls();animDraw();animMessage(asset.name+" added to the scene.");
 }
+function animMoveLayer(direction){const l=animLayers[animSelected];if(!l||l.type==="Background")return;const next=animSelected+direction;if(next<0||next>=animLayers.length||animLayers[next]?.type==="Background")return;[animLayers[animSelected],animLayers[next]]=[animLayers[next],animLayers[animSelected]];animSelected=next;animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw();animMessage(direction>0?"Layer brought forward.":"Layer sent backward.")}
 function animUpdateLayers(){
  const host=document.getElementById("animLayerList");host.innerHTML="";
  if(!animLayers.length){const s=document.createElement("span");s.className="small";s.textContent="Your generated scene layers will appear here.";host.appendChild(s);return}
  animLayers.forEach((l,i)=>{const b=document.createElement("button");b.className="anim-layer"+(i===animSelected?" active":"");b.textContent=(l.type==="Background"?"🌄 ":"🎨 ")+l.name;b.addEventListener("click",()=>{animSelected=i;animUpdateLayers();animSyncControls();animDraw()});host.appendChild(b)})
 }
-function animSyncControls(){const l=animLayers[animSelected];document.getElementById("animScale").value=l?l.size:120;document.getElementById("animMotion").value=l?l.motion:"idle";document.getElementById("animLayerName").value=l?l.name:"No layer selected"}
+function animSyncControls(){const l=animLayers[animSelected],st=l?animGetFrameState(l,animCurrentFrame):null;document.getElementById("animScale").value=st?st.size:120;document.getElementById("animMotion").value=l?l.motion:"idle";document.getElementById("animLayerName").value=l?l.name:"No layer selected";document.getElementById("animRotation").value=st?(st.rotation||0):0;document.getElementById("animRotationValue").textContent=(st?Math.round(st.rotation||0):0)+"°";document.getElementById("animOpacity").value=st?Math.round((st.opacity??1)*100):100;document.getElementById("animOpacityValue").textContent=(st?Math.round((st.opacity??1)*100):100)+"%";["animDuplicateLayer","animLayerUp","animLayerDown"].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=!l||l.type==="Background"})}
 function animBackgroundDraw(){
  const c=animCtx,g=c.createLinearGradient(0,0,0,540);g.addColorStop(0,"#293451");g.addColorStop(1,"#111827");c.fillStyle=g;c.fillRect(0,0,960,540);
  c.strokeStyle="rgba(255,255,255,.045)";c.lineWidth=1;for(let x=0;x<960;x+=48){c.beginPath();c.moveTo(x,0);c.lineTo(x,540);c.stroke()}for(let y=0;y<540;y+=48){c.beginPath();c.moveTo(0,y);c.lineTo(960,y);c.stroke()}
@@ -1327,6 +1331,11 @@ document.getElementById("animCommandInput").addEventListener("keydown",e=>{if(e.
 document.querySelectorAll(".anim-command-example").forEach(b=>b.addEventListener("click",()=>{document.getElementById("animCommandInput").value=b.dataset.command;animApplyTextCommand(b.dataset.command)}));
 document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].size=Number(e.target.value);animUpsertCurrentFrame();animDraw()}});
 document.getElementById("animMotion").addEventListener("change",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].motion=e.target.value;animDraw();animMessage("Movement preset updated. Add keyframes to animate transforms over time.")}});
+document.getElementById("animRotation").addEventListener("input",e=>{const l=animLayers[animSelected];if(!l||l.type==="Background")return;l.rotation=Number(e.target.value);document.getElementById("animRotationValue").textContent=l.rotation+"°";animUpsertCurrentFrame();animDraw()});
+document.getElementById("animOpacity").addEventListener("input",e=>{const l=animLayers[animSelected];if(!l||l.type==="Background")return;l.opacity=Number(e.target.value)/100;document.getElementById("animOpacityValue").textContent=e.target.value+"%";animUpsertCurrentFrame();animDraw()});
+document.getElementById("animDuplicateLayer").addEventListener("click",()=>{const l=animLayers[animSelected];if(!l||l.type==="Background")return;const copy={...l,name:l.name+" copy",x:l.x+24,y:l.y+24,keyframes:(l.keyframes||[]).map(k=>({...k,x:k.x+24,y:k.y+24})),points:l.points?l.points.map(p=>({...p})):undefined};if(l.image){const img=new Image();img.src=l.image.src;copy.image=img;img.onload=()=>animDraw()}animLayers.splice(animSelected+1,0,copy);animSelected++;animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw();animMessage("Layer duplicated.")});
+document.getElementById("animLayerUp").addEventListener("click",()=>animMoveLayer(1));
+document.getElementById("animLayerDown").addEventListener("click",()=>animMoveLayer(-1));
 document.getElementById("animDuration").addEventListener("input",e=>{animDuration=Number(e.target.value);document.getElementById("animDurationLabel").textContent=animDuration+" seconds";animCurrentFrame=Math.min(animCurrentFrame,Math.round(animDuration*animFps));animUpdateTimelineUI();animDraw()});
 document.getElementById("animDeleteLayer").addEventListener("click",()=>{if(animSelected<0)return;animLayers.splice(animSelected,1);animSelected=Math.min(animSelected,animLayers.length-1);animUpdateLayers();animSyncControls();animDraw()});
 document.getElementById("animClear").addEventListener("click",()=>{animLayers=[];animSelected=-1;animPausedAt=0;animUpdateLayers();animSyncControls();animDraw();animMessage("Scene cleared. Your generated images remain in Your generated assets.")});
