@@ -458,9 +458,9 @@ footer{border-top-color:#55467e;color:#c6c8e7}
     <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="comic book illustration">Comic book</option></select></div>
    </div>
    <div class="animator-character-library">
-    <div class="animator-panel-head"><div><h3>Character Library</h3><span class="small">600+ character design combinations</span></div><span class="animator-count">600+</span></div>
-    <input id="animCharacterSearch" type="search" placeholder="Search character designs…" aria-label="Search character designs">
-    <div class="small" id="animCharacterLibraryCount">Browse character designs and use one as your starting prompt.</div>
+    <div class="animator-panel-head"><div><h3>Ready-to-use Character Library</h3><span class="small">600+ illustrated, ready-to-use characters</span></div><span class="animator-count">600+</span></div>
+    <input id="animCharacterSearch" type="search" placeholder="Search illustrated characters…" aria-label="Search character designs">
+    <div class="small" id="animCharacterLibraryCount">Choose a complete illustrated character and add it directly to your animation stage.</div>
     <div class="anim-character-grid" id="animCharacterPresets"></div>
    </div>
    <div class="anim-upload-box">
@@ -1488,21 +1488,43 @@ animCanvas.addEventListener("pointermove",e=>{const p=animPoint(e);
 });
 animCanvas.addEventListener("pointerup",e=>{animRigHandleDrag=null;if(animDrawingLayer>=0){animDrawingLayer=-1;animMessage("Drawing added as an editable timeline layer.");animUpdateTimelineUI()}if(animDrawStart){animAddVector(animActiveTool,animDrawStart,animPoint(e));animDrawStart=null}animDragging=false;animTransform=null});
 animCanvas.addEventListener("pointercancel",()=>{animDrawingLayer=-1;animDrawStart=null;animDragging=false;animTransform=null});
-// Searchable character prompt library: 10 character backgrounds x 10 roles x 6 visual treatments = 600 starting designs.
-const animCharacterOrigins=["Ghanaian","Nigerian","Kenyan","Ethiopian","Egyptian","Japanese","Korean","Indian","Brazilian","Caribbean"];
-const animCharacterRoles=["village storyteller","young explorer","school teacher","market trader","farmer","scientist","royal guard","musician","footballer","community nurse"];
-const animCharacterLooks=["bright family-cartoon design","storybook illustration","clean flat-vector design","hand-drawn 2D animation design","expressive comic-book design","soft-colour cutout 2D animation design"];
-const animCharacterPresets=[];
-animCharacterOrigins.forEach(origin=>animCharacterRoles.forEach(role=>animCharacterLooks.forEach(look=>animCharacterPresets.push({name:origin+" "+role,look,prompt:"Create a complete full-body "+origin+" "+role+" character, "+look+", appealing expressive face, clear separated limbs, front three-quarter view, standing neutral pose, clean plain white background, consistent professional 2D animation model sheet artwork. Absolutely flat 2D illustration, not 3D, not a render, no text."}))));
-function animRenderCharacterPresets(){
- const host=document.getElementById("animCharacterPresets"),query=(document.getElementById("animCharacterSearch").value||"").trim().toLowerCase();host.innerHTML="";
- const matches=animCharacterPresets.filter(p=>(p.name+" "+p.look).toLowerCase().includes(query));
- document.getElementById("animCharacterLibraryCount").textContent=matches.length+" of "+animCharacterPresets.length+" character designs";
- matches.slice(0,100).forEach(p=>{const b=document.createElement("button");b.type="button";b.className="anim-character-preset";const title=document.createElement("strong");title.textContent=p.name;const sub=document.createElement("small");sub.textContent=p.look;b.append(title,sub);b.addEventListener("click",()=>{document.getElementById("animPrompt").value=p.prompt;document.getElementById("animAssetType").value="Character";animGenerateMessage("Character design selected. Press Generate image to create the artwork.");document.getElementById("animPrompt").focus()});host.appendChild(b)});
- if(!matches.length){const empty=document.createElement("span");empty.className="small";empty.textContent="No matching designs. Try another search.";host.appendChild(empty)}
+// A real, selectable vector-character library. 10 skin tones x 10 outfits x 6 hairstyles = 600 rendered full-body SVG characters.
+const animCharacterSkins=["#6b3b25","#8b4f32","#a96543","#c9825b","#e0a17b","#f0c29a","#4b3027","#9a6249","#d39a75","#70452f"];
+const animCharacterOutfits=[["#e8a323","#2457a6"],["#b83245","#f0c65a"],["#218b73","#f4f0e7"],["#6f4bb8","#e8b8d1"],["#2674b9","#f0a34a"],["#e36b2c","#2c485f"],["#34495e","#d6b35a"],["#8c3d73","#e6d8b8"],["#4d8b3b","#f0d44b"],["#b8b8c8","#364b7a"]];
+const animCharacterHair=["#17131a","#342019","#51311e","#211b30","#8b4c27","#252525"];
+const animCharacterRoles=["Everyday outfit","School outfit","Professional outfit","Traditional-inspired outfit","Adventure outfit","Sports outfit","Creative outfit","Work outfit","Festival outfit","Classic outfit"];
+const animCharacterLibrary=[];
+function animEscapeSvg(v){return String(v).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function animBuildLibraryCharacter(index){
+ const skin=animCharacterSkins[index%10],outfit=animCharacterOutfits[Math.floor(index/10)%10],hair=animCharacterHair[Math.floor(index/100)%6],variant=Math.floor(index/60)%10;
+ const hairShapes=[
+  '<path d="M65 83 Q58 35 100 32 Q145 32 137 85 L130 69 Q112 54 92 66 L72 87Z"/>',
+  '<path d="M61 85 Q55 32 101 30 Q149 35 139 89 Q132 112 126 105 L128 68 Q99 54 73 78 L72 104 Q59 101 61 85Z"/>',
+  '<path d="M66 70 Q72 28 106 34 Q139 37 137 72 Q115 59 95 65 Q77 72 66 70Z"/>',
+  '<path d="M62 83 Q57 43 82 34 Q102 20 127 38 Q148 53 137 85 Q119 59 96 62 Q78 62 62 83Z"/><path d="M63 75 Q50 90 57 120 Q67 113 70 91Z"/>',
+  '<path d="M65 84 Q53 40 86 30 Q117 20 138 48 L140 88 Q125 66 111 63 Q86 57 65 84Z"/>',
+  '<path d="M66 79 Q60 28 100 29 Q142 29 137 79 Q123 56 100 57 Q79 58 66 79Z"/>'
+ ];
+ const top=outfit[0],bottom=outfit[1],hairShape=hairShapes[Math.floor(index/10)%6];
+ const accessory=variant%3===0?'<path d="M68 91 Q100 112 132 91" fill="none" stroke="'+hair+'" stroke-width="5"/>':variant%3===1?'<circle cx="135" cy="113" r="5" fill="#f5bd55"/>':'';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300" viewBox="0 0 200 300"><ellipse cx="100" cy="284" rx="48" ry="8" fill="#000" opacity=".12"/><g stroke="#30251f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path fill="'+skin+'" d="M83 151 L76 199 L72 251 L88 254 L100 204 L112 254 L129 251 L123 198 L117 151Z"/><path fill="'+bottom+'" d="M77 185 L122 185 L130 253 L111 254 L100 214 L89 254 L69 253Z"/><path fill="'+bottom+'" d="M73 244 L91 245 L89 271 L72 271Z M111 245 L129 244 L131 271 L113 271Z"/><path fill="#fff" d="M70 266 Q81 263 91 269 L91 278 L64 278 Q61 273 70 266Z M113 269 Q124 263 133 267 L139 278 L112 278Z"/><path fill="'+outfit[0]+'" d="M78 113 Q100 102 122 113 L132 184 Q100 198 68 184Z"/><path fill="'+skin+'" d="M78 119 Q63 124 57 157 L49 190 Q48 199 57 201 Q65 202 69 190 L85 151Z M122 119 Q137 124 143 157 L151 190 Q152 199 143 201 Q135 202 131 190 L115 151Z"/><path fill="'+skin+'" d="M88 91 L88 113 Q100 125 112 113 L112 91Z"/><path fill="'+skin+'" d="M70 61 Q72 38 100 38 Q128 38 130 61 L126 100 Q119 121 100 123 Q81 121 74 100Z"/><path fill="'+hair+'" d="'+hairShape+'"/><path fill="#fff" d="M83 82 Q91 77 97 83 Q93 94 86 93Z M105 83 Q113 77 120 82 Q118 94 110 93Z"/><circle cx="91" cy="87" r="3.5" fill="#25202a" stroke="none"/><circle cx="113" cy="87" r="3.5" fill="#25202a" stroke="none"/><path d="M91 104 Q100 114 111 103" fill="none" stroke="#6d3029" stroke-width="3"/><path d="M84 78 Q91 73 97 78 M105 78 Q113 73 120 78" fill="none"/><path fill="'+top+'" d="M78 116 Q100 128 122 116 L130 183 Q100 194 70 183Z"/><path fill="'+top+'" d="M78 121 L61 129 L51 174 L64 179 L84 145Z M122 121 L139 129 L149 174 L136 179 L116 145Z"/><path fill="'+skin+'" d="M50 173 Q44 181 49 191 Q54 198 62 190 L65 179Z M136 179 Q140 198 149 192 Q156 185 150 174Z"/><path d="M100 129 L100 183" fill="none" stroke="'+bottom+'" stroke-width="2"/>'+accessory+'</g></svg>';
+ return {name:"Character "+String(index+1).padStart(3,"0"),type:"Character",src:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg),role:animCharacterRoles[Math.floor(index/60)%10]};
 }
-document.getElementById("animCharacterSearch").addEventListener("input",animRenderCharacterPresets);
-animRenderCharacterPresets();
+for(let i=0;i<600;i++)animCharacterLibrary.push(animBuildLibraryCharacter(i));
+let animCharacterShown=0;
+function animRenderCharacterLibrary(reset=true){
+ const host=document.getElementById("animCharacterPresets"),query=(document.getElementById("animCharacterSearch").value||"").trim().toLowerCase();
+ if(reset){host.innerHTML="";animCharacterShown=0}
+ const matches=animCharacterLibrary.filter(p=>(p.name+" "+p.role).toLowerCase().includes(query));
+ const batch=matches.slice(animCharacterShown,animCharacterShown+24);
+ batch.forEach(asset=>{const b=document.createElement("button");b.type="button";b.className="anim-character-preset";const img=document.createElement("img");img.src=asset.src;img.alt=asset.name;img.style.cssText="width:100%;height:112px;object-fit:contain;display:block;background:#fff;border-radius:6px";const title=document.createElement("strong");title.textContent=asset.name;const sub=document.createElement("small");sub.textContent=asset.role+" · Add to stage";b.append(img,title,sub);b.addEventListener("click",()=>{animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);animGenerateMessage(asset.name+" added to the stage. Select it and use the timeline to animate.");});host.appendChild(b)});
+ animCharacterShown+=batch.length;
+ document.getElementById("animCharacterLibraryCount").textContent="Showing "+Math.min(animCharacterShown,matches.length)+" of "+matches.length+" illustrated characters";
+ let more=document.getElementById("animCharacterLoadMore");if(!more){more=document.createElement("button");more.id="animCharacterLoadMore";more.type="button";more.className="btn btn-secondary btn-block";host.after(more);more.addEventListener("click",()=>animRenderCharacterLibrary(false))}
+ more.textContent=animCharacterShown<matches.length?"Load more characters ("+(matches.length-animCharacterShown)+" left)":"All matching characters are shown";more.hidden=animCharacterShown>=matches.length;
+}
+document.getElementById("animCharacterSearch").addEventListener("input",()=>animRenderCharacterLibrary(true));
+animRenderCharacterLibrary();
 document.getElementById("animValidateUpload").addEventListener("click",async()=>{
  const input=document.getElementById("animCharacterUpload"),file=input.files&&input.files[0],btn=document.getElementById("animValidateUpload"),status=document.getElementById("animUploadMessage");
  const say=(msg,error=false)=>{status.textContent=msg;status.className="message"+(error?" error":"")};
