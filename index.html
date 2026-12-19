@@ -1246,6 +1246,7 @@ const animStarterCharacters=[
  {name:"Nana · Elderly wise woman",type:"Character",svg:animStarterSvg(3)}
 ];
 animStarterCharacters.forEach(asset=>{asset.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(asset.svg);animGenerated.push(asset)});
+animUpdateGenerated();
 
 
 function animMessage(msg){document.getElementById("animMessage").textContent=msg}
