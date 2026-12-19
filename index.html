@@ -1047,7 +1047,7 @@ function downloadDramaSubtitles(){
  });
  entries.sort((a,b)=>a.start-b.start);
  if(!entries.length){showMessage("workflowMessage","Add at least one subtitle caption before exporting.","error");return}
- const srt=entries.map((entry,index)=>(index+1)+"\\n"+dramaSrtTime(entry.start)+" --> "+dramaSrtTime(entry.end)+"\\n"+entry.text).join("\\n\\n")+"\\n";
+ const nl=String.fromCharCode(10);const srt=entries.map((entry,index)=>(index+1)+nl+dramaSrtTime(entry.start)+" --> "+dramaSrtTime(entry.end)+nl+entry.text).join(nl+nl)+nl;
  const blob=new Blob([srt],{type:"application/x-subrip;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="kingsley-short-drama-subtitles.srt";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
  showMessage("workflowMessage","Subtitle file exported with "+entries.length+" caption(s).","success");
