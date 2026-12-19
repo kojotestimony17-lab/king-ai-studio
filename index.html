@@ -1218,6 +1218,36 @@ let animActiveTool='select',animDrawingLayer=-1,animDrawStart=null,animDrawEnd=n
 let animRigHandleDrag=null;
 const animCanvas=document.getElementById("animCanvas"),animCtx=animCanvas.getContext("2d");
 const animGenerated=[];
+
+function animStarterSvg(v){
+ const skins=["#8b4a32","#75412f","#9b5a3d","#784b39"],hair=["#17152b","#171a24","#1b1728","#e5e0d7"],cloth=["#e87936","#227b91","#f4a63d","#6a4c9c"],accent=["#147c78","#f5c04f","#db4e79","#e6b95c"];
+ const face=v===2?"M120 135q13 16 27 0": "M138 143q10 8 20 0";
+ const arms=[
+ "M99 188Q68 208 50 266L38 287Q31 304 47 310Q61 314 69 294L113 237 M201 188Q230 205 244 248L263 278Q270 292 256 301Q242 307 232 289L190 239",
+ "M99 190Q67 198 57 235L72 267Q80 281 94 272L104 253L91 232 M201 190Q230 202 244 229L230 265Q222 281 208 270L201 251L215 231",
+ "M98 186Q67 178 45 210L25 222Q14 234 25 246Q37 257 49 244L104 220 M202 185Q231 171 245 143L259 118Q270 107 281 119Q291 132 278 144L249 207L203 225",
+ "M99 192Q69 212 61 250L53 278Q50 296 66 300Q80 301 86 281L113 239 M201 192Q235 212 238 252L248 282Q253 299 237 304Q222 304 216 285L190 241"
+ ];
+ const legs=[
+ "M96 313L88 374Q88 392 108 392H133L145 315 M160 315L168 376Q170 394 188 394H211Q223 386 214 371L204 313",
+ "M96 308L86 369Q82 389 104 392H132L145 311 M158 311L171 372Q174 393 195 393H218Q227 383 216 366L205 308",
+ "M103 260Q80 278 76 303L91 360Q83 381 104 386L128 387L150 320L165 345L177 382Q196 398 216 383L199 300",
+ "M96 317L91 373Q89 393 110 393H135L148 320 M160 320L170 375Q173 393 193 393H216Q224 385 214 369L205 317"
+ ];
+ const hairShapes=["M106 83Q75 20 151 23Q229 22 199 94L184 119H112Z","M104 82Q107 30 155 29Q207 30 201 87L185 116H111Z","M111 79Q95 24 151 23Q211 22 197 93L184 124H113Z","M103 86Q93 29 151 26Q209 30 199 93L184 132H113Z"];
+ const torso=v===2?"M116 154Q86 168 89 225L105 268H194L211 222Q208 168 184 154L164 169L149 184L133 168Z":"M110 165Q78 183 82 250L95 322H205L219 250Q219 183 187 165L165 183L149 201L132 183Z";
+ const skirt=v===2?"<path d='M105 257Q80 279 76 303Q118 333 221 298Q214 277 194 257Z' fill='"+cloth[v]+"' stroke='#49333a' stroke-width='4'/>":"";
+ return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 420'><ellipse cx='150' cy='397' rx='76' ry='12' fill='#101a31' opacity='.18'/><path d='"+hairShapes[v]+"' fill='"+hair[v]+"'/><path d='M113 78Q150 52 189 78L182 137Q173 165 150 167Q123 160 115 135Z' fill='"+skins[v]+"'/><path d='M121 119q12-9 23 0m15 0q12-9 23 0' stroke='#281d24' stroke-width='5' fill='none' stroke-linecap='round'/><circle cx='135' cy='123' r='4' fill='white'/><circle cx='169' cy='123' r='4' fill='white'/><path d='"+face+"' stroke='#592c2b' stroke-width='4' fill='none' stroke-linecap='round'/><path d='"+torso+"' fill='"+cloth[v]+"' stroke='#49333a' stroke-width='4'/>"+skirt+"<path d='"+arms[v]+"' fill='none' stroke='"+skins[v]+"' stroke-width='19' stroke-linecap='round' stroke-linejoin='round'/><path d='"+legs[v]+"' fill='none' stroke='"+(v===2?"#286d9c":"#293c66")+"' stroke-width='24' stroke-linecap='round' stroke-linejoin='round'/><path d='M84 389h49q7 12-4 14H82q-8-5 2-14m89 0h47q8 9-3 14h-39q-8-5-5-14' fill='#28232b'/><path d='M111 181l39 20 37-20-12 40h-52Z' fill='"+accent[v]+"'/><circle cx='112' cy='146' r='6' fill='#f5c04f'/><circle cx='188' cy='146' r='6' fill='#f5c04f'/></svg>";
+}
+const animStarterCharacters=[
+ {name:"Ama · Market storyteller",type:"Character",svg:animStarterSvg(0)},
+ {name:"Kofi · Young drummer",type:"Character",svg:animStarterSvg(1)},
+ {name:"Esi · Dancing schoolgirl",type:"Character",svg:animStarterSvg(2)},
+ {name:"Nana · Elderly wise woman",type:"Character",svg:animStarterSvg(3)}
+];
+animStarterCharacters.forEach(asset=>{asset.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(asset.svg);animGenerated.push(asset)});
+
+
 function animMessage(msg){document.getElementById("animMessage").textContent=msg}
 function animGenerateMessage(msg,isError=false){const el=document.getElementById("animGenerateMessage");el.textContent=msg;el.className="message"+(isError?" error":"")}
 function animUpdateGenerated(){
