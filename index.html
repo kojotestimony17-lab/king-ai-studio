@@ -235,6 +235,7 @@ footer{border-top-color:#55467e;color:#c6c8e7}
 .anim-playhead-control label{margin:0;white-space:nowrap}.anim-playhead-control input{flex:1;padding:0;accent-color:#a78bfa}
 @media(max-width:600px){.anim-frame-toolbar{align-items:flex-start}.anim-frame-controls{gap:5px}.anim-frame-readout{width:100%}.anim-frame-ruler,.anim-frame-track{grid-template-columns:112px repeat(48,20px)}}
 
+.anim-drawing-toolbar{margin:10px 0;padding:12px;border:1px solid #354767;border-radius:10px;background:#0b1425}.anim-drawing-tools,.anim-drawing-options{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.anim-drawing-options{margin-top:10px;padding-top:10px;border-top:1px solid #293b58}.anim-tool{border:1px solid #3b4d6d;border-radius:7px;padding:8px 10px;background:#17243a;color:#dce6f7;font-size:11px;cursor:pointer}.anim-tool.active{border-color:#f5bd55;background:#443653;color:#fff}.anim-drawing-options label{display:flex;align-items:center;gap:7px;margin:0;color:#aebbd0;font-size:10px}.anim-drawing-options input[type=color]{width:34px;height:28px;padding:2px;border:0;background:transparent}.anim-drawing-options input[type=range]{width:90px;padding:0}.anim-drawing-options .anim-text-option{flex:1;min-width:160px}.anim-drawing-options input[type=text]{min-width:100px;padding:7px;font-size:11px}@media(max-width:600px){.anim-tool{padding:7px;font-size:10px}.anim-drawing-options .anim-text-option{width:100%}}
 </style>
 </head>
 <body>
@@ -462,7 +463,10 @@ footer{border-top-color:#55467e;color:#c6c8e7}
   </aside>
   <div class="card animator-stage-panel">
    <div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Drag your generated images into position</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animClear">Clear scene</button></div></div>
-   <div class="animator-stage-wrap"><canvas id="animCanvas" width="960" height="540" aria-label="2D animation scene stage"></canvas></div>
+   <div class="anim-drawing-toolbar">
+<div class="anim-drawing-tools" role="group" aria-label="Drawing tools">
+<button type="button" class="anim-tool active" data-tool="select">↖ Select</button><button type="button" class="anim-tool" data-tool="pencil">✎ Pencil</button><button type="button" class="anim-tool" data-tool="brush">🖌 Brush</button><button type="button" class="anim-tool" data-tool="eraser">⌫ Eraser</button><button type="button" class="anim-tool" data-tool="rect">▭ Rectangle</button><button type="button" class="anim-tool" data-tool="ellipse">◯ Ellipse</button><button type="button" class="anim-tool" data-tool="line">／ Line</button>
+</div><div class="anim-drawing-options"><label>Colour <input id="animDrawColor" type="color" value="#f5bd55"></label><label>Stroke <input id="animDrawWidth" type="range" min="1" max="32" value="5"></label><label class="anim-text-option">Text <input id="animDrawText" type="text" maxlength="80" placeholder="Type text, then Add text"></label><button type="button" class="btn btn-secondary" id="animAddText">Add text</button></div></div><div class="animator-stage-wrap"><canvas id="animCanvas" width="960" height="540" aria-label="2D animation scene stage"></canvas></div>
    <div class="animator-command-panel">
     <div class="animator-panel-head"><div><h3>AI Character & Object Commands</h3><span class="small">Type an instruction to control the selected item on your stage.</span></div></div>
     <label for="animCommandInput">Enter a command</label>
@@ -1137,6 +1141,7 @@ function refreshProjects(){
 /* Prompt-first 2D Animation Studio */
 let animLayers=[],animSelected=-1,animPlaying=false,animStart=0,animPausedAt=0,animRaf=0,animDuration=10,animDragOffset={x:0,y:0},animDragging=false;
 let animCurrentFrame=1,animFps=24,animOnionSkin=false;
+let animActiveTool='select',animDrawingLayer=-1,animDrawStart=null,animDrawEnd=null;
 const animCanvas=document.getElementById("animCanvas"),animCtx=animCanvas.getContext("2d");
 const animGenerated=[];
 function animMessage(msg){document.getElementById("animMessage").textContent=msg}
@@ -1181,11 +1186,17 @@ function animRenderFrame(frame,ghost=false){
  const bg=animLayers.find(l=>l.type==="Background"&&l.image?.complete);
  if(bg&&!ghost){const st=animGetFrameState(bg,frame);c.save();c.globalAlpha=st.opacity??1;c.drawImage(bg.image,0,0,960,540);c.restore()}
  animLayers.forEach((l,i)=>{
-  if(l.type==="Background"||!l.image?.complete)return;
-  const st=animGetFrameState(l,frame),ww=st.size,ratio=l.image.width/l.image.height||1,hh=ww/ratio;
+  if(l.type==="Background")return;
+  const st=animGetFrameState(l,frame);
   c.save();c.globalAlpha=(st.opacity??1)*(ghost?.22:1);c.translate(st.x,st.y);c.rotate((st.rotation||0)*Math.PI/180);
-  c.drawImage(l.image,-ww/2,-hh/2,ww,hh);
-  if(i===animSelected&&!ghost){c.globalAlpha=1;c.strokeStyle="#ffcf33";c.lineWidth=2;c.setLineDash([7,4]);c.strokeRect(-ww/2-5,-hh/2-5,ww+10,hh+10)}
+  let boxW=st.size,boxH=st.size;
+  if(l.kind==="vector"){
+   c.strokeStyle=l.color||"#f5bd55";c.fillStyle=l.color||"#f5bd55";c.lineWidth=l.strokeWidth||4;c.lineCap="round";c.lineJoin="round";
+   if(l.shape==="text"){c.font="bold "+(l.fontSize||42)+"px Arial";c.textBaseline="middle";c.fillText(l.text||"Text",0,0);boxW=Math.max(30,c.measureText(l.text||"Text").width);boxH=l.fontSize||42}
+   else if(l.shape==="pencil"||l.shape==="brush"){const pts=l.points||[];if(pts.length){c.beginPath();c.moveTo(pts[0].x-st.x,pts[0].y-st.y);for(let p=1;p<pts.length;p++)c.lineTo(pts[p].x-st.x,pts[p].y-st.y);c.stroke()}boxW=70;boxH=70}
+   else{const x1=(l.x1??st.x)-st.x,y1=(l.y1??st.y)-st.y,x2=(l.x2??st.x+1)-st.x,y2=(l.y2??st.y+1)-st.y;boxW=Math.max(20,Math.abs(x2-x1));boxH=Math.max(20,Math.abs(y2-y1));c.beginPath();if(l.shape==="rect")c.rect(x1,y1,x2-x1,y2-y1);else if(l.shape==="ellipse")c.ellipse((x1+x2)/2,(y1+y2)/2,Math.max(1,Math.abs(x2-x1)/2),Math.max(1,Math.abs(y2-y1)/2),0,0,Math.PI*2);else{c.moveTo(x1,y1);c.lineTo(x2,y2)}c.stroke()}
+  }else if(l.image?.complete){const ratio=l.image.width/l.image.height||1;boxW=st.size;boxH=st.size/ratio;c.drawImage(l.image,-boxW/2,-boxH/2,boxW,boxH)}
+  if(i===animSelected&&!ghost){c.globalAlpha=1;c.strokeStyle="#ffcf33";c.lineWidth=2;c.setLineDash([7,4]);c.strokeRect(-boxW/2-5,-boxH/2-5,boxW+10,boxH+10)}
   c.restore();
  });
 }
@@ -1246,9 +1257,21 @@ function animUpdateTimelineUI(){
 }
 
 function animPoint(e){const r=animCanvas.getBoundingClientRect();return{x:(e.clientX-r.left)*960/r.width,y:(e.clientY-r.top)*540/r.height}}
-animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(l.type==="Background")continue;const ratio=l.image?.width/l.image?.height||1;if(Math.abs(p.x-l.x)<l.size/2&&Math.abs(p.y-l.y)<l.size/ratio/2){hit=i;break}}if(hit>=0){animSelected=hit;animDragging=true;animDragOffset={x:p.x-animLayers[hit].x,y:p.y-animLayers[hit].y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}});
-animCanvas.addEventListener("pointermove",e=>{if(!animDragging||!animLayers[animSelected])return;const p=animPoint(e);animLayers[animSelected].x=p.x-animDragOffset.x;animLayers[animSelected].y=p.y-animDragOffset.y;animUpsertCurrentFrame();animDraw()});
-animCanvas.addEventListener("pointerup",()=>{animDragging=false});animCanvas.addEventListener("pointercancel",()=>{animDragging=false});
+function animSetTool(tool){animActiveTool=tool;document.querySelectorAll(".anim-tool").forEach(b=>b.classList.toggle("active",b.dataset.tool===tool));animCanvas.style.cursor=tool==="select"?"move":tool==="eraser"?"not-allowed":"crosshair"}
+function animAddText(){const value=document.getElementById("animDrawText").value.trim();if(!value){animMessage("Type text before adding it.");return}const layer={name:value.slice(0,24),type:"Text",kind:"vector",shape:"text",text:value,color:document.getElementById("animDrawColor").value,fontSize:42,x:480,y:270,size:200,rotation:0,opacity:1,keyframes:[{frame:animCurrentFrame,x:480,y:270,size:200,rotation:0,opacity:1}]};animLayers.push(layer);animSelected=animLayers.length-1;animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw()}
+document.querySelectorAll(".anim-tool").forEach(b=>b.addEventListener("click",()=>animSetTool(b.dataset.tool)));
+document.getElementById("animAddText").addEventListener("click",animAddText);
+function animAddVector(shape,p1,p2){const color=document.getElementById("animDrawColor").value,width=Number(document.getElementById("animDrawWidth").value);const layer={name:shape+" "+(animLayers.length+1),type:"Drawing",kind:"vector",shape,color,strokeWidth:width,x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2,x1:p1.x,y1:p1.y,x2:p2.x,y2:p2.y,size:Math.max(24,Math.abs(p2.x-p1.x)),rotation:0,opacity:1,keyframes:[]};layer.keyframes=[{frame:animCurrentFrame,x:layer.x,y:layer.y,size:layer.size,rotation:0,opacity:1}];animLayers.push(layer);animSelected=animLayers.length-1;animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw()}
+animCanvas.addEventListener("pointerdown",e=>{const p=animPoint(e);
+ if(animActiveTool==="pencil"||animActiveTool==="brush"){const layer={name:animActiveTool+" "+(animLayers.length+1),type:"Drawing",kind:"vector",shape:animActiveTool,color:document.getElementById("animDrawColor").value,strokeWidth:Number(document.getElementById("animDrawWidth").value)*(animActiveTool==="brush"?2:1),points:[p],x:p.x,y:p.y,size:40,rotation:0,opacity:1,keyframes:[{frame:animCurrentFrame,x:p.x,y:p.y,size:40,rotation:0,opacity:1}]};animLayers.push(layer);animSelected=animLayers.length-1;animDrawingLayer=animSelected;animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animUpdateTimelineUI();animDraw();return}
+ if(["rect","ellipse","line"].includes(animActiveTool)){animDrawStart=p;animCanvas.setPointerCapture(e.pointerId);return}
+ if(animActiveTool==="eraser"){for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(l.kind!=="vector")continue;if(Math.hypot(p.x-l.x,p.y-l.y)<Math.max(30,l.size/2)){animLayers.splice(i,1);animSelected=Math.min(i,animLayers.length-1);animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw();animMessage("Drawing object erased.");break}}return}
+ let hit=-1;for(let i=animLayers.length-1;i>=0;i--){const l=animLayers[i];if(l.type==="Background")continue;const st=animGetFrameState(l,animCurrentFrame),ratio=l.image?.width/l.image?.height||1,w=l.kind==="vector"?Math.max(36,l.size||40):st.size,h=l.kind==="vector"?Math.max(36,l.size||40):st.size/ratio;if(Math.abs(p.x-st.x)<w/2&&Math.abs(p.y-st.y)<h/2){hit=i;break}}
+ if(hit>=0){animSelected=hit;animDragging=true;animDragOffset={x:p.x-animLayers[hit].x,y:p.y-animLayers[hit].y};animCanvas.setPointerCapture(e.pointerId);animUpdateLayers();animSyncControls();animDraw()}
+});
+animCanvas.addEventListener("pointermove",e=>{const p=animPoint(e);if(animDrawingLayer>=0&&animLayers[animDrawingLayer]){animLayers[animDrawingLayer].points.push(p);animDraw();return}if(animDrawStart){animDraw();const c=animCtx;c.save();c.strokeStyle=document.getElementById("animDrawColor").value;c.lineWidth=Number(document.getElementById("animDrawWidth").value);c.setLineDash([5,4]);c.beginPath();if(animActiveTool==="rect")c.rect(animDrawStart.x,animDrawStart.y,p.x-animDrawStart.x,p.y-animDrawStart.y);else if(animActiveTool==="ellipse")c.ellipse((p.x+animDrawStart.x)/2,(p.y+animDrawStart.y)/2,Math.max(1,Math.abs(p.x-animDrawStart.x)/2),Math.max(1,Math.abs(p.y-animDrawStart.y)/2),0,0,Math.PI*2);else{c.moveTo(animDrawStart.x,animDrawStart.y);c.lineTo(p.x,p.y)}c.stroke();c.restore();animDrawEnd=p;return}if(!animDragging||!animLayers[animSelected])return;animLayers[animSelected].x=p.x-animDragOffset.x;animLayers[animSelected].y=p.y-animDragOffset.y;animUpsertCurrentFrame();animDraw()});
+animCanvas.addEventListener("pointerup",e=>{if(animDrawingLayer>=0){animDrawingLayer=-1;animMessage("Drawing added as an editable timeline layer.");animUpdateTimelineUI()}if(animDrawStart){animAddVector(animActiveTool,animDrawStart,animPoint(e));animDrawStart=null}animDragging=false});
+animCanvas.addEventListener("pointercancel",()=>{animDrawingLayer=-1;animDrawStart=null;animDragging=false});
 let animLastImageRequest=0;
 document.getElementById("animGenerate").addEventListener("click",async()=>{
  const prompt=document.getElementById("animPrompt").value.trim(),type=document.getElementById("animAssetType").value,style=document.getElementById("animArtStyle").value;
