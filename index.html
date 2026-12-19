@@ -837,7 +837,6 @@ async function initializeSupabase(){
 }
 async function updateAuthUI(user){
  currentUser=user||null;
- const adminNav=$("engineAdminNav");if(adminNav)adminNav.hidden=!isKingsleyAdmin();renderEngineAdmin();
  if(currentUser){refreshCreditBalance()}else{setTopbarCreditBalance("Sign in");const balance=$("creditBalance");if(balance)balance.textContent="—";const message=$("creditBalanceMessage");if(message)message.textContent="Sign in to view your studio credits."}$("authForm").hidden=!!currentUser;$("signedInPanel").hidden=!currentUser;
  $("signedInEmail").textContent=currentUser?"Signed in as "+currentUser.email:"";
  $("authStatus").textContent=currentUser?"Your account is connected. You can save stories to your Supabase account.":"You are not signed in. Log in or create an account to save stories online.";
