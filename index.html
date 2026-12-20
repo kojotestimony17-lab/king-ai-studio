@@ -321,6 +321,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <button class="nav-btn" data-view="ai-image" onclick="openCreationMode('AI Image','image')"><span class="nav-icon">▧</span><span class="nav-copy">AI Image Studio</span></button>
 <button class="nav-btn" data-view="motion" onclick="openCreationMode('Motion Video','image')"><span class="nav-icon">✧</span><span class="nav-copy">Motion Studio</span></button>
 <button class="nav-btn" data-view="movie" onclick="openCreationMode('Movie Video','text')"><span class="nav-icon">▰</span><span class="nav-copy">Movie video</span></button>
+<button class="nav-btn nav-featured" data-view="long-form"><span class="nav-icon">🎬</span><span class="nav-copy">Long-Form Video Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn" data-view="animator"><span class="nav-icon">◇</span><span class="nav-copy">2D Animation Studio</span></button>
 <div class="side-label">AUDIO</div>
 <button class="nav-btn" data-view="audio"><span class="nav-icon">♫</span><span class="nav-copy">Voice Studio</span></button>
@@ -556,6 +557,22 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 </section>
 
 
+
+<section class="view" id="view-long-form">
+ <div class="page-heading"><div><div class="eyebrow">LONG-FORM FILM PRODUCTION</div><h1>Long-Form Video Studio</h1><p>Plan a complete film or episode, from the story idea to a structured production brief.</p></div></div>
+ <div class="studio-hero" style="min-height:190px"><div class="studio-hero-copy"><div class="eyebrow">YOUR STORY · YOUR FILM</div><h1>Create beyond<br><span>short video clips.</span></h1><p>Organise the full production in one workspace. Build your project plan now; provider generation and final film assembly will be connected in a later step.</p></div><div class="hero-art"><div class="art-core">K<span>✦</span></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-tag tag-top">LONG-FORM WORKFLOW</div><div class="art-tag tag-bottom">KINGSLEY FILM STUDIO</div></div></div>
+ <div class="workflow-steps"><div class="workflow-step"><strong>01 · PROJECT</strong>Choose format and duration</div><div class="workflow-step"><strong>02 · STORY</strong>Describe the full story</div><div class="workflow-step"><strong>03 · PRODUCTION</strong>Plan scenes and characters</div><div class="workflow-step"><strong>04 · DELIVERY</strong>Generate, assemble and export</div></div>
+ <div class="card workflow-card"><div class="eyebrow">START A LONG-FORM PROJECT</div><h2 style="margin:4px 0 8px">Project setup</h2><div class="form-grid">
+  <div><label for="longFormTitle">Project title</label><input id="longFormTitle" maxlength="120" placeholder="e.g. The Lost Kingdom"></div>
+  <div><label for="longFormFormat">Production format</label><select id="longFormFormat"><option>Animated film</option><option>Live-action style film</option><option>African folktale film</option><option>Documentary</option><option>Educational film</option><option>Drama episode</option></select></div>
+  <div><label for="longFormDuration">Target duration</label><select id="longFormDuration"><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="50">50 minutes</option></select></div>
+  <div><label for="longFormLanguage">Main language</label><select id="longFormLanguage"><option>English</option><option>Twi</option><option>Fante</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>French</option><option>Spanish</option><option>Arabic</option><option>Other / multilingual</option></select></div>
+ </div>
+ <label for="longFormStory">Story, script or film idea</label><textarea id="longFormStory" rows="7" placeholder="Describe the story from beginning to end. Include the setting, main characters, important events and the ending..."></textarea>
+ <div class="notice">Workspace status: planning only. MagicLight long-form generation is not connected to Kingsley yet. Creating a project here will save its brief in this browser; it will not generate a video or use provider credits.</div>
+ <button class="btn btn-primary" onclick="createLongFormProject()">＋ Create Long-Form Project</button><div class="message" id="longFormMessage" aria-live="polite"></div></div>
+ <div class="card"><div class="section-heading"><div><div class="eyebrow">YOUR PRODUCTION ROOM</div><h2>Saved long-form projects</h2></div><span class="small" id="longFormProjectCount">0 projects</span></div><div id="longFormProjectList" class="empty-state">Your long-form projects will appear here after you create one.</div></div>
+</section>
 
 <section class="view" id="view-story-film">
  <div class="page-heading"><div><div class="eyebrow">WRITE · CAST · STORYBOARD · ANIMATE · EDIT</div><h1>AI Story-to-Film Studio</h1><p>A complete production room for turning your own stories into animated films. Build your cast and scenes here, then connect generation providers as they become available.</p></div></div>
@@ -807,12 +824,37 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio",video:"AI Video Studio","story-video":"Story & Storyboard Studio",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
+ const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio",video:"AI Video Studio","story-video":"Story & Storyboard Studio",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
  if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
+function readLongFormProjects(){try{return JSON.parse(localStorage.getItem("kingsley_longform_projects")||"[]")}catch(e){return []}}
+function renderLongFormProjects(){
+ const projects=readLongFormProjects(),list=$("longFormProjectList"),count=$("longFormProjectCount");
+ if(count)count.textContent=projects.length+" project"+(projects.length===1?"":"s");
+ if(!list)return;
+ if(!projects.length){list.className="empty-state";list.textContent="Your long-form projects will appear here after you create one.";return}
+ list.className="project-list";list.replaceChildren();
+ projects.slice().reverse().forEach(project=>{
+  const card=document.createElement("div");card.className="project-card";
+  const heading=document.createElement("h3");heading.textContent=project.title;
+  const meta=document.createElement("p");meta.className="small";meta.textContent=project.format+" · "+project.duration+" minutes · "+project.language;
+  const story=document.createElement("p");story.textContent=project.story;
+  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · Production planning";
+  card.append(heading,meta,story,status);list.appendChild(card);
+ });
+}
+function createLongFormProject(){
+ const title=$("longFormTitle").value.trim(),story=$("longFormStory").value.trim();
+ if(!title||!story){showMessage("longFormMessage","Enter a project title and describe your story before creating the project.","error");return}
+ const projects=readLongFormProjects();
+ const project={id:"lf-"+Date.now(),title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
+ projects.push(project);
+ try{localStorage.setItem("kingsley_longform_projects",JSON.stringify(projects.slice(-50)))}catch(error){showMessage("longFormMessage","Could not save this project in this browser. Check available browser storage.","error");return}
+ renderLongFormProjects();showMessage("longFormMessage","Your Long-Form Video project has been saved in this browser. Video generation is not connected yet.","success");
+}
 function startFromHomePrompt(){const prompt=$("homePrompt")?.value.trim();if(!prompt){showView("video");return;}showView("video");$("videoPrompt").value=prompt;}
 function handoffPrompt(sourceId,mode,label){
  const prompt=$(sourceId)?.value.trim()||"";
