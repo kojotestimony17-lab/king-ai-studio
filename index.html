@@ -2377,6 +2377,8 @@ document.getElementById("filmVideoAssets").addEventListener("change",e=>{documen
 document.getElementById("filmAudioAssets").addEventListener("change",e=>{document.getElementById("filmAssetStatus").textContent=e.target.files.length+" audio track(s) selected. Files remain in this browser session until you upload them to a connected project store."});
 
 /* Start up */
+multilingualCast=Array.from({length:6},()=>({name:"",voice:"female",dialogue:"",audio:"",status:"Voice not generated yet."}));
+renderMultilingualCast();
 $("storyWorkflowHost").appendChild($("storyWorkflow"));
 changeVideoMode();
 changeVideoProvider();
