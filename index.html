@@ -826,7 +826,7 @@ function showView(name){
  const view=$("view-"+name);if(view)view.classList.add("active");
  const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio",video:"AI Video Studio","story-video":"Story & Storyboard Studio",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Kingsley AI Studio";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
- if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
+ if(name==="long-form")renderLongFormProjects();if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
