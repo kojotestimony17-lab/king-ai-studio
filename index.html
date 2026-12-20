@@ -585,7 +585,12 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <div class="divider"></div>
    <h3>Video & lip-sync stage</h3>
    <p class="small">The voice track can be generated here. A Twi-capable facial lip-sync/video adapter is not yet connected, so this workspace will not pretend to animate mouth movements or export a finished talking-character film yet.</p>
-   <div class="info-box">Lip-sync integration: awaiting provider connection and Twi accuracy testing. Video scene generation and final assembly are separate next steps.</div>
+   <label for="multiFilmSource">Character image or silent video</label><input id="multiFilmSource" type="file" accept="image/png,image/jpeg,image/webp,video/mp4"><div class="field-hint">Upload a clear character portrait (PNG/JPG/WebP) or a silent MP4 clip. Maximum 2.5 MB for this first connection.</div>
+   <button class="btn btn-primary btn-block" id="multiFilmLipSync" onclick="generateMultilingualLipSync()" disabled>Animate character to dialogue</button>
+   <div class="message" id="multiFilmLipSyncMessage" aria-live="polite"></div>
+   <div class="preview-box" id="multiFilmVideoPreview" style="margin-top:12px"><div class="preview-placeholder"><span class="big">🎞️</span>Your lip-synced character film will appear here.</div></div>
+   <div class="result-actions" id="multiFilmVideoActions" hidden><a class="btn btn-secondary" id="multiFilmVideoDownload" target="_blank" rel="noopener">Open / download lip-synced video</a></div>
+   <div class="info-box">Lip-sync engine: Sync Labs sync-3. It matches the uploaded image/video to your generated audio. Twi works through audio-driven lip-sync; spoken Twi quality still needs a real-world test. A separate scene-generation engine is needed to create moving backgrounds and full film scenes.</div>
   </div>
  </div>
  <div class="card" style="margin-top:18px"><div class="section-heading"><div><div class="eyebrow">YOUR FILM PROJECTS</div><h2>Saved multilingual scene plans</h2></div><span class="small" id="multiFilmProjectCount">0 projects</span></div><div id="multiFilmProjectList" class="empty-state">Your saved scene plans will appear here.</div></div>
@@ -842,9 +847,9 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 /* KINGSLEY AI STUDIO */
 const SUPABASE_URL="https://qfppszrjwrnzqtihtclt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
-const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",runwayTest:"/.netlify/functions/test-runway"};
+const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",lipSync:"/.netlify/functions/generate-multilingual-lipsync",runwayTest:"/.netlify/functions/test-runway"};
 
-let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects();
+let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects(),multiFilmAudioData="";
 
 function $(id){return document.getElementById(id)}
 function showMessage(id,message,type=""){const el=$(id);if(!el)return;el.textContent=message;el.className="message "+type}
@@ -920,6 +925,7 @@ async function generateMultilingualDialogue(){
   if(!completed)throw new Error("The voice is still processing. Please try again later.");
   if(typeof completed.audio_base64!=="string"||!completed.audio_base64)throw new Error("The completed voice job did not include audio.");
   const mime=completed.mime_type||"audio/wav",url="data:"+mime+";base64,"+completed.audio_base64;
+  multiFilmAudioData=url;if(multiFilmSourceData)$("multiFilmLipSync").disabled=false;
   const audio=document.createElement("audio");audio.controls=true;audio.src=url;audio.style.width="100%";const box=$("multiFilmAudioPreview");box.replaceChildren(audio);$("multiFilmAudioDownload").href=url;$("multiFilmAudioDownload").download="kingsley-"+language.toLowerCase()+"-"+character.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".wav";$("multiFilmAudioActions").hidden=false;
   showMessage("multiFilmMessage",language+" dialogue voice generated for "+character+". Listen and review the pronunciation.","success");addGeneration();
  }catch(error){$("multiFilmAudioPreview").innerHTML='<div class="preview-placeholder"><span class="big">⚠️</span>Voice generation did not complete.</div>';showMessage("multiFilmMessage",String(error.message||"Could not generate character dialogue."),"error")}
@@ -2253,6 +2259,28 @@ animUpdateGenerated();animRestoreGenerated();animUpdateLayers();animSyncControls
 
 
 /* AI Story-to-Film production planner */
+let multiFilmSourceData="";
+document.addEventListener("change",event=>{if(event.target?.id!=="multiFilmSource")return;const file=event.target.files?.[0];multiFilmSourceData="";$("multiFilmLipSync").disabled=true;if(!file)return;if(!["image/png","image/jpeg","image/webp","video/mp4"].includes(file.type)){showMessage("multiFilmLipSyncMessage","Choose a PNG, JPG, WebP image or MP4 video.","error");return}if(file.size>2500000){showMessage("multiFilmLipSyncMessage","Keep the source image/video under 2.5 MB for this upload.","error");event.target.value="";return}const reader=new FileReader();reader.onload=()=>{multiFilmSourceData=String(reader.result||"");$("multiFilmLipSync").disabled=!multiFilmAudioData;showMessage("multiFilmLipSyncMessage","Character source ready: "+file.name,"success")};reader.onerror=()=>showMessage("multiFilmLipSyncMessage","Could not read the selected file.","error");reader.readAsDataURL(file)});
+async function generateMultilingualLipSync(){
+ if(!multiFilmAudioData){showMessage("multiFilmLipSyncMessage","Generate the character's voice first.","error");return}
+ if(!multiFilmSourceData){showMessage("multiFilmLipSyncMessage","Upload a character image or silent MP4 video first.","error");return}
+ const button=$("multiFilmLipSync");button.disabled=true;button.textContent="Uploading and preparing lip-sync…";showMessage("multiFilmLipSyncMessage","Sending the character source and generated speech to the lip-sync engine…");
+ try{
+  const created=await postFunction(API.lipSync,{sourceData:multiFilmSourceData,audioData:multiFilmAudioData});
+  if(!created.lip_sync_id)throw new Error("The lip-sync service did not return a job ID.");
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;const token=sessionData.session?.access_token;if(!token)throw new Error("Please sign in again before checking lip-sync progress.");
+  let completed=null;
+  for(let attempt=0;attempt<120;attempt++){
+   button.textContent="Animating character… "+(attempt+1)+"/120";showMessage("multiFilmLipSyncMessage","Lip-sync is processing. This can take a few minutes.");await sleep(5000);
+   const response=await fetch(API.lipSync+"?lip_sync_id="+encodeURIComponent(created.lip_sync_id),{headers:{"Authorization":"Bearer "+token},cache:"no-store"});const status=await readFunctionResponse(response);
+   if(["COMPLETED","FAILED","REJECTED","NO_OP"].includes(String(status.status||"").toUpperCase())){completed=status;break}
+  }
+  if(!completed)throw new Error("Lip-sync is still processing. You can retry checking later.");
+  if(completed.status!=="COMPLETED"||!completed.video_url)throw new Error(completed.error||"The lip-sync engine did not return a finished video.");
+  const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=completed.video_url;video.style.maxWidth="100%";video.style.maxHeight="420px";$("multiFilmVideoPreview").replaceChildren(video);$("multiFilmVideoDownload").href=completed.video_url;$("multiFilmVideoActions").hidden=false;showMessage("multiFilmLipSyncMessage","Character lip-sync completed. Review the result and check Twi pronunciation and mouth timing.","success");addGeneration();
+ }catch(error){showMessage("multiFilmLipSyncMessage",String(error.message||"Character lip-sync could not be completed."),"error")}
+ finally{button.disabled=!multiFilmAudioData||!multiFilmSourceData;button.textContent="Animate character to dialogue"}
+}
 let filmCharacters=[];
 function filmAddCharacter(){
  const name=document.getElementById("filmCharacterName").value.trim(),prompt=document.getElementById("filmCharacterPrompt").value.trim();
