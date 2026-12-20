@@ -1308,7 +1308,7 @@ function renderWorkflowScenes(){
   speechActions.append(dialogueButton,narrationButton);
   const generatedTracks=document.createElement("div");generatedTracks.className="form-grid";
   [["dialogueAudioData","Generated dialogue"],["narrationAudioData","Generated narration"]].forEach(([key,labelText])=>{if(!scene[key])return;const wrap=document.createElement("div"),label=document.createElement("label"),audio=document.createElement("audio");label.textContent=labelText;audio.controls=true;audio.src=scene[key];audio.style.width="100%";wrap.append(label,audio);generatedTracks.appendChild(wrap)});
-  const audioNote=document.createElement("div");audioNote.className="field-hint";audioNote.textContent="Voice generation uses Kingsley's connected Abena speech service. Each button sends one request; provider charges or credits may apply. Supported voices: English and Twi female/male; Ewe and Hausa male. Generation only starts when you click.";
+  const audioNote=document.createElement("div");audioNote.className="field-hint";audioNote.textContent="Voice generation uses Kingsley's connected Abena speech service. Supported voices: English and Twi female/male; Ewe and Hausa male. Generation only starts when you click.";
   audioPanel.append(speakerLabel,speaker,voiceHint,dialogueLabel,dialogue,narrationLabel,narration,timingGrid,speechSettings,speechActions,generatedTracks,audioFileLabel,audioFile,audioStatus,audioPreview,audioNote);
   const captionPanel=document.createElement("div");captionPanel.className="info-box";
   const captionHeading=document.createElement("strong");captionHeading.textContent="Subtitles & captions";
@@ -1368,7 +1368,7 @@ async function generateDramaSceneSpeech(index,kind,button){
  const language=scene.audioLanguage||"English",voice=scene.audioVoice||"female";
  if(["Ewe","Hausa"].includes(language)&&voice==="female"){showMessage("workflowMessage","The connected speech service currently offers male voices only for "+language+".","error");return}
  const original=button.textContent;button.disabled=true;button.textContent="Generating "+kind+"…";
- showMessage("workflowMessage","Submitting "+kind+" for Scene "+(index+1)+". The speech provider may charge for this request.","");
+ showMessage("workflowMessage","Submitting "+kind+" for Scene "+(index+1)+".","");
  try{
   const created=await postFunction(API.audio,{text,language,voice});
   if(!created.job_id)throw new Error("The narration service did not return a job ID.");
@@ -1511,16 +1511,12 @@ async function checkVideoStatus(videoId,provider){
  const response=await fetch(endpoint+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
  return readFunctionResponse(response);
 }
-function updateVideoProviderHint(){
- const seconds=Number($("videoDuration").value)||5,credits=seconds*12,cost=(credits*0.01).toFixed(2);
- $("providerHint").textContent="Runway Dev Gen-4.5 list rate: 12 credits ($0.12) per second at 720p. This "+seconds+"-second clip is estimated at "+credits+" credits ($"+cost+"). Runway charges for a submitted generation; check your Runway Dev credit balance before submitting.";
-}
+
 function changeVideoProvider(){
  $("videoDuration").innerHTML='<option value="5">5 seconds</option><option value="10">10 seconds</option>';
  $("videoQuality").innerHTML='<option value="720p">720p</option>';
  $("qualityHint").textContent="Runway Gen-4.5 output quality is set by the connected provider.";
- $("videoDuration").onchange=updateVideoProviderHint;
- updateRunwayAspectRatioOptions();updateVideoProviderHint();
+ updateRunwayAspectRatioOptions();
  $("videoJobInfo").textContent="Runway Gen-4.5 selected. No request has been submitted.";
 }
 async function generateVideo(){
