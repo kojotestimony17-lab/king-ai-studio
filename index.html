@@ -1463,19 +1463,16 @@ async function checkVideoStatus(videoId,provider){
  return readFunctionResponse(response);
 }
 function updateVideoProviderHint(){
- const runway=true;
- if(runway){const seconds=Number($("videoDuration").value)||5;const credits=seconds*12;const cost=(credits*0.01).toFixed(2);$("providerHint").textContent="Runway Dev Gen-4.5 list rate: 12 credits ($0.12) per second at 720p. This "+seconds+"-second clip is estimated at "+credits+" credits ($"+cost+"). Runway charges for a submitted generation; check your Runway Dev credit balance before submitting."}
- else $("providerHint").textContent="Agnes AI supports 4–12 second clips. Provider charges or credits may apply.";
+ const seconds=Number($("videoDuration").value)||5,credits=seconds*12,cost=(credits*0.01).toFixed(2);
+ $("providerHint").textContent="Runway Dev Gen-4.5 list rate: 12 credits ($0.12) per second at 720p. This "+seconds+"-second clip is estimated at "+credits+" credits ($"+cost+"). Runway charges for a submitted generation; check your Runway Dev credit balance before submitting.";
 }
 function changeVideoProvider(){
- const runway=true;
- $("videoDuration").innerHTML=runway?'<option value="5">5 seconds</option><option value="10">10 seconds</option>':'<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option>';
+ $("videoDuration").innerHTML='<option value="5">5 seconds</option><option value="10">10 seconds</option>';
  $("videoQuality").innerHTML='<option value="720p">720p</option>';
- $("qualityHint").textContent=runway?"Runway Gen-4.5 outputs 720p video.":"Runway Gen-4.5 output quality is set by the connected provider.";
+ $("qualityHint").textContent="Runway Gen-4.5 output quality is set by the connected provider.";
  $("videoDuration").onchange=updateVideoProviderHint;
- updateRunwayAspectRatioOptions();
- updateVideoProviderHint();
- $("videoJobInfo").textContent=runway?"Runway Gen-4.5 selected. No request has been submitted.":"Agnes AI selected. No request has been submitted.";
+ updateRunwayAspectRatioOptions();updateVideoProviderHint();
+ $("videoJobInfo").textContent="Runway Gen-4.5 selected. No request has been submitted.";
 }
 async function generateVideo(){
  const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value,provider="runway";
