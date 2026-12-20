@@ -289,6 +289,9 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 .nav-btn:hover,.tool-card:hover{transform:translateY(-2px)}
 @media(prefers-reduced-motion:reduce){.cosmic-stars,.cosmic-stars:before,.cosmic-stars:after,.cosmic-nebula,.cosmic-planet,.cosmic-shooting-star{animation:none!important}.nav-btn,.btn,.primary-btn{transition:none!important}}
 @media(max-width:760px){.cosmic-planet.p1{width:76px;height:76px;right:3%;top:12%}.cosmic-planet.p1:after{width:112px;height:28px;top:24px;left:-18px}.cosmic-planet.p2{width:45px;height:45px;left:2%;bottom:12%}}
+
+/* Screenshot-led 2D animator workspace */
+#view-animator .page-heading{margin-bottom:14px}#view-animator .animator-layout{grid-template-columns:minmax(0,1.45fr) minmax(370px,1fr);gap:12px;align-items:start}#view-animator .animator-library{padding:14px;background:#11162c;border-color:#35335f}#view-animator .anim-library-top{margin-bottom:16px}.anim-library-top .animator-panel-head h3{font-size:17px}.anim-library-top .animator-panel-head h3 span{font-size:11px;color:#aebbd0;font-weight:500;margin-left:6px}.anim-library-search{display:grid;grid-template-columns:1fr 145px;gap:8px;margin:10px 0}.anim-library-search input,.anim-library-search select{padding:10px 12px;font-size:12px}.anim-library-top .anim-library-filters{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}.anim-library-top .anim-library-filter{border:1px solid #41436c;background:#1a2140;color:#e7e8f6;border-radius:20px;padding:8px 13px;font-size:11px}.anim-library-top .anim-library-filter.active{background:#762df0;border-color:#8d55ff;color:#fff}.anim-starter-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;max-height:480px;overflow:auto;padding:2px}.anim-starter-card{min-width:0;border:1px solid #34385e;border-radius:10px;background:linear-gradient(150deg,#202644,#171d37);padding:5px;color:white;cursor:pointer;transition:.15s}.anim-starter-card:hover{border-color:#9b6cff;transform:translateY(-2px);box-shadow:0 5px 16px #0005}.anim-starter-card img{display:block;width:100%;height:112px;object-fit:contain;background:radial-gradient(ellipse,#34395d,#171d35);border-radius:7px}.anim-starter-card span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:10px;padding:5px 1px 2px}.anim-generator-block{border-top:1px solid #3b3b65;padding-top:14px}.anim-generator-block .animator-panel-head{margin-bottom:6px}.anim-generator-block textarea{min-height:75px}.anim-generator-block .anim-upload-box{padding:9px}.anim-generator-block .animator-generated{max-height:180px}.animator-stage-panel{padding:14px;background:#11162c;border-color:#35335f}.animator-stage-panel>.animator-panel-head{border-bottom:1px solid #39375e;padding-bottom:10px}.animator-stage-panel h3{font-size:16px}.animator-stage-wrap{background:#f5f6fb;border-color:#41436c;border-radius:8px}.animator-stage-wrap canvas{background:#f5f6fb}.animator-stage-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.animator-timeline{background:#10172c;border:1px solid #353b61;border-radius:12px;padding:12px;margin-top:14px}.anim-timeline-scroll{max-height:245px}.animator-library .animator-count{background:#28204b;border-radius:20px;padding:6px 9px}.animator-layout .animator-command-panel{margin:12px 0}.animator-layout .animator-audio-panel{margin-top:12px!important}@media(max-width:1100px){#view-animator .animator-layout{grid-template-columns:1fr}.anim-starter-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:620px){.anim-starter-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:360px}.anim-starter-card img{height:105px}.anim-library-search{grid-template-columns:1fr}.anim-library-top .anim-library-filters{overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}.anim-library-top .anim-library-filter{white-space:nowrap}}
 </style>
 </head><style>
 /* MagicLight-inspired engine shelves: catalogue only until each provider is integrated */
@@ -652,6 +655,17 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
  <div class="page-heading"><div><div class="eyebrow">IMAGINE · GENERATE · ANIMATE</div><h1>2D Animation Studio</h1><p>Describe anything you need. Generate your own characters, backgrounds, buildings and props, then arrange and animate them on your scene stage.</p></div></div>
  <div class="animator-layout">
   <aside class="card animator-library">
+   <div class="anim-library-top">
+    <div class="animator-panel-head"><div><h3>👥 Character Library <span id="animStarterCount">34 Starter Characters</span></h3><span class="small">Choose a ready-made character, then add it to your stage.</span></div><span class="animator-count">STARTER PACK</span></div>
+    <div class="anim-library-search"><input id="animStarterSearch" type="search" placeholder="⌕  Search characters..."><select id="animStarterStyle" aria-label="Filter by style"><option value="all">All Styles</option><option value="cartoon">Cartoon</option><option value="traditional">Traditional</option><option value="fantasy">Fantasy</option></select></div>
+    <div class="anim-library-filters" id="animStarterFilters" role="group" aria-label="Character categories">
+     <button type="button" class="anim-library-filter active" data-starter-category="All">All</button><button type="button" class="anim-library-filter" data-starter-category="People">People</button><button type="button" class="anim-library-filter" data-starter-category="Children">Children</button><button type="button" class="anim-library-filter" data-starter-category="Professionals">Professionals</button><button type="button" class="anim-library-filter" data-starter-category="Traditional">Traditional</button><button type="button" class="anim-library-filter" data-starter-category="Animals">Animals</button><button type="button" class="anim-library-filter" data-starter-category="Fantasy">Fantasy</button><button type="button" class="anim-library-filter" data-starter-category="Hero">Hero</button>
+    </div>
+    <div class="anim-starter-grid" id="animStarterGrid" aria-live="polite"></div>
+    <p class="field-hint">Select a character card to add it to the stage. These starter characters are included; generate as many additional designs as you need below.</p>
+   </div>
+   <div class="anim-generator-block">
+    <div class="animator-panel-head"><div><h3>✦ AI Character & Asset Generator</h3><span class="small">Create your own characters, backgrounds, buildings and props.</span></div><span class="animator-count">AI GENERATOR</span></div>
    <div class="animator-panel-head"><div><h3>AI Image Generator</h3><span class="small">Create every asset from your own prompt</span></div><span class="animator-count">FREE CLASSIC</span></div>
    <label for="animPrompt">What do you want to create?</label>
    <textarea id="animPrompt" rows="4" maxlength="600" placeholder="Example: An African mother sweeping the compound of a traditional Ghanaian home, full body, colourful 2D cartoon illustration…"></textarea>
@@ -659,7 +673,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     <div><label for="animAssetType">Asset type</label><select id="animAssetType"><option value="Character">Character</option><option value="Background">Background / Environment</option><option value="Building">Building</option><option value="Object">Object / Prop</option><option value="Vehicle">Vehicle</option><option value="Animal">Animal</option><option value="Other">Other</option></select></div>
     <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="black-and-white pencil character sketch">Black-and-white pencil sketch</option><option value="comic book illustration">Comic book</option></select></div>
    </div>
-   <div class="animator-character-library animator-prompt-first-note"><div class="animator-panel-head"><div><h3>Your characters, your imagination</h3><span class="small">No stock characters or repeated templates. Generate the exact character you describe above.</span></div></div><p class="field-hint">Example: “An African mother sweeping her compound, full-body colourful 2D cartoon, wearing a blue-and-gold kente cloth.” Your generated artwork will appear in Your generated assets and can be added to the stage.</p></div>
+   
    <div class="anim-upload-box">
     <h3>Upload your own character</h3>
     <p class="field-hint">Choose a PNG, JPG or WebP image. The studio checks that it is 2D artwork before adding it to the stage. 3D renders and photographs are not supported.</p>
@@ -671,6 +685,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <div class="message" id="animGenerateMessage" aria-live="polite">Write a prompt and generate your first character, place or object.</div>
    <div class="animator-generated-wrap"><div class="animator-panel-head"><h3>Sketch Characters & Asset Library</h3><span class="small" id="animAssetCount">0 created</span></div><div class="anim-library-filters" role="group" aria-label="Filter library"><button type="button" class="anim-library-filter active" data-anim-filter="all">All assets</button><button type="button" class="anim-library-filter" data-anim-filter="sketch">Pencil sketches</button><button type="button" class="anim-library-filter" data-anim-filter="character">All characters</button></div><div class="animator-generated" id="animGeneratedAssets"><span class="small">Your generated images will appear here.</span></div></div>
    <p class="field-hint">Images are generated with Google AI Studio. Usage limits and any charges depend on your Google AI Studio account and model availability.</p>
+   </div>
   </aside>
   <div class="card animator-stage-panel">
    <div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Drag your generated images into position</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animClear">Clear scene</button></div></div>
@@ -1822,6 +1837,41 @@ let animRigHandleDrag=null;
 const animCanvas=document.getElementById("animCanvas"),animCtx=animCanvas.getContext("2d");
 const animGenerated=[];
 let animLibraryFilter="all";
+let animStarterCategory="All";
+const animStarterPalettes=[["#f4bd55","#1672c5"],["#e85c9c","#3158b9"],["#53b6a2","#285c9b"],["#f0a45c","#e04b39"],["#e8c9a0","#55413a"],["#8b68e8","#4a2b9a"],["#e5a54a","#e77b21"],["#db9a73","#263e7c"]];
+const animStarterDefs=[
+["Kojo","Children","cartoon",0,"yellow tee and blue shorts"],["Ama","Children","cartoon",1,"school uniform and blue skirt"],["Yaw","Children","cartoon",2,"blue shirt and backpack"],["Abena","Children","cartoon",3,"pink dress"],["Mr Mensah","Professionals","cartoon",4,"business suit"],["Nurse Akua","Professionals","cartoon",5,"navy nurse uniform"],["Builder Kofi","Professionals","cartoon",6,"orange safety vest and hard hat"],["Police Officer","Professionals","cartoon",7,"blue police uniform"],["Dr Kwame","Professionals","cartoon",4,"white doctor coat"],["Chef Esi","Professionals","cartoon",3,"white chef uniform"],["Grandpa","People","traditional",4,"brown traditional robe"],["Market Woman","Traditional","traditional",3,"colourful kente dress and headwrap"],["Young Farmer","People","cartoon",2,"green shirt and dark trousers"],["Queen Mother","Traditional","traditional",6,"colourful traditional cloth and headwrap"],["Chief","Traditional","traditional",4,"white traditional robe"],["King","Traditional","fantasy",5,"royal red and gold robe and crown"],["Princess","Fantasy","fantasy",5,"purple royal gown and tiara"],["Super Hero","Hero","fantasy",2,"blue and red superhero suit and cape"],["Ninja","Hero","fantasy",7,"black ninja outfit"],["Pirate","Fantasy","fantasy",6,"pirate coat and hat"],["School Boy","Children","cartoon",0,"yellow shirt and blue trousers"],["School Girl","Children","cartoon",1,"pink school dress"],["Storyteller","People","traditional",4,"traditional cloth and sandals"],["African Mother","Traditional","traditional",3,"colourful kente cloth and headwrap"]
+];
+function animStarterSvg(name,palette,detail,index){
+ const skin=["#9a5736","#b96f46","#7b402c","#d08a5e"][index%4],hair="#201712",cloth=palette[0],pants=palette[1];
+ if(/lion|elephant|zebra|giraffe|monkey|rabbit|cat|dog|dinosaur|dragon/i.test(name)){
+  let animal='<ellipse cx="100" cy="112" rx="47" ry="32" fill="'+cloth+'" stroke="#302035" stroke-width="4"/><circle cx="143" cy="82" r="25" fill="'+cloth+'" stroke="#302035" stroke-width="4"/><path d="M130 63l-7 -22 20 15 15 -13 1 27" fill="'+cloth+'" stroke="#302035" stroke-width="4"/>';
+  if(name==="Elephant")animal+='<path d="M158 86q22 24 2 49q-14 9 -12 -5" fill="'+cloth+'" stroke="#302035" stroke-width="9"/>';
+  if(name==="Zebra")animal+='<path d="M65 85l12 48m13 -53l11 60m14 -58l8 49" stroke="#fff" stroke-width="7"/>';
+  if(name==="Giraffe")animal+='<path d="M130 70l-2 -35m22 35l9 -36" stroke="'+cloth+'" stroke-width="9"/><circle cx="128" cy="31" r="5" fill="#e6b34b"/><circle cx="161" cy="30" r="5" fill="#e6b34b"/>';
+  if(name==="Dragon")animal+='<path d="M62 98L30 67l6 42 -22 20 47 -8" fill="#db493f" stroke="#302035" stroke-width="4"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><ellipse cx="100" cy="180" rx="58" ry="8" fill="#000" opacity=".13"/>'+animal+'<path d="M78 136v34m50 -34v34" stroke="'+cloth+'" stroke-width="13" stroke-linecap="round"/><circle cx="151" cy="79" r="4" fill="#24151b"/><circle cx="138" cy="76" r="4" fill="#24151b"/><path d="M139 94q9 7 17 -1" fill="none" stroke="#302035" stroke-width="3" stroke-linecap="round"/></svg>';
+ }
+ const crown=detail.includes("crown")?'<path d="M72 48l8 -20 18 15 17 -17 14 22" fill="#f3bd45" stroke="#54351d" stroke-width="3"/>':'';
+ const hat=detail.includes("hard hat")?'<path d="M65 58q35 -45 70 0v8H65z" fill="#f39a26" stroke="#493023" stroke-width="4"/>':'';
+ const dress=/dress|gown|cloth|robe|kente|uniform|suit|coat/.test(detail);
+ const torso=dress?'<path d="M78 89l-22 68q44 22 88 0L122 89z" fill="'+cloth+'" stroke="#382334" stroke-width="4"/>':'<path d="M78 87q22 -13 44 0l11 57H67z" fill="'+cloth+'" stroke="#382334" stroke-width="4"/><path d="M79 142l-8 35h23l8 -35m8 0l8 35h23l-8 -35" fill="'+pants+'" stroke="#382334" stroke-width="4"/>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210"><ellipse cx="100" cy="197" rx="45" ry="7" fill="#000" opacity=".14"/><path d="M83 170l-4 22h20l7 -22m9 0l7 22h20l-7 -22" fill="'+pants+'" stroke="#33202a" stroke-width="4" stroke-linejoin="round"/><path d="M82 187h20q7 0 8 8H76q0 -6 6 -8m37 0h20q7 0 8 8h-34q0 -6 6 -8" fill="#fff" stroke="#33202a" stroke-width="3"/>'+torso+'<path d="M78 94l-20 38m64 -38l20 38" stroke="'+skin+'" stroke-width="13" stroke-linecap="round"/><circle cx="58" cy="133" r="8" fill="'+skin+'"/><circle cx="142" cy="133" r="8" fill="'+skin+'"/><rect x="91" y="70" width="18" height="23" rx="8" fill="'+skin+'"/><circle cx="100" cy="54" r="30" fill="'+skin+'" stroke="#382334" stroke-width="4"/><path d="M71 53q-4 -38 31 -34q31 -2 29 36q-10 -18 -20 -20q-20 18 -40 18" fill="'+hair+'" stroke="#241a1b" stroke-width="4"/><ellipse cx="89" cy="57" rx="4" ry="6" fill="#fff"/><ellipse cx="111" cy="57" rx="4" ry="6" fill="#fff"/><circle cx="90" cy="58" r="2.5" fill="#20151a"/><circle cx="112" cy="58" r="2.5" fill="#20151a"/><path d="M90 72q10 9 20 0" fill="none" stroke="#6d2d2b" stroke-width="3" stroke-linecap="round"/>'+crown+hat+'</svg>';
+}
+const animStarterAssets=animStarterDefs.map((d,i)=>({id:"starter-"+i,name:d[0],type:"Character",category:d[1],style:d[2],prompt:d[4],src:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(animStarterSvg(d[0],animStarterPalettes[d[3]],d[4],i)),isStarter:true}));
+animStarterAssets.push(...["Lion","Elephant","Zebra","Giraffe","Monkey","Rabbit","Cat","Dog","Dinosaur","Dragon"].map((n,i)=>({id:"starter-animal-"+i,name:n,type:"Animal",category:i===9?"Fantasy":"Animals",style:i===9?"fantasy":"cartoon",prompt:"Friendly illustrated "+n.toLowerCase(),src:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(animStarterSvg(n,animStarterPalettes[i%8],n,i+24)),isStarter:true})));
+function animRenderStarterLibrary(){
+ const host=document.getElementById("animStarterGrid");if(!host)return;host.innerHTML="";
+ const query=(document.getElementById("animStarterSearch")?.value||"").trim().toLowerCase(),style=document.getElementById("animStarterStyle")?.value||"all";
+ const visible=animStarterAssets.filter(a=>(animStarterCategory==="All"||a.category===animStarterCategory)&&(!query||a.name.toLowerCase().includes(query)||a.prompt.toLowerCase().includes(query))&&(style==="all"||a.style===style));
+ document.getElementById("animStarterCount").textContent=animStarterAssets.length+" Starter Characters";
+ visible.forEach(asset=>{const card=document.createElement("button");card.type="button";card.className="anim-starter-card";const img=document.createElement("img");img.src=asset.src;img.alt=asset.name;const label=document.createElement("span");label.textContent=asset.name;card.append(img,label);card.addEventListener("click",()=>animAddLayer(asset));host.appendChild(card)});
+ if(!visible.length){const empty=document.createElement("p");empty.className="small";empty.textContent="No characters match this search.";host.appendChild(empty)}
+}
+document.getElementById("animStarterSearch")?.addEventListener("input",animRenderStarterLibrary);
+document.getElementById("animStarterStyle")?.addEventListener("change",animRenderStarterLibrary);
+document.querySelectorAll("[data-starter-category]").forEach(button=>button.addEventListener("click",()=>{animStarterCategory=button.dataset.starterCategory;document.querySelectorAll("[data-starter-category]").forEach(b=>b.classList.toggle("active",b===button));animRenderStarterLibrary()}));
+
 /* Persistent in-studio image library: generated assets remain available after refresh. */
 let animLibraryDbPromise=null;
 function animOpenLibraryDb(){
@@ -2316,7 +2366,7 @@ document.getElementById("animPrevFrame").addEventListener("click",()=>animSetFra
 document.getElementById("animNextFrame").addEventListener("click",()=>animSetFrame(animCurrentFrame+1));
 document.getElementById("animOnionSkin").addEventListener("change",e=>{animOnionSkin=e.target.checked;animDraw()});
 
-animUpdateGenerated();animRestoreGenerated();animUpdateLayers();animSyncControls();animDraw();
+animRenderStarterLibrary();animUpdateGenerated();animRestoreGenerated();animUpdateLayers();animSyncControls();animDraw();
 
 
 /* AI Story-to-Film production planner */
