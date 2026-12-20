@@ -26,11 +26,11 @@ export const handler = async (event) => {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
-      throw new Error("Gemini API key is missing from Netlify.");
-    }
+    const requestedProvider = (() => { try { return JSON.parse(event.body || "{}").provider === "openai" ? "openai" : "gemini"; } catch { return "gemini"; } })();
+    const geminiApiKey = process.env.GEMINI_API_KEY;
+    const openaiApiKey = process.env.OPENAI_API_KEY;
+    if (requestedProvider === "openai" && !openaiApiKey) throw new Error("OpenAI API key is missing from Netlify.");
+    if (requestedProvider === "gemini" && !geminiApiKey) throw new Error("Gemini API key is missing from Netlify.");
 
     if (!supabaseUrl || !serviceKey) {
       throw new Error("Supabase server configuration is missing.");
@@ -138,68 +138,47 @@ export const handler = async (event) => {
 
     creditsReserved = true;
 
-    // Generate the story.
-    failureStage = "Gemini story generation";
-    const geminiUrl =
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
-    const geminiRequest = {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        contents: [{
-          parts: [{
-            text:
-              "Write a complete, original and engaging story in " +
-              language +
-              ". Include a clear beginning, middle and ending, " +
-              "interesting characters, dialogue, vivid scenes, " +
-              "and a meaningful lesson. Do not write a project brief.\n\n" +
-              "Story idea:\n" + prompt
-          }]
-        }],
-        generationConfig: {
-          temperature: 0.8,
-          maxOutputTokens: 4096
-        }
-      })
-    };
-
-    // Retry once when Gemini reports temporary overload or rate limiting.
-    let response;
-    let data;
-    for (let attempt = 0; attempt < 2; attempt++) {
-      response = await fetch(geminiUrl, geminiRequest);
-      data = await response.json().catch(() => ({}));
-
-      if (response.ok) break;
-
-      const geminiMessage = data.error?.message || "";
-      const temporaryCapacityIssue =
-        response.status === 429 ||
-        response.status === 503 ||
-        /high demand|overload|temporar(il)?y unavailable|resource exhausted/i.test(geminiMessage);
-
-      if (!temporaryCapacityIssue || attempt === 1) {
-        console.error("Gemini API error:", data);
-        throw new Error(
-          geminiMessage || "Gemini could not generate the story."
-        );
+    // Generate the story with the selected provider.
+    failureStage = requestedProvider === "openai" ? "OpenAI story generation" : "Gemini story generation";
+    const storyInstruction = "Write a complete, original and engaging story in " + language +
+      ". Include a clear beginning, middle and ending, interesting characters, dialogue, vivid scenes, and a meaningful lesson. Do not write a project brief.\\n\\nStory idea:\\n" + prompt;
+    let story = "";
+    if (requestedProvider === "openai") {
+      const response = await fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${openaiApiKey}` },
+        body: JSON.stringify({ model: "gpt-6.1-terra", input: storyInstruction, max_output_tokens: 4096 })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        console.error("OpenAI API error:", { status: response.status, error: data.error?.message });
+        throw new Error(data.error?.message || "OpenAI could not generate the story.");
       }
-
-      console.warn("Gemini is temporarily busy; retrying once.");
-      await new Promise(resolve => setTimeout(resolve, 900));
+      story = (data.output_text || data.output?.flatMap(item => item.content || []).map(part => part.text || "").join("\\n") || "").trim();
+    } else {
+      const geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + geminiApiKey;
+      const geminiRequest = {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: storyInstruction }] }], generationConfig: { temperature: 0.8, maxOutputTokens: 4096 } })
+      };
+      let response, data;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        response = await fetch(geminiUrl, geminiRequest);
+        data = await response.json().catch(() => ({}));
+        if (response.ok) break;
+        const geminiMessage = data.error?.message || "";
+        const temporaryCapacityIssue = response.status === 429 || response.status === 503 ||
+          /high demand|overload|temporar(il)?y unavailable|resource exhausted/i.test(geminiMessage);
+        if (!temporaryCapacityIssue || attempt === 1) {
+          console.error("Gemini API error:", data);
+          throw new Error(geminiMessage || "Gemini could not generate the story.");
+        }
+        console.warn("Gemini is temporarily busy; retrying once.");
+        await new Promise(resolve => setTimeout(resolve, 900));
+      }
+      if (!response?.ok) throw new Error(data?.error?.message || "Gemini could not generate the story.");
+      story = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("\\n").trim() || "";
     }
-
-    if (!response?.ok) {
-      throw new Error(data?.error?.message || "Gemini could not generate the story.");
-    }
-
-    const story = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("\n")
-      .trim();
 
     if (!story) {
       throw new Error("Gemini returned an empty story.");
