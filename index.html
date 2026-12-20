@@ -397,6 +397,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <div class="photo-rail" aria-label="Visual inspiration gallery"><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=85" alt="Story settings" loading="lazy"><figcaption>Story settings</figcaption></figure><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1000&q=85" alt="Folktale atmosphere" loading="lazy"><figcaption>Folktale atmosphere</figcaption></figure><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85" alt="Character worlds" loading="lazy"><figcaption>Character worlds</figcaption></figure></div>
 <div class="workspace-grid">
 <div class="card"><h3>✍️ Story details</h3>
+<label for="storyEngine">Story-writing engine</label><select id="storyEngine"><option value="gemini">Kingsley Story AI · Gemini</option><option value="openai">OpenAI · GPT-6.1 Terra</option></select><p class="small">Choose the engine for this story. OpenAI API usage is billed separately from ChatGPT.</p>
 <label for="storyTitle">Story title</label><input id="storyTitle" placeholder="The Magical Golden Drum">
 <label for="storyIdea">Describe your story idea</label><textarea id="storyIdea" placeholder="Describe the characters, setting, events and what you want the story to teach..."></textarea>
 <div class="form-grid">
@@ -1191,7 +1192,7 @@ async function generateStory(){
  $("storyResult").textContent="Your AI story is being created. Please wait.";showMessage("storyMessage","Connecting to the story generation service…");
  const prompt=["Write the complete original story, not an outline.","Title: "+title,"Idea: "+idea,"Language: "+$("storyLanguage").value,"Category: "+$("storyCategory").value,"Length: "+$("storyLength").value,"Tone: "+$("storyTone").value,"Include engaging characters, dialogue, vivid visual scenes, a clear beginning, middle and ending. For folktales, respect the cultural setting and include a meaningful lesson."].join("\n");
  try{
-  const data=await postFunction(API.story,{prompt,language:$("storyLanguage").value});
+  const data=await postFunction(API.story,{prompt,language:$("storyLanguage").value,provider:$("storyEngine").value});
   if(typeof data.story!=="string"||!data.story.trim())throw new Error("The story service did not return a story.");
   generatedStory=data.story.trim();$("storyResult").className="output-text";$("storyResult").innerHTML=renderStoryMarkdown(generatedStory);addGeneration();showMessage("storyMessage","Your story has been generated.","success");
  }catch(error){$("storyResult").textContent="Story generation failed.\n\n"+error.message+"\n\nCheck that your generate-story Netlify function is deployed and its AI provider key is configured.";showMessage("storyMessage",error.message,"error")}
