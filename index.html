@@ -572,10 +572,9 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     <div><label for="multiFilmLanguage">Spoken language</label><select id="multiFilmLanguage"><option value="Twi">Twi (Akan)</option><option value="English">English</option><option value="Ewe">Ewe</option><option value="Hausa">Hausa</option></select></div>
     <div><label for="multiFilmVoice">Character voice</label><select id="multiFilmVoice"><option value="female">Female</option><option value="male">Male</option></select></div>
    </div>
-   <label for="multiFilmCharacter">Character name</label><input id="multiFilmCharacter" maxlength="80" placeholder="e.g. Ama">
-   <label for="multiFilmDialogue">Dialogue or narration</label><textarea id="multiFilmDialogue" maxlength="500" placeholder="Write what the character should say in Twi. Keep each voice segment within 500 characters."></textarea>
-   <div class="field-hint">The connected Abena/Mobobi speech service currently supports English and Twi female/male voices, plus male voices for Ewe and Hausa.</div>
-   <div class="btn-row"><button class="btn btn-primary" id="multiFilmGenerate" onclick="generateMultilingualDialogue()">Generate character voice</button><button class="btn btn-secondary" onclick="saveMultilingualFilmProject()">Save scene plan</button></div>
+   <div class="section-heading" style="margin-top:16px"><div><h3>Cast and dialogue</h3><p class="small">Add up to 20 speaking characters. Give each character their own dialogue and voice.</p></div><span class="small" id="multiFilmCastCount">6 / 20</span></div>
+   <div id="multiFilmCastList" class="stack-list"></div>
+   <div class="btn-row"><button class="btn btn-secondary" type="button" id="multiFilmAddCharacter" onclick="addMultilingualCastMember()">＋ Add character</button><button class="btn btn-primary" type="button" id="multiFilmGenerateCast" onclick="generateMultilingualCast()">Generate all character voices</button><button class="btn btn-secondary" type="button" onclick="saveMultilingualCastPlan()">Save cast and story</button></div>
    <div class="message" id="multiFilmMessage" aria-live="polite"></div>
   </div>
   <div class="card">
@@ -905,6 +904,68 @@ function saveMultilingualFilmProject(){
  if(!title||!dialogue||!character){showMessage("multiFilmMessage","Enter a project title, character name and dialogue before saving.","error");return}
  const projects=readMultilingualFilmProjects();projects.push({title,dialogue,character,language:$("multiFilmLanguage").value,voice:$("multiFilmVoice").value,updatedAt:new Date().toISOString()});
  try{localStorage.setItem("kingsley_multilingual_films",JSON.stringify(projects.slice(-50)));renderMultilingualFilmProjects();showMessage("multiFilmMessage","Scene plan saved in this browser.","success")}catch(e){showMessage("multiFilmMessage","Could not save this scene plan in browser storage.","error")}
+}
+let multilingualCast=[];
+function renderMultilingualCast(){
+ const host=$("multiFilmCastList");if(!host)return;host.replaceChildren();
+ multilingualCast.forEach((member,index)=>{
+  const card=document.createElement("div");card.className="scene-card";card.style.marginBottom="10px";
+  const heading=document.createElement("div");heading.className="section-heading";
+  const title=document.createElement("strong");title.textContent="Character "+(index+1);
+  const remove=document.createElement("button");remove.type="button";remove.className="btn btn-secondary";remove.textContent="Remove";remove.disabled=multilingualCast.length<=1;remove.addEventListener("click",()=>{multilingualCast.splice(index,1);renderMultilingualCast()});
+  heading.append(title,remove);
+  const fields=document.createElement("div");fields.className="form-grid";
+  const nameWrap=document.createElement("div"),nameLabel=document.createElement("label"),name=document.createElement("input");nameLabel.textContent="Character name";name.placeholder="e.g. Ama";name.maxLength=80;name.value=member.name||"";name.addEventListener("input",()=>member.name=name.value);nameWrap.append(nameLabel,name);
+  const voiceWrap=document.createElement("div"),voiceLabel=document.createElement("label"),voice=document.createElement("select");voiceLabel.textContent="Voice";[["female","Female"],["male","Male"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;voice.append(o)});voice.value=member.voice||"female";voice.addEventListener("change",()=>member.voice=voice.value);voiceWrap.append(voiceLabel,voice);
+  fields.append(nameWrap,voiceWrap);
+  const dialogueLabel=document.createElement("label");dialogueLabel.textContent="Dialogue for "+(member.name||"this character");const dialogue=document.createElement("textarea");dialogue.maxLength=500;dialogue.rows=3;dialogue.placeholder="Enter this character's lines (up to 500 characters per character take).";dialogue.value=member.dialogue||"";dialogue.addEventListener("input",()=>{member.dialogue=dialogue.value;dialogueLabel.textContent="Dialogue for "+(member.name||"this character")}); 
+  const status=document.createElement("div");status.className="message";status.id="multiFilmCastStatus"+index;status.textContent=member.status||"Voice not generated yet.";
+  const audioHost=document.createElement("div");audioHost.id="multiFilmCastAudio"+index;if(member.audio){const audio=document.createElement("audio");audio.controls=true;audio.src=member.audio;audio.style.width="100%";audioHost.append(audio)}
+  card.append(heading,fields,dialogueLabel,dialogue,status,audioHost);host.append(card);
+ });
+ const count=$("multiFilmCastCount");if(count)count.textContent=multilingualCast.length+" / 20";
+ const add=$("multiFilmAddCharacter");if(add)add.disabled=multilingualCast.length>=20;
+}
+function addMultilingualCastMember(){
+ if(multilingualCast.length>=20)return;
+ multilingualCast.push({name:"",voice:"female",dialogue:"",audio:"",status:"Voice not generated yet."});renderMultilingualCast();
+}
+async function generateMultilingualCast(){
+ const language=$("multiFilmLanguage").value,button=$("multiFilmGenerateCast");
+ const ready=multilingualCast.filter(m=>m.name.trim()&&m.dialogue.trim());
+ if(!ready.length){showMessage("multiFilmMessage","Add at least one character with a name and dialogue.","error");return}
+ const invalid=ready.find(m=>["Ewe","Hausa"].includes(language)&&m.voice==="female");
+ if(invalid){showMessage("multiFilmMessage","The connected speech service offers male voices only for "+language+". Change "+invalid.name+"'s voice to male.","error");return}
+ button.disabled=true;$("multiFilmAddCharacter").disabled=true;
+ try{
+  let done=0;
+  for(let i=0;i<multilingualCast.length;i++){
+   const member=multilingualCast[i];if(!member.name.trim()||!member.dialogue.trim())continue;
+   const statusEl=$("multiFilmCastStatus"+i);if(statusEl)statusEl.textContent="Generating voice…";
+   try{
+    const created=await postFunction(API.audio,{text:member.dialogue.trim(),language,voice:member.voice});
+    if(!created.job_id)throw new Error("No narration job ID returned.");
+    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;
+    const token=sessionData.session?.access_token;if(!token)throw new Error("Please sign in again.");
+    const worker=await fetch("/.netlify/functions/generate-audio-background",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({job_id:created.job_id})});
+    if(!worker.ok&&worker.status!==202){const e=await readFunctionResponse(worker);throw new Error(e.error||"Could not start voice job.")}
+    let completed=null;
+    for(let attempt=0;attempt<120;attempt++){if(statusEl)statusEl.textContent="Generating "+member.name+" ("+(attempt+1)+"/120)…";await sleep(3000);const job=await getAudioJobStatus(created.job_id);if(job.status==="completed"){completed=job;break}if(job.status==="failed")throw new Error(job.error||"Speech provider could not complete this voice.")}
+    if(!completed||!completed.audio_base64)throw new Error("Voice generation timed out or returned no audio.");
+    member.audio="data:"+(completed.mime_type||"audio/wav")+";base64,"+completed.audio_base64;member.status="Voice generated successfully.";done++;
+    const audioHost=$("multiFilmCastAudio"+i);if(audioHost){const audio=document.createElement("audio");audio.controls=true;audio.src=member.audio;audio.style.width="100%";audioHost.replaceChildren(audio)}
+    if(statusEl)statusEl.textContent=member.status;
+   }catch(error){member.status="Failed: "+String(error.message||"Voice generation failed.");if(statusEl)statusEl.textContent=member.status}
+  }
+  showMessage("multiFilmMessage",done+" of "+ready.length+" character voice tracks generated. Each character has a separate audio track.","success");
+  if(done)addGeneration();
+ }finally{button.disabled=false;renderMultilingualCast()}
+}
+function saveMultilingualCastPlan(){
+ const title=$("multiFilmTitle").value.trim();if(!title){showMessage("multiFilmMessage","Enter a film or project title first.","error");return}
+ const cast=multilingualCast.filter(m=>m.name.trim()||m.dialogue.trim()).map(m=>({name:m.name,voice:m.voice,dialogue:m.dialogue}));
+ if(!cast.length){showMessage("multiFilmMessage","Add character names and dialogue before saving.","error");return}
+ try{const projects=readMultilingualFilmProjects();projects.push({title,language:$("multiFilmLanguage").value,cast,updatedAt:new Date().toISOString()});localStorage.setItem("kingsley_multilingual_films",JSON.stringify(projects.slice(-50)));renderMultilingualFilmProjects();showMessage("multiFilmMessage","Saved "+cast.length+" character(s) in this browser.","success")}catch(e){showMessage("multiFilmMessage","Could not save this cast plan.","error")}
 }
 async function generateMultilingualDialogue(){
  const text=$("multiFilmDialogue").value.trim(),language=$("multiFilmLanguage").value,voice=$("multiFilmVoice").value,character=$("multiFilmCharacter").value.trim(),button=$("multiFilmGenerate");
