@@ -486,7 +486,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <div class="workspace-grid">
 <div class="card"><h3>🎬 Create your video</h3>
 <label for="videoMode">Generation mode</label><select id="videoMode" onchange="changeVideoMode()"><option value="text">Text to Video</option><option value="image">Image to Video</option></select>
-<label>Video engine</label><div class="info-box">Runway · Gen-4.5</div><div class="field-hint" id="providerHint">Runway generation is billed by the provider. Check your Runway Dev balance before submitting.</div>
+<label>Video engine</label><div class="info-box">Runway · Gen-4.5</div>
 <label for="videoPrompt">Describe the video you want</label><textarea id="videoPrompt" placeholder="Example: A beautiful 3D animated African village at sunrise, children walking to school, warm cinematic lighting..."></textarea>
 <div id="imageUploadArea" hidden><label for="referenceImage">Upload a reference image</label><div class="file-drop"><p class="small">Choose a JPG, PNG or WebP image. Use an image you have permission to use.</p><input type="file" id="referenceImage" accept="image/png,image/jpeg,image/webp" onchange="previewReferenceImage()"><div id="referencePreview" class="small"></div></div></div>
 <div class="form-grid">
@@ -496,7 +496,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <div><label for="videoQuality">Quality</label><select id="videoQuality"><option value="720p">720p</option></select><div class="field-hint" id="qualityHint">Runway Gen-4.5 output quality is set by the connected provider.</div></div>
 </div>
 <label for="videoNegative">Things to avoid (optional)</label><input id="videoNegative" placeholder="Blurry image, distorted faces, text...">
-<div class="notice">This generator submits one short clip per request through Runway. Provider charges apply; check your Runway account before generating.</div>
+
 <button class="btn btn-primary btn-block" id="videoGenerate" style="margin-top:16px" onclick="generateVideo()">🎥 Generate Video</button>
 <div class="message" id="videoMessage" aria-live="polite"></div>
 </div>
