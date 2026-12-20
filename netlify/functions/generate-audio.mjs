@@ -22,6 +22,8 @@ export const handler = async (event) => {
     try { body = JSON.parse(event.body || "{}"); } catch { return reply(400, { error: "Invalid request." }); }
     const text = typeof body.text === "string" ? body.text.trim() : "";
     const language = String(body.language || "English").trim();
+    // Accept the studio selector value "Twi" as an alias for the provider label "Twi (Akan)".
+    const providerLanguage = language.toLowerCase() === "twi" ? "Twi (Akan)" : language;
     const requestedVoice = String(body.voice || "female").toLowerCase();
     if (!text) return reply(400, { error: "Please enter the narration text." });
     if (text.length > 500) return reply(400, { error: "Please use 500 characters or fewer per narration request." });
@@ -32,7 +34,7 @@ export const handler = async (event) => {
       "ewe": { male: "mawuli_ewe" },
       "hausa": { male: "abubakar_hau" }
     };
-    const languageVoices = voiceMap[language.toLowerCase()];
+    const languageVoices = voiceMap[providerLanguage.toLowerCase()];
     const voice = languageVoices?.[requestedVoice];
     if (!languageVoices) return reply(400, { error: "The current speech provider does not list " + language + ". Supported languages are English, Twi (Akan), Ewe and Hausa." });
     if (!voice) return reply(400, { error: "The selected voice is not available for " + language + ". Choose a supported voice and gender." });
@@ -45,7 +47,7 @@ export const handler = async (event) => {
       },
       body: JSON.stringify({
         user_id: user.id, status: "pending", narration_text: text,
-        language, voice
+        language: providerLanguage, voice
       })
     });
     const inserted = await insertResponse.json().catch(() => []);
