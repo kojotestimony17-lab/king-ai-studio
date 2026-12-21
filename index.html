@@ -486,7 +486,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   </div>
   <div class="field-hint" id="dramaProductionStatus" aria-live="polite">The package includes your script, cast, scene order, visual references, audio tracks, captions and mix settings.</div>
  </section>
- <div class="notice" id="engineStatus">Runway Gen-4.5 is the selected video engine. API access must be tested before production use. This workflow prepares and reviews scenes; no automatic provider fallback is enabled.</div>
+ <div class="notice" id="engineStatus">Choose PixVerse V6, Runway Gen-4.5 or Agnes AI. Provider connections remain unverified until their API tests or a successful video generation complete.</div>
 </div>
 <div class="workspace-grid">
 <div class="card"><h3>🎬 Create your video</h3>
@@ -1146,6 +1146,16 @@ async function postFunction(url,payload){
  if(!token)throw new Error("Please sign in before using this service.");
  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload)});
  return readFunctionResponse(response);
+}
+async function testAgnesApi(){
+ try{
+  const token=await getVideoAccessToken();
+  showMessage("authMessage","Checking Agnes API authentication. This uses a short text API check only; it does not generate a video.");
+  const response=await fetch(API.video,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action:"test_agnes"})});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result.ok!==true)throw new Error(result.error||"Agnes API check failed (HTTP "+response.status+").");
+  showMessage("authMessage","Agnes AI API authentication succeeded. No video was generated.","success");
+ }catch(error){showMessage("authMessage",error.message||"Agnes API check failed.","error")}
 }
 async function testRunwayApi(){
  try{
