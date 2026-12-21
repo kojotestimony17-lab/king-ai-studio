@@ -491,7 +491,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <div class="workspace-grid">
 <div class="card"><h3>🎬 Create your video</h3>
 <label for="videoMode">Generation mode</label><select id="videoMode" onchange="changeVideoMode()"><option value="text">Text to Video</option><option value="image">Image to Video</option></select>
-<label>Video engine</label><div class="info-box">Runway · Gen-4.5</div>
+<label for="videoProvider">Video engine</label><select id="videoProvider" onchange="changeVideoProvider()"><option value="fal" selected>fal.ai · PixVerse V6 (Budget)</option><option value="runway">Runway · Gen-4.5</option><option value="agnes">Agnes AI · 2.5 Flash</option></select><div class="field-hint" id="videoProviderHint">fal.ai PixVerse V6 · connection test pending. Generation is pay-per-use.</div>
 <label for="videoPrompt">Describe the video you want</label><textarea id="videoPrompt" placeholder="Example: A beautiful 3D animated African village at sunrise, children walking to school, warm cinematic lighting..."></textarea>
 <div id="imageUploadArea" hidden><label for="referenceImage">Upload a reference image</label><div class="file-drop"><p class="small">Choose a JPG, PNG or WebP image. Use an image you have permission to use.</p><input type="file" id="referenceImage" accept="image/png,image/jpeg,image/webp" onchange="previewReferenceImage()"><div id="referencePreview" class="small"></div></div></div>
 <div class="form-grid">
@@ -865,7 +865,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 /* KINGSLEY AI STUDIO */
 const SUPABASE_URL="https://qfppszrjwrnzqtihtclt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
-const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",lipSync:"/.netlify/functions/generate-multilingual-lipsync",runwayTest:"/.netlify/functions/test-runway"};
+const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",falVideo:"/.netlify/functions/generate-fal-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",lipSync:"/.netlify/functions/generate-multilingual-lipsync",runwayTest:"/.netlify/functions/test-runway"};
 
 let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects(),multiFilmAudioData="";
 
@@ -1638,12 +1638,12 @@ function useWorkflowScene(index){
  
 /* VIDEO GENERATOR */
 function updateRunwayAspectRatioOptions(){
- const runway=true;
+ const provider=$("videoProvider")?.value||"fal";
  const imageMode=$("videoMode").value==="image";
- const square=$("videoRatio").querySelector('option[value="1:1"]');
- if(!square)return;
- square.disabled=runway&&!imageMode;
- if(square.disabled&&$("videoRatio").value==="1:1")$("videoRatio").value="16:9";
+ const ratio=$("videoRatio");
+ const allowed=provider==="runway"?(imageMode?["16:9","9:16","1:1"]:["16:9","9:16"]):["16:9","9:16","1:1","4:3","3:4","21:9","2:3","3:2"];
+ Array.from(ratio.options).forEach(option=>{option.disabled=!allowed.includes(option.value)});
+ if(ratio.selectedOptions[0]?.disabled)ratio.value="16:9";
 }
 function changeVideoMode(){
  const imageMode=$("videoMode").value==="image";$("imageUploadArea").hidden=!imageMode;
@@ -1653,7 +1653,6 @@ function previewReferenceImage(){
  const file=$("referenceImage").files[0];referenceImageData="";referenceImageName="";$("referencePreview").textContent="";
  if(!file)return;
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){alert("Choose a JPG, PNG or WebP image.");$("referenceImage").value="";return}
- /* Keep the encoded request comfortably below typical function payload limits. */
  if(file.size>3*1024*1024){alert("Please choose an image smaller than 3 MB.");$("referenceImage").value="";return}
  const reader=new FileReader();
  reader.onload=()=>{referenceImageData=reader.result;referenceImageName=file.name;$("referencePreview").textContent="Selected: "+file.name};
@@ -1663,25 +1662,41 @@ function previewReferenceImage(){
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 async function checkVideoStatus(videoId,provider){
  const token=await getVideoAccessToken();
- const endpoint=provider==="runway"?API.runwayVideo:API.video;
+ const endpoint=provider==="runway"?API.runwayVideo:provider==="fal"?API.falVideo:API.video;
  const response=await fetch(endpoint+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
  return readFunctionResponse(response);
 }
-
 function changeVideoProvider(){
- $("videoDuration").innerHTML='<option value="5">5 seconds</option><option value="10">10 seconds</option>';
- $("videoQuality").innerHTML='<option value="720p">720p</option>';
- $("qualityHint").textContent="Runway Gen-4.5 output quality is set by the connected provider.";
+ const provider=$("videoProvider")?.value||"fal";
+ const duration=$("videoDuration"),quality=$("videoQuality");
+ if(provider==="fal"){
+  duration.innerHTML='<option value="5">5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option>';
+  quality.innerHTML='<option value="360p">360p · lowest cost</option><option value="540p">540p</option><option value="720p" selected>720p · recommended</option><option value="1080p">1080p</option>';
+  $("qualityHint").textContent="PixVerse V6 720p is about $0.045 per second without audio. Final cost depends on duration and quality.";
+  $("videoProviderHint").textContent="fal.ai PixVerse V6 · connection test pending. Budget text-to-video and image-to-video.";
+  $("videoJobInfo").textContent="PixVerse V6 selected. No request has been submitted.";
+ }else if(provider==="runway"){
+  duration.innerHTML='<option value="5">5 seconds</option><option value="10">10 seconds</option>';
+  quality.innerHTML='<option value="720p">720p</option>';
+  $("qualityHint").textContent="Runway Gen-4.5 output quality is set by the connected provider.";
+  $("videoProviderHint").textContent="Runway Gen-4.5 · API connection must be tested before use.";
+  $("videoJobInfo").textContent="Runway Gen-4.5 selected. No request has been submitted.";
+ }else{
+  duration.innerHTML='<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option>';
+  quality.innerHTML='<option value="720p">720p</option>';
+  $("qualityHint").textContent="Agnes video quality is determined by its API model.";
+  $("videoProviderHint").textContent="Agnes AI · existing API integration; connection test pending.";
+  $("videoJobInfo").textContent="Agnes AI selected. No request has been submitted.";
+ }
  updateRunwayAspectRatioOptions();
- $("videoJobInfo").textContent="Runway Gen-4.5 selected. No request has been submitted.";
 }
 async function generateVideo(){
- const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value,provider="runway";
+ const prompt=$("videoPrompt").value.trim(),mode=$("videoMode").value,provider=$("videoProvider")?.value||"fal";
  if(!prompt){showMessage("videoMessage","Describe the video you want to create.","error");return}
  if(mode==="image"&&!referenceImageData){showMessage("videoMessage","Upload a reference image for Image to Video.","error");return}
  const button=$("videoGenerate");button.disabled=true;button.textContent="Submitting video request…";
  $("videoPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Submitting your video request…</div>';
- $("videoActions").hidden=true;$("videoJobInfo").textContent="Connecting to Runway…";
+ $("videoActions").hidden=true;$("videoJobInfo").textContent="Connecting to "+(provider==="fal"?"fal.ai PixVerse V6":provider==="runway"?"Runway Gen-4.5":"Agnes AI")+"…";
  showMessage("videoMessage","Submitting your request. Do not close this page while the video is processing.");
  currentVideoUrl="";
  const payload={
@@ -1692,12 +1707,13 @@ async function generateVideo(){
  if(mode==="image"){payload.imageData=referenceImageData;payload.imageName=referenceImageName}
  try{
   /* Submit exactly once. The status checks below are GET requests only. */
-  const created=await postVideoFunction(provider==="runway"?API.runwayVideo:API.video,payload);
+  const endpoint=provider==="runway"?API.runwayVideo:provider==="fal"?API.falVideo:API.video;
+   const created=await postVideoFunction(endpoint,payload);
   const videoId=created.video_id||created.jobId||created.job_id||created.id;
   currentVideoUrl=extractMediaUrl(created,"video");
   if(!currentVideoUrl){
-   if(!videoId)throw new Error("Runway returned no video ID and no playable video URL.");
-   $("videoJobInfo").textContent="Your video is processing with Runway. Job ID: "+videoId;
+   if(!videoId)throw new Error("The selected video engine returned no video ID and no playable video URL.");
+   $("videoJobInfo").textContent="Your video is processing with "+(provider==="fal"?"fal.ai PixVerse V6":provider==="runway"?"Runway Gen-4.5":"Agnes AI")+". Job ID: "+videoId;
    let completed=false;
    for(let attempt=0;attempt<120;attempt++){
     await sleep(5000);
@@ -1713,11 +1729,11 @@ async function generateVideo(){
       (Number.isFinite(progress)&&statusData.progress!==null?" · "+progress+"% complete":"")+
       " · Check "+(attempt+1)+" of 120";
     if(["failed","error","cancelled"].includes(status)){
-     throw new Error(statusData.error||"Runway could not complete this video. Please check your Runway account.");
+     throw new Error(statusData.error||"The selected video engine could not complete this video. Please check its account and try again.");
     }
     const foundUrl=statusData.video_url||statusData.url||"";
     if(["completed","succeeded","success"].includes(status)){
-     if(!foundUrl)throw new Error("Runway marked the video complete but did not return a video URL.");
+     if(!foundUrl)throw new Error("The selected video engine completed the job but did not return a video URL.");
      currentVideoUrl=foundUrl;completed=true;break;
     }
     if(foundUrl){currentVideoUrl=foundUrl;completed=true;break}
