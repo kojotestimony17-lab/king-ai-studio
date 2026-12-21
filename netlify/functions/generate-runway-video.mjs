@@ -75,7 +75,7 @@ async function runwayRequest(path, apiKey, options = {}) {
 function safeError(error) {
   const message = String(error?.message || "Unknown Runway error.");
   if (/insufficient.{0,40}credits|not enough credits|credits? (are )?(too low|exhausted|unavailable)/i.test(message)) {
-    return "Runway account has insufficient credits. Please check your Runway balance or billing before trying again.";
+    return "Kingsley AI Studio couldn't generate this video because the selected video service has insufficient generation credits. Please try another available video engine or contact our studio team for assistance.";
   }
   return message
     .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
@@ -172,7 +172,7 @@ export const handler = async (event) => {
     const details = safeError(error);
     console.error("Runway video function error:", details);
     if (/insufficient.{0,40}credits|not enough credits|credits? (are )?(too low|exhausted|unavailable)/i.test(details)) {
-      return reply(402, { error: "Runway account has insufficient credits. Please check your Runway balance or billing before trying again." });
+      return reply(402, { error: "Kingsley AI Studio couldn't generate this video because the selected video service has insufficient generation credits. Please try another available video engine or contact our studio team for assistance." });
     }
     return reply(502, { error: "Runway video request failed.", details });
   }
