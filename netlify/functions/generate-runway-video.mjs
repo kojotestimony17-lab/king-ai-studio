@@ -73,7 +73,11 @@ async function runwayRequest(path, apiKey, options = {}) {
 }
 
 function safeError(error) {
-  return String(error?.message || "Unknown Runway error.")
+  const message = String(error?.message || "Unknown Runway error.");
+  if (/insufficient.{0,40}credits|not enough credits|credits? (are )?(too low|exhausted|unavailable)/i.test(message)) {
+    return "Runway account has insufficient credits. Please check your Runway balance or billing before trying again.";
+  }
+  return message
     .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
     .replace(/(api[_ -]?key|token|secret)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
     .slice(0, 500);
@@ -162,11 +166,14 @@ export const handler = async (event) => {
       status,
       progress: ["succeeded", "completed"].includes(status) ? 100 : 0,
       video_url: videoUrl,
-      error: failed ? (task.failure || task.failureCode || "Runway could not complete this video. Check your Runway account.") : null
+      error: failed ? safeError({ message: task.failure || task.failureCode || "Runway could not complete this video. Check your Runway account." }) : null
     });
   } catch (error) {
     const details = safeError(error);
     console.error("Runway video function error:", details);
+    if (/insufficient.{0,40}credits|not enough credits|credits? (are )?(too low|exhausted|unavailable)/i.test(details)) {
+      return reply(402, { error: "Runway account has insufficient credits. Please check your Runway balance or billing before trying again." });
+    }
     return reply(502, { error: "Runway video request failed.", details });
   }
 };
