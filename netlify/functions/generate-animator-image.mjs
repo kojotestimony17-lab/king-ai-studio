@@ -4,6 +4,16 @@ export default async (request) => {
     "cache-control": "no-store"
   };
   const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
+  const safeProviderError = (providerName, status, detail) => {
+    const message = String(detail || "").toLowerCase();
+    if (status === 429 || /quota|rate.?limit|free.?tier|exhausted balance|user is locked|insufficient.*credit|billing/.test(message)) {
+      return providerName + " is temporarily unavailable because its usage limit or balance has been reached. Please choose another image provider or try again later.";
+    }
+    if (status === 401 || status === 403 || /api.?key|unauthorized|forbidden|permission denied/.test(message)) {
+      return providerName + " could not authorize this request. Please contact the studio administrator.";
+    }
+    return providerName + " could not generate the image right now. Please try again or choose another provider.";
+  };
   if (request.method !== "POST") return reply(405, { error: "Use POST to generate an image." });
 
   const provider = String((await request.clone().json().catch(() => ({}))).provider || "gemini").toLowerCase();
@@ -38,13 +48,13 @@ export default async (request) => {
         body: JSON.stringify({ prompt: imagePrompt, num_steps: 4 })
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.success === false) return reply(response.status === 429 ? 429 : 502, { error: data?.errors?.[0]?.message || "Cloudflare Workers AI image generation failed (HTTP " + response.status + ")." });
+      if (!response.ok || data?.success === false) return reply(response.status === 429 ? 429 : 502, { error: safeProviderError("Cloudflare", response.status, data?.errors?.[0]?.message) });
       const result = data?.result || {};
       const b64 = result.image || result.images?.[0] || "";
       if (typeof b64 !== "string" || !b64) return reply(502, { error: "Cloudflare returned no image data." });
       return reply(200, { image: b64.startsWith("data:") ? b64 : "data:image/png;base64," + b64, provider: "cloudflare", model: cfModel });
     } catch (error) {
-      return reply(502, { error: "Image provider request failed: " + String(error?.message || error) });
+      return reply(502, { error: safeProviderError("Cloudflare", 502, error?.message) });
     }
   }
 
@@ -59,8 +69,8 @@ export default async (request) => {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const detail = data?.error?.message || "Google image generation failed (HTTP " + response.status + ").";
-      return reply(response.status === 429 ? 429 : 502, { error: detail });
+      const detail = data?.error?.message || "";
+      return reply(response.status === 429 ? 429 : 502, { error: safeProviderError("Gemini", response.status, detail) });
     }
     const parts = data?.candidates?.[0]?.content?.parts || [];
     const imagePart = parts.find(part => part.inlineData?.data || part.inline_data?.data);
@@ -69,6 +79,6 @@ export default async (request) => {
     const mimeType = inline.mimeType || inline.mime_type || "image/png";
     return reply(200, { image: "data:" + mimeType + ";base64," + inline.data, model: "gemini-2.5-flash-image" });
   } catch (error) {
-    return reply(502, { error: "Could not connect to Google AI Studio: " + String(error?.message || error) });
+    return reply(502, { error: safeProviderError("Gemini", 502, error?.message) });
   }
 };
