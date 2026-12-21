@@ -674,8 +674,8 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="black-and-white pencil character sketch">Black-and-white pencil sketch</option><option value="comic book illustration">Comic book</option></select></div>
    </div>
    <div class="form-grid">
-    <div><label for="animImageProvider">Image provider</label><select id="animImageProvider"><option value="gemini">Google Gemini · 2.5 Flash Image</option><option value="cloudflare">Cloudflare · FLUX.1 Schnell</option></select></div>
-    <div><label for="animProviderNote">Provider status</label><div id="animProviderNote" class="field-hint">Gemini credentials configured · live generation test pending</div></div>
+    <div><label for="animImageProvider">Image provider</label><select id="animImageProvider"><option value="fal" selected>fal.ai · FLUX.1 Schnell (Primary)</option><option value="cloudflare">Cloudflare · FLUX.1 Schnell</option><option value="gemini">Google Gemini · 2.5 Flash Image (Optional)</option></select></div>
+    <div><label for="animProviderNote">Provider status</label><div id="animProviderNote" class="field-hint">fal.ai selected · live generation test pending</div></div>
    </div>
    
    <div class="anim-upload-box">
@@ -688,7 +688,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <button class="btn btn-primary btn-block" id="animGenerate">✦ Generate image</button>
    <div class="message" id="animGenerateMessage" aria-live="polite">Write a prompt and generate your first character, place or object.</div>
    <div class="animator-generated-wrap"><div class="animator-panel-head"><h3>Sketch Characters & Asset Library</h3><span class="small" id="animAssetCount">0 created</span></div><div class="anim-library-filters" role="group" aria-label="Filter library"><button type="button" class="anim-library-filter active" data-anim-filter="all">All assets</button><button type="button" class="anim-library-filter" data-anim-filter="sketch">Pencil sketches</button><button type="button" class="anim-library-filter" data-anim-filter="character">All characters</button></div><div class="animator-generated" id="animGeneratedAssets"><span class="small">Your generated images will appear here.</span></div></div>
-   <p class="field-hint">Choose Gemini, fal.ai or Cloudflare above. Provider availability and charges depend on your account and successful live tests.</p>
+   <p class="field-hint">fal.ai is the primary image provider. Cloudflare is the alternative. Gemini remains available as an optional provider.</p>
    </div>
   </aside>
   <div class="card animator-stage-panel">
@@ -2222,7 +2222,7 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
  const prompt=document.getElementById("animPrompt").value.trim(),type=document.getElementById("animAssetType").value,style=document.getElementById("animArtStyle").value;
  if(!prompt){animGenerateMessage("Describe the image you want to create first.",true);return}
  const wait=12000-(Date.now()-animLastImageRequest);
- if(wait>0){animGenerateMessage("Please wait "+Math.ceil(wait/1000)+" seconds before sending another Google image request.",true);return}
+ if(wait>0){animGenerateMessage("Please wait "+Math.ceil(wait/1000)+" seconds before sending another image request.",true);return}
  const isSketch=/pencil|sketch/i.test(style);
  let detailedPrompt=prompt+". "+(isSketch?"traditional black-and-white graphite pencil character sketch, hand-drawn on clean white paper, visible pencil strokes, delicate cross-hatching and varied line weight, monochrome grayscale only, no colour, no paint, no 3D, professional character concept art.":" "+style+", high-quality 2D animation artwork, clear shapes, appealing colours.");
  if(type==="Character")detailedPrompt+=" Show one complete character from head to toe, centered in a readable neutral standing pose, isolated against a simple clean plain white background. Keep the full silhouette visible with hands and feet inside the frame. No text, no labels, no collage."+(isSketch?" Use confident clean pencil contour lines and detailed facial features, clothing folds, hair texture and anatomy.":"");
@@ -2231,12 +2231,13 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
  const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Sending your image request to the selected provider. This may take a little while.");
  try{
   animLastImageRequest=Date.now();
-  const providerChoice=document.getElementById("animImageProvider")?.value||"gemini";
-  const provider=providerChoice==="cloudflare"?"cloudflare":"gemini"; const model=""; const providerLabel=providerChoice==="cloudflare"?"Cloudflare Workers AI":"Google Gemini";
+  const providerChoice=document.getElementById("animImageProvider")?.value||"fal";
+  const provider=["fal","cloudflare","gemini"].includes(providerChoice)?providerChoice:"fal";
+  const model=""; const providerLabel=provider==="fal"?"fal.ai":provider==="cloudflare"?"Cloudflare Workers AI":"Google Gemini";
   const response=await fetch("/.netlify/functions/generate-animator-image",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:detailedPrompt,type,style,provider,model})});
   const result=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(result.error||"Google image generation failed (HTTP "+response.status+").");
-  if(!result.image||!result.image.startsWith("data:image/"))throw new Error("Google did not return a usable image. Please try another prompt.");
+  if(!response.ok)throw new Error(result.error||providerLabel+" image generation failed (HTTP "+response.status+").");
+  if(!result.image||!result.image.startsWith("data:image/"))throw new Error(providerLabel+" did not return a usable image. Please try another prompt.");
   const asset={name:prompt.length>42?prompt.slice(0,39)+"…":prompt,type,src:result.image,style,isSketch};
   try{await animSaveLibraryAsset(asset)}catch(saveError){console.warn("Animator image library save failed:",saveError)}
   animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);
