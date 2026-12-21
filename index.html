@@ -313,9 +313,9 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <button class="nav-btn" data-view="assets"><span class="nav-icon">▧</span><span class="nav-copy">Asset library</span></button>
 <div class="side-label">STORY & FILM</div>
 <button class="nav-btn" data-view="story"><span class="nav-icon">✎</span><span class="nav-copy">Story writer</span></button>
-<button class="nav-btn nav-featured" data-view="story-video" onclick="showView('story-video');document.getElementById('shortDramaStudio').scrollIntoView({behavior:'smooth',block:'start'})"><span class="nav-icon">◈</span><span class="nav-copy">Short Drama Studio</span><span class="nav-tag">NEW</span></button>
-<button class="nav-btn" data-view="story-video" onclick="openCreationMode('Story to Video','text')"><span class="nav-icon">▤</span><span class="nav-copy">Story to Video</span></button>
-<button class="nav-btn" data-view="story-video" onclick="openCreationMode('Storyboard','text')"><span class="nav-icon">▦</span><span class="nav-copy">Storyboard editor</span></button>
+<button class="nav-btn nav-featured" data-view="short-drama"><span class="nav-icon">◈</span><span class="nav-copy">Short Drama Studio</span><span class="nav-tag">NEW</span></button>
+<button class="nav-btn" data-view="story-video"><span class="nav-icon">▤</span><span class="nav-copy">Story to Video</span></button>
+<button class="nav-btn" data-view="storyboard"><span class="nav-icon">▦</span><span class="nav-copy">Storyboard editor</span></button>
 <button class="nav-btn nav-featured" data-view="story-film"><span class="nav-icon">🎞</span><span class="nav-copy">AI Story-to-Film Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn" data-view="trailer" onclick="openCreationMode('Trailer Maker','text')"><span class="nav-icon">▣</span><span class="nav-copy">Trailer studio</span></button>
 <button class="nav-btn" data-view="dual-drama" onclick="openCreationMode('Dual Drama','text')"><span class="nav-icon">◉</span><span class="nav-copy">Dual drama</span></button>
@@ -514,7 +514,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 </section>
 
 
-<section class="view" id="view-story-video">
+<section class="view" id="view-short-drama">
 <div class="page-heading"><div><div class="eyebrow">SCRIPT TO SCENES</div><h1>Story to Video</h1><p>Build a complete scene plan from your story, then send approved scenes individually to the connected short-clip video engine.</p></div></div>
 <div class="photo-rail" aria-label="Visual inspiration gallery"><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=85" alt="" loading="lazy"><figcaption>Scene one</figcaption></figure><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=85" alt="" loading="lazy"><figcaption>Scene two</figcaption></figure><figure class="photo-rail-card"><img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=1000&q=85" alt="" loading="lazy"><figcaption>Scene three</figcaption></figure></div>
 <div id="shortDramaStudio" class="card workflow-card">
@@ -534,7 +534,22 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
  <label for="dramaScript">Screenplay · edit anything before storyboarding</label><textarea id="dramaScript" maxlength="12000" style="min-height:260px" placeholder="Your generated screenplay will appear here, with scene headings, action and character dialogue. You can also write or paste your own script."></textarea>
  <div class="workflow-actions"><button class="btn btn-secondary" type="button" onclick="saveShortDrama()">Save screenplay</button><button class="btn btn-secondary" type="button" onclick="downloadShortDrama()">Download screenplay</button></div>
  <div class="notice">Text generation uses the existing Frameza AI Story service and its configured story credit cost when you press Generate. No video is generated automatically. Video generation is available through the provider selector in AI Video Studio, but provider access must be tested before it is described as connected. MagicLight's Seedance models are not integrated into Frameza AI yet.</div>
-</div><div id="storyWorkflowHost"></div>
+</div>
+</section>
+<section class="view" id="view-story-video">
+ <div class="page-heading"><div><div class="eyebrow">SCRIPT TO VIDEO</div><h1>Story to Video</h1><p>Turn a written story into scenes, review the cast and prepare each scene for video generation.</p></div></div>
+ <div id="storyWorkflowHost"></div>
+ <div class="notice">Story-to-video planning is separate from screenplay writing and storyboard editing. Actual clip generation uses connected engines and their available credits.</div>
+</section>
+<section class="view" id="view-storyboard">
+ <div class="page-heading"><div><div class="eyebrow">VISUAL PRE-PRODUCTION</div><h1>Storyboard Editor</h1><p>Create and edit a sequence of visual scenes independently of the story and drama workspaces.</p></div></div>
+ <div class="card workflow-card">
+  <label for="standaloneStoryboardScript">Paste or write your scene outline</label>
+  <textarea id="standaloneStoryboardScript" rows="7" placeholder="Write each scene in a separate paragraph..."></textarea>
+  <div class="workflow-actions"><button class="btn btn-primary" type="button" onclick="createStandaloneStoryboard()">Create storyboard</button><button class="btn btn-secondary" type="button" onclick="clearStandaloneStoryboard()">Clear</button></div>
+  <div class="message" id="standaloneStoryboardMessage" aria-live="polite"></div>
+  <div id="standaloneStoryboardScenes" class="scene-list"><p class="small">Your storyboard scenes will appear here.</p></div>
+ </div>
 </section>
 <section class="view" id="view-trailer">
 <div class="page-heading"><div><div class="eyebrow">CINEMATIC PROMOTION</div><h1>Trailer Maker</h1><p>Plan a short promotional trailer as a sequence of individual cinematic shots.</p></div></div>
@@ -881,9 +896,9 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio",video:"AI Video Studio","story-video":"Story & Storyboard Studio",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
+ const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio","short-drama":"Short Drama Studio",storyboard:"Storyboard Editor",video:"AI Video Studio","story-video":"Story to Video",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Frameza AI";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
- if(name==="long-form")renderLongFormProjects();if(name==="multilingual-film")renderMultilingualFilmProjects();if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
+ if(name==="story-video")$("storyWorkflowHost").appendChild($("storyWorkflow"));if(name==="long-form")renderLongFormProjects();if(name==="multilingual-film")renderMultilingualFilmProjects();if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
@@ -1029,12 +1044,34 @@ function handoffDualDrama(){
  $("videoModeNotice").hidden=false;$("videoPrompt").scrollIntoView({behavior:"smooth",block:"center"});
 }
 function openCreationMode(label,mode){
- const routes={"Story to Video":"story-video","Trailer Maker":"trailer","Dual Drama":"dual-drama","Storyboard":"story-video","AI Image":"ai-image","Motion Video":"motion","Movie Video":"movie"};
+ const routes={"Story to Video":"story-video","Trailer Maker":"trailer","Dual Drama":"dual-drama","Storyboard":"storyboard","AI Image":"ai-image","Motion Video":"motion","Movie Video":"movie"};
  const route=routes[label]||"video";
  showView(route);
  if(route==="video"){ $("videoMode").value=mode;changeVideoMode(); }
  if(route==="story-video")$("storyWorkflowHost").appendChild($("storyWorkflow"));
  if(label==="Storyboard")$("topTitle").textContent="Storyboard Planner";
+}
+let standaloneStoryboardScenes=[];
+function createStandaloneStoryboard(){
+ const script=$("standaloneStoryboardScript").value.trim();
+ if(!script){showMessage("standaloneStoryboardMessage","Write or paste a scene outline first.","error");return}
+ const parts=script.split(/\\n\\s*\\n/).map(x=>x.trim()).filter(Boolean);
+ standaloneStoryboardScenes=parts.map((text,index)=>({title:"Scene "+(index+1),text}));
+ if(!standaloneStoryboardScenes.length)standaloneStoryboardScenes=[{title:"Scene 1",text:script}];
+ renderStandaloneStoryboard();
+ showMessage("standaloneStoryboardMessage",standaloneStoryboardScenes.length+" storyboard scene(s) created. Edit each scene below.","success");
+}
+function renderStandaloneStoryboard(){
+ const host=$("standaloneStoryboardScenes");host.replaceChildren();
+ standaloneStoryboardScenes.forEach((scene,index)=>{
+  const card=document.createElement("div");card.className="info-box";
+  const heading=document.createElement("strong");heading.textContent=scene.title;card.appendChild(heading);
+  const edit=document.createElement("textarea");edit.rows=4;edit.value=scene.text;edit.setAttribute("aria-label",scene.title+" description");
+  edit.addEventListener("input",()=>{standaloneStoryboardScenes[index].text=edit.value});card.appendChild(edit);host.appendChild(card);
+ });
+}
+function clearStandaloneStoryboard(){
+ $("standaloneStoryboardScript").value="";standaloneStoryboardScenes=[];$("standaloneStoryboardScenes").innerHTML='<p class="small">Your storyboard scenes will appear here.</p>';$("standaloneStoryboardMessage").textContent="";
 }
 function toggleMenu(){$("sidebar").classList.toggle("open")}
 function updateDashboardStats(){
