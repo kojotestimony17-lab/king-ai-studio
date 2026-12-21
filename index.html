@@ -674,7 +674,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="black-and-white pencil character sketch">Black-and-white pencil sketch</option><option value="comic book illustration">Comic book</option></select></div>
    </div>
    <div class="form-grid">
-    <div><label for="animImageProvider">Image provider</label><select id="animImageProvider"><option value="gemini">Google Gemini · 2.5 Flash Image</option><option value="fal">fal.ai · FLUX.1 Schnell</option><option value="fal-z">fal.ai · Z Image Turbo</option><option value="cloudflare">Cloudflare · FLUX.1 Schnell</option></select></div>
+    <div><label for="animImageProvider">Image provider</label><select id="animImageProvider"><option value="gemini">Google Gemini · 2.5 Flash Image</option><option value="cloudflare">Cloudflare · FLUX.1 Schnell</option></select></div>
     <div><label for="animProviderNote">Provider status</label><div id="animProviderNote" class="field-hint">Gemini credentials configured · live generation test pending</div></div>
    </div>
    
@@ -2232,9 +2232,7 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
  try{
   animLastImageRequest=Date.now();
   const providerChoice=document.getElementById("animImageProvider")?.value||"gemini";
-  const provider=providerChoice==="fal"||providerChoice==="fal-z"?"fal":providerChoice==="cloudflare"?"cloudflare":"gemini";
-  const model=providerChoice==="fal-z"?"z-image-turbo":"";
-  const providerLabel=providerChoice==="gemini"?"Google Gemini":providerChoice==="cloudflare"?"Cloudflare Workers AI":providerChoice==="fal-z"?"fal.ai Z Image Turbo":"fal.ai FLUX.1 Schnell";
+  const provider=providerChoice==="cloudflare"?"cloudflare":"gemini"; const model=""; const providerLabel=providerChoice==="cloudflare"?"Cloudflare Workers AI":"Google Gemini";
   const response=await fetch("/.netlify/functions/generate-animator-image",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:detailedPrompt,type,style,provider,model})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Google image generation failed (HTTP "+response.status+").");
