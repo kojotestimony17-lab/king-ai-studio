@@ -1524,8 +1524,14 @@ function renderWorkflowScenes(){
   [4,5,6,8,10,12].forEach(seconds=>{const option=document.createElement("option");option.value=String(seconds);option.textContent=seconds+" seconds";duration.appendChild(option)});
   duration.value=String(scene.duration||10);
   duration.addEventListener("change",()=>{const previous=scene.duration||10;scene.duration=Number(duration.value);const limit=Number($("workflowMaxDuration").value)||300;if(getWorkflowPlannedDuration()>limit){scene.duration=previous;duration.value=String(previous);showMessage("workflowMessage","That change would exceed the "+limit+"-second finished-video limit.","error")}updateWorkflowDurationSummary()});
+  if(!scene.review)scene.review={characters:false,layout:false,motion:false};
+  const qualityGate=document.createElement("div");qualityGate.className="info-box";
+  const qualityTitle=document.createElement("strong");qualityTitle.textContent="Pre-generation quality gate";qualityGate.appendChild(qualityTitle);
+  const qualityHint=document.createElement("div");qualityHint.className="field-hint";qualityHint.textContent="Confirm each item after reviewing the scene. This is a manual checklist, not automatic AI video inspection.";qualityGate.appendChild(qualityHint);
+  const checks=[["characters","Character identity, face, outfit and reference image are correct."],["layout","Object positions, room layout and foreground/background depth are clear."],["motion","The action is physically possible and object contact is described."]];
+  checks.forEach(([key,labelText])=>{const label=document.createElement("label");label.style.display="flex";label.style.alignItems="center";label.style.gap="9px";label.style.fontWeight="600";const box=document.createElement("input");box.type="checkbox";box.style.width="auto";box.checked=Boolean(scene.review[key]);box.addEventListener("change",()=>{scene.review[key]=box.checked;use.disabled=!checks.every(([k])=>scene.review[k]);});label.append(box,document.createTextNode(labelText));qualityGate.appendChild(label);});
   const actions=document.createElement("div");actions.className="workflow-actions";
-  const use=document.createElement("button");use.type="button";use.className="btn btn-primary";use.textContent="Use this scene in video generator";
+  const use=document.createElement("button");use.type="button";use.className="btn btn-primary";use.textContent="Use this scene in video generator";use.disabled=!checks.every(([k])=>scene.review[k]);
   use.addEventListener("click",()=>useWorkflowScene(index));
   const up=document.createElement("button");up.type="button";up.className="btn btn-secondary";up.textContent="Move up";up.disabled=index===0;
   up.addEventListener("click",()=>{[workflowScenes[index-1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index-1]];renderWorkflowScenes()});
@@ -1533,7 +1539,7 @@ function renderWorkflowScenes(){
   down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
   remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
-  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,timelinePanel,audioPanel,captionPanel,editControls,durationLabel,duration,actions);root.appendChild(card);
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,qualityGate,timelinePanel,audioPanel,captionPanel,editControls,durationLabel,duration,actions);root.appendChild(card);
  });
  updateWorkflowDurationSummary();
 }
