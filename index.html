@@ -466,6 +466,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <button class="btn btn-secondary" type="button" onclick="saveDramaCast()">Save cast library</button>
  </div>
  <div class="field-hint">Cast profiles are saved in this browser. Add a character once, then reuse the same appearance and voice notes in future drama projects on this device.</div>
+ <section class="info-box" style="margin-top:14px"><strong>🔒 Production continuity rules</strong><p class="small">These rules are added to storyboard and video prompts. They guide the video model but cannot guarantee perfect physics or automatically detect every defect.</p><label for="dramaContinuityNotes">Project-wide visual continuity notes</label><textarea id="dramaContinuityNotes" rows="3" style="min-height:75px" placeholder="Example: Ama always wears the same yellow dress; the blue pickup stays beside the mango tree; the kitchen door is on the left."></textarea><div class="field-hint">Keep recurring clothing, props, set layout and screen direction consistent across all scenes.</div></section>
  <div id="workflowCharacters" class="character-list"><p class="small">No characters added yet. Add descriptions to help keep your cast consistent between scenes.</p></div>
  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap">
   <h3 style="margin:0">Storyboard scenes</h3><span class="small" id="workflowSceneCount">0 scenes</span>
@@ -1307,13 +1308,19 @@ function buildWorkflowStoryboard(){
   parts=[];
   for(let i=0;i<sentences.length;i+=3)parts.push(sentences.slice(i,i+3).join(" ").trim());
  }
- workflowScenes=parts.map((text,index)=>({title:"Scene "+(index+1),text,duration:10,camera:"Wide establishing shot",framing:"16:9 landscape",movement:"Slow cinematic push-in",lighting:"Natural cinematic lighting",location:"",emotion:"",imageData:""}));
+ workflowScenes=parts.map((text,index)=>({title:"Scene "+(index+1),text,duration:10,camera:"Wide establishing shot",framing:"16:9 landscape",movement:"Static locked shot",lighting:"Natural cinematic lighting",location:"",emotion:"",actionNotes:"",objectAnchors:"",continuityNotes:"",imageData:""}));
  renderWorkflowScenes();
  showMessage("workflowMessage","Storyboard created. Review and edit the scenes before animating them.","success");
 }
 function buildDramaSceneImagePrompt(scene){
  const cast=workflowCharacters.map(c=>c.name+": "+c.look+(c.role?" ("+c.role+")":"")).join("; ");
- return [scene.text,scene.location?"Location: "+scene.location:"",scene.emotion?"Mood and expression: "+scene.emotion:"","Camera: "+(scene.camera||"Wide establishing shot"),"Framing: "+(scene.framing||"16:9 landscape"),"Lighting: "+(scene.lighting||"Natural cinematic lighting"),"Camera movement intention: "+(scene.movement||"Static locked shot"),cast?"Character continuity: "+cast:"","Create one coherent cinematic storyboard frame, consistent character appearance, detailed environment, no captions, no text, no watermark."].filter(Boolean).join("\n");
+ const projectRules=$("dramaContinuityNotes")?.value.trim()||"";
+ return [scene.text,scene.location?"Location: "+scene.location:"",scene.emotion?"Mood and expression: "+scene.emotion:"",scene.actionNotes?"Exact physical action and contact: "+scene.actionNotes:"",scene.objectAnchors?"Fixed object positions and set details: "+scene.objectAnchors:"",scene.continuityNotes?"Continuity from adjacent scenes: "+scene.continuityNotes:"",projectRules?"PROJECT-WIDE CONTINUITY LOCK: "+projectRules:"",cast?"Character identity lock: "+cast:"","Camera: "+(scene.camera||"Wide establishing shot"),"Framing: "+(scene.framing||"16:9 landscape"),"Lighting: "+(scene.lighting||"Natural cinematic lighting"),"Physical plausibility: correct depth and occlusion; no clipping, intersections, morphing, teleporting or disappearing props.","Preserve exact faces, hairstyles, skin tones, body proportions, outfits, prop geometry, colour, scale, orientation and environment layout.","Create one coherent cinematic storyboard frame, no captions, no text, no watermark."].filter(Boolean).join("\n");
+}
+function buildDramaSceneVideoPrompt(scene){
+ const cast=workflowCharacters.map(c=>c.name+": "+c.look+(c.role?" ("+c.role+")":"")).join("; ");
+ const projectRules=$("dramaContinuityNotes")?.value.trim()||"";
+ return [scene.text,scene.actionNotes?"EXACT ACTION AND OBJECT CONTACT: "+scene.actionNotes:"",scene.objectAnchors?"FIXED OBJECT / SET POSITIONS: "+scene.objectAnchors:"",scene.continuityNotes?"PREVIOUS-SCENE CONTINUITY: "+scene.continuityNotes:"",projectRules?"PROJECT CONTINUITY LOCK: "+projectRules:"",cast?"CHARACTER IDENTITY LOCK (do not redesign): "+cast:"","CAMERA: "+(scene.camera||"Wide establishing shot")+"; "+(scene.movement||"Static locked shot"),"LIGHTING: "+(scene.lighting||"Natural cinematic lighting"),"PHYSICAL MOTION: anatomically plausible movement; correct depth and occlusion; characters never pass through walls, furniture, vehicles or each other; hands visibly contact objects before moving them; objects move only when touched; feet stay grounded; no sliding, clipping, penetration, warping, morphing, flicker, teleportation, duplication or disappearing props.","CONTINUITY: preserve faces, hairstyles, skin tones, body proportions, clothing and accessories; keep every prop's shape, colour, material, scale and orientation stable; maintain room geometry, object positions, lighting direction and screen direction. Animate only the requested action.","Generate one coherent continuous shot. Do not add characters or props."].filter(Boolean).join("\n");
 }
 async function generateDramaSceneImage(index,button){
  const scene=workflowScenes[index];if(!scene)return;
@@ -1417,6 +1424,10 @@ function renderWorkflowScenes(){
   const detailGrid=document.createElement("div");detailGrid.className="form-grid";
   const locationWrap=document.createElement("div"),locationLabel=document.createElement("label"),locationInput=document.createElement("input");locationLabel.textContent="Scene location / environment";locationInput.placeholder="e.g. family house in Kumasi";locationInput.value=scene.location||"";locationInput.addEventListener("input",()=>scene.location=locationInput.value);locationWrap.append(locationLabel,locationInput);
   const emotionWrap=document.createElement("div"),emotionLabel=document.createElement("label"),emotionInput=document.createElement("input");emotionLabel.textContent="Mood / character expression";emotionInput.placeholder="e.g. tense, worried, joyful";emotionInput.value=scene.emotion||"";emotionInput.addEventListener("input",()=>scene.emotion=emotionInput.value);emotionWrap.append(emotionLabel,emotionInput);detailGrid.append(locationWrap,emotionWrap);
+  const addSceneTextField=(labelText,key,placeholder)=>{const wrap=document.createElement("div"),lab=document.createElement("label"),field=document.createElement("textarea");lab.textContent=labelText;field.rows=2;field.style.minHeight="66px";field.placeholder=placeholder;field.value=scene[key]||"";field.addEventListener("input",()=>scene[key]=field.value);wrap.append(lab,field);detailGrid.appendChild(wrap)};
+  addSceneTextField("Exact action and physical interaction","actionNotes","e.g. Kojo grips the cup handle, lifts it from the table, then drinks.");
+  addSceneTextField("Object positions and fixed set details","objectAnchors","e.g. Table centre frame; blue cup on right edge; door behind Ama on left.");
+  addSceneTextField("Continuity from previous scene","continuityNotes","e.g. Ama still wears the yellow dress; cup remains in Kojo's right hand.");
   const imagePrompt=document.createElement("div");imagePrompt.className="info-box";imagePrompt.textContent="Visual prompt: "+buildDramaSceneImagePrompt(scene);
   const imageActions=document.createElement("div");imageActions.className="workflow-actions";
   const makeImage=document.createElement("button");makeImage.type="button";makeImage.className="btn btn-secondary";makeImage.textContent=scene.imageData?"Regenerate storyboard image":"Generate storyboard image";
@@ -1639,7 +1650,8 @@ function useWorkflowScene(index){
  const cast=workflowCharacters.map(c=>c.name+": "+c.look+(c.role?" | Role: "+c.role:"")+(c.voice?" | Voice: "+c.voice:"")).join("\n");
  $("videoMode").value=scene.imageData?"image":"text";changeVideoMode();
  if(scene.imageData){referenceImageData=scene.imageData;referenceImageName=safeFilename(scene.title||"storyboard-scene")+".png";$("referencePreview").textContent="Storyboard image loaded: "+scene.title}
- $("videoPrompt").value=buildDramaSceneImagePrompt(scene)+(cast?"\nCharacter continuity:\n"+cast:"");
+ $("videoPrompt").value=buildDramaSceneVideoPrompt(scene)+(cast?"\nCAST REFERENCE NOTES:\n"+cast:"");
+ if(!$("videoNegative").value.trim())$("videoNegative").value="morphing, changing object shapes, inconsistent faces, changing clothes, extra limbs, clipping, objects passing through bodies or walls, floating feet, sliding, teleportation, flicker, duplicated or disappearing props, unstable background, distorted hands";
  $("videoStyle").focus();
  $("videoJobInfo").textContent="Scene "+(index+1)+" is ready. Review the prompt and settings, then choose Generate Video when ready.";
  showMessage("workflowMessage","Scene "+(index+1)+" has been loaded into the clip generator"+(scene.imageData?" with its storyboard image":" as a text prompt")+". No video has been generated yet.","success");
