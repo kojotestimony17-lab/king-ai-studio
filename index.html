@@ -674,7 +674,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     <div><label for="animArtStyle">Art style</label><select id="animArtStyle"><option value="2D cartoon animation">2D cartoon</option><option value="African storybook illustration">African storybook</option><option value="anime 2D illustration">Anime</option><option value="flat vector illustration">Flat vector</option><option value="hand-drawn children’s animation">Hand-drawn</option><option value="black-and-white pencil character sketch">Black-and-white pencil sketch</option><option value="comic book illustration">Comic book</option></select></div>
    </div>
    <div class="form-grid">
-    <div><label for="animImageProvider">Image provider</label><select id="animImageProvider"><option value="fal" selected>fal.ai · FLUX.1 Schnell (Primary)</option><option value="cloudflare">Cloudflare · FLUX.1 Schnell</option><option value="gemini">Google Gemini · 2.5 Flash Image (Optional)</option></select></div>
+    <div><label for="animImageProvider">Image provider</label><select id="animImageProvider"><option value="fal" selected>fal.ai · FLUX.1 Schnell (Primary)</option><option value="gemini">Google Gemini · 2.5 Flash Image (Optional)</option></select></div>
     <div><label for="animProviderNote">Provider status</label><div id="animProviderNote" class="field-hint">fal.ai selected · live generation test pending</div></div>
    </div>
    
@@ -688,7 +688,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <button class="btn btn-primary btn-block" id="animGenerate">✦ Generate image</button>
    <div class="message" id="animGenerateMessage" aria-live="polite">Write a prompt and generate your first character, place or object.</div>
    <div class="animator-generated-wrap"><div class="animator-panel-head"><h3>Sketch Characters & Asset Library</h3><span class="small" id="animAssetCount">0 created</span></div><div class="anim-library-filters" role="group" aria-label="Filter library"><button type="button" class="anim-library-filter active" data-anim-filter="all">All assets</button><button type="button" class="anim-library-filter" data-anim-filter="sketch">Pencil sketches</button><button type="button" class="anim-library-filter" data-anim-filter="character">All characters</button></div><div class="animator-generated" id="animGeneratedAssets"><span class="small">Your generated images will appear here.</span></div></div>
-   <p class="field-hint">fal.ai is the primary image provider. Cloudflare is the alternative. Gemini remains available as an optional provider.</p>
+   <p class="field-hint">fal.ai is the primary image provider. Gemini remains available as an optional provider.</p>
    </div>
   </aside>
   <div class="card animator-stage-panel">
