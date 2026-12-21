@@ -487,12 +487,12 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   </div>
   <div class="field-hint" id="dramaProductionStatus" aria-live="polite">The package includes your script, cast, scene order, visual references, audio tracks, captions and mix settings.</div>
  </section>
- <div class="notice" id="engineStatus">Choose PixVerse V6, Runway Gen-4.5 or Agnes AI. Provider connections remain unverified until their API tests or a successful video generation complete.</div>
+ <div class="notice" id="engineStatus">Choose PixVerse V6, Seedance 2.5 or Runway Gen-4.5. Provider connections remain unverified until a successful video generation completes.</div>
 </div>
 <div class="workspace-grid">
 <div class="card"><h3>🎬 Create your video</h3>
 <label for="videoMode">Generation mode</label><select id="videoMode" onchange="changeVideoMode()"><option value="text">Text to Video</option><option value="image">Image to Video</option></select>
-<label for="videoProvider">Video engine</label><select id="videoProvider" onchange="changeVideoProvider()"><option value="fal" selected>fal.ai · PixVerse V6 (Budget)</option><option value="runway">Runway · Gen-4.5</option><option value="agnes">Agnes AI · 2.5 Flash</option></select><div class="field-hint" id="videoProviderHint">fal.ai PixVerse V6 · connection test pending. Generation is pay-per-use.</div>
+<label for="videoProvider">Video engine</label><select id="videoProvider" onchange="changeVideoProvider()"><option value="fal" selected>fal.ai · PixVerse V6 (Budget)</option><option value="seedance">fal.ai · Seedance 2.5 (4–30 sec)</option><option value="runway">Runway · Gen-4.5</option></select><div class="field-hint" id="videoProviderHint">fal.ai PixVerse V6 · connection test pending. Generation is pay-per-use.</div>
 <label for="videoPrompt">Describe the video you want</label><textarea id="videoPrompt" placeholder="Example: A beautiful 3D animated African village at sunrise, children walking to school, warm cinematic lighting..."></textarea>
 <div id="imageUploadArea" hidden><label for="referenceImage">Upload a reference image</label><div class="file-drop"><p class="small">Choose a JPG, PNG or WebP image. Use an image you have permission to use.</p><input type="file" id="referenceImage" accept="image/png,image/jpeg,image/webp" onchange="previewReferenceImage()"><div id="referencePreview" class="small"></div></div></div>
 <div class="form-grid">
@@ -1669,7 +1669,7 @@ function updateRunwayAspectRatioOptions(){
  const provider=$("videoProvider")?.value||"fal";
  const imageMode=$("videoMode").value==="image";
  const ratio=$("videoRatio");
- const allowed=provider==="runway"?(imageMode?["16:9","9:16","1:1"]:["16:9","9:16"]):["16:9","9:16","1:1","4:3","3:4","21:9","2:3","3:2"];
+ const allowed=provider==="runway"?(imageMode?["16:9","9:16","1:1"]:["16:9","9:16"]):provider==="seedance"?["16:9","9:16","1:1","4:3","3:4","21:9"]:["16:9","9:16","1:1","4:3","3:4","21:9","2:3","3:2"];
  Array.from(ratio.options).forEach(option=>{option.disabled=!allowed.includes(option.value)});
  if(ratio.selectedOptions[0]?.disabled)ratio.value="16:9";
 }
@@ -1690,7 +1690,7 @@ function previewReferenceImage(){
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 async function checkVideoStatus(videoId,provider){
  const token=await getVideoAccessToken();
- const endpoint=provider==="runway"?API.runwayVideo:provider==="fal"?API.falVideo:API.video;
+ const endpoint=provider==="runway"?API.runwayVideo:(provider==="fal"||provider==="seedance")?API.falVideo:API.video;
  const response=await fetch(endpoint+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
  return readFunctionResponse(response);
 }
@@ -1701,20 +1701,20 @@ function changeVideoProvider(){
   duration.innerHTML='<option value="5">5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option>';
   quality.innerHTML='<option value="360p">360p · lowest cost</option><option value="540p">540p</option><option value="720p" selected>720p · recommended</option><option value="1080p">1080p</option>';
   $("qualityHint").textContent="PixVerse V6 720p is about $0.045 per second without audio. Final cost depends on duration and quality.";
-  $("videoProviderHint").textContent="fal.ai PixVerse V6 · connection test pending. Budget text-to-video and image-to-video.";
+  $("videoProviderHint").textContent="fal.ai PixVerse V6 · uses your existing FAL_KEY.";
   $("videoJobInfo").textContent="PixVerse V6 selected. No request has been submitted.";
+ }else if(provider==="seedance"){
+  duration.innerHTML=Array.from({length:27},(_,i)=>{const n=i+4;return '<option value="'+n+'"'+(n===8?' selected':'')+'>'+n+' seconds</option>'}).join("");
+  quality.innerHTML='<option value="480p" selected>480p · lower cost</option><option value="720p">720p</option><option value="1080p">1080p</option><option value="4k">4K</option>';
+  $("qualityHint").textContent="Seedance 2.5 supports 4–30 second clips. Paid generation needs fal.ai credits; your current balance is $0.";
+  $("videoProviderHint").textContent="Seedance 2.5 · connected through your existing FAL_KEY. Eligible free generations may still work.";
+  $("videoJobInfo").textContent="Seedance 2.5 selected. No request has been submitted.";
  }else if(provider==="runway"){
   duration.innerHTML='<option value="5">5 seconds</option><option value="10">10 seconds</option>';
   quality.innerHTML='<option value="720p">720p</option>';
   $("qualityHint").textContent="Runway Gen-4.5 output quality is set by the connected provider.";
   $("videoProviderHint").textContent="Runway Gen-4.5 · API connection must be tested before use.";
   $("videoJobInfo").textContent="Runway Gen-4.5 selected. No request has been submitted.";
- }else{
-  duration.innerHTML='<option value="4">4 seconds</option><option value="6">6 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="12">12 seconds</option>';
-  quality.innerHTML='<option value="720p">720p</option>';
-  $("qualityHint").textContent="Agnes video quality is determined by its API model.";
-  $("videoProviderHint").textContent="Agnes AI · existing API integration; connection test pending.";
-  $("videoJobInfo").textContent="Agnes AI selected. No request has been submitted.";
  }
  updateRunwayAspectRatioOptions();
 }
@@ -1724,7 +1724,7 @@ async function generateVideo(){
  if(mode==="image"&&!referenceImageData){showMessage("videoMessage","Upload a reference image for Image to Video.","error");return}
  const button=$("videoGenerate");button.disabled=true;button.textContent="Submitting video request…";
  $("videoPreview").innerHTML='<div class="preview-placeholder"><span class="big">⏳</span>Submitting your video request…</div>';
- $("videoActions").hidden=true;$("videoJobInfo").textContent="Connecting to "+(provider==="fal"?"fal.ai PixVerse V6":provider==="runway"?"Runway Gen-4.5":"Agnes AI")+"…";
+ $("videoActions").hidden=true;$("videoJobInfo").textContent="Connecting to "+(provider==="fal"?"fal.ai PixVerse V6":provider==="seedance"?"fal.ai Seedance 2.5":"Runway Gen-4.5")+"…";
  showMessage("videoMessage","Submitting your request. Do not close this page while the video is processing.");
  currentVideoUrl="";
  const payload={
@@ -1735,13 +1735,13 @@ async function generateVideo(){
  if(mode==="image"){payload.imageData=referenceImageData;payload.imageName=referenceImageName}
  try{
   /* Submit exactly once. The status checks below are GET requests only. */
-  const endpoint=provider==="runway"?API.runwayVideo:provider==="fal"?API.falVideo:API.video;
+  const endpoint=provider==="runway"?API.runwayVideo:(provider==="fal"||provider==="seedance")?API.falVideo:API.video;
    const created=await postVideoFunction(endpoint,payload);
   const videoId=created.video_id||created.jobId||created.job_id||created.id;
   currentVideoUrl=extractMediaUrl(created,"video");
   if(!currentVideoUrl){
    if(!videoId)throw new Error("The selected video engine returned no video ID and no playable video URL.");
-   $("videoJobInfo").textContent="Your video is processing with "+(provider==="fal"?"fal.ai PixVerse V6":provider==="runway"?"Runway Gen-4.5":"Agnes AI")+". Job ID: "+videoId;
+   $("videoJobInfo").textContent="Your video is processing with "+(provider==="fal"?"fal.ai PixVerse V6":provider==="seedance"?"fal.ai Seedance 2.5":"Runway Gen-4.5")+". Job ID: "+videoId;
    let completed=false;
    for(let attempt=0;attempt<120;attempt++){
     await sleep(5000);
