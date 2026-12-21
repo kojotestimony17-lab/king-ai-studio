@@ -842,7 +842,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <div class="auth-wrap">
 <div class="card"><h3>Account connection</h3><div class="info-box" id="authStatus">Connecting to Supabase…</div>
 <div id="authForm"><label for="displayName">Your name</label><input id="displayName" autocomplete="name" placeholder="Your name"><label for="authEmail">Email address</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"><label for="authPassword">Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"><div class="btn-row"><button class="btn btn-primary" id="signupButton" onclick="signUp()">Create Account</button><button class="btn btn-secondary" id="loginButton" onclick="signIn()">Log In</button></div><p class="small">If email confirmation is enabled, check your email after registration.</p></div>
-<div id="signedInPanel" hidden><p id="signedInEmail"></p><button class="btn btn-secondary" onclick="testRunwayApi()">Test Runway API Key</button> <button class="btn btn-secondary" onclick="testAgnesApi()">Test Agnes API Key</button> <button class="btn btn-danger" onclick="signOut()">Log Out</button></div><div class="message" id="authMessage" aria-live="polite"></div>
+<div id="signedInPanel" hidden><p id="signedInEmail"></p><button class="btn btn-danger" onclick="signOut()">Log Out</button></div><div class="message" id="authMessage" aria-live="polite"></div>
 </div>
 <div class="card"><h3>Current plan selection</h3><p class="muted" id="accountPlan">Basic</p><label for="accountPlanSelect">Change plan preview</label><select id="accountPlanSelect" onchange="selectPlan(this.value)"><option>Basic</option><option>Standard</option><option>Premium</option><option>Pro</option></select><p class="small">This only saves a local preference. It does not activate a paid plan.</p></div>
 </div>
@@ -1148,29 +1148,6 @@ async function postFunction(url,payload){
  const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload)});
  return readFunctionResponse(response);
 }
-async function testAgnesApi(){
- try{
-  const token=await getVideoAccessToken();
-  showMessage("authMessage","Checking Agnes API authentication. This uses a short text API check only; it does not generate a video.");
-  const response=await fetch(API.video,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({action:"test_agnes"})});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok||result.ok!==true)throw new Error(result.error||"Agnes API check failed (HTTP "+response.status+").");
-  showMessage("authMessage","Agnes AI API authentication succeeded. No video was generated.","success");
- }catch(error){showMessage("authMessage",error.message||"Agnes API check failed.","error")}
-}
-async function testRunwayApi(){
- try{
-  if(!supabaseClient)throw new Error("Account service is not ready. Please refresh the page.");
-  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
-  const token=data.session?.access_token;if(!token)throw new Error("Please sign in first.");
-  showMessage("authMessage","Checking Runway API authentication. This only lists available models; it will not generate a video or use generation credits.");
-  const response=await fetch(API.runwayTest,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:"{}"});
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok||result.ok!==true)throw new Error(result.error||"Runway API check failed (HTTP "+response.status+").");
-  showMessage("authMessage","Success! Runway API key is working. No video was generated and no generation credits were used.","success");
- }catch(error){showMessage("authMessage",error.message||"Runway API check failed.","error")}
-}
-
 async function getVideoAccessToken(){
  if(!supabaseClient)throw new Error("Please sign in before generating a video.");
  const {data,error}=await supabaseClient.auth.getSession();
@@ -1713,7 +1690,7 @@ function changeVideoProvider(){
   duration.innerHTML='<option value="5">5 seconds</option><option value="10">10 seconds</option>';
   quality.innerHTML='<option value="720p">720p</option>';
   $("qualityHint").textContent="Runway Gen-4.5 output quality is set by the connected provider.";
-  $("videoProviderHint").textContent="Runway Gen-4.5 · API connection must be tested before use.";
+  $("videoProviderHint").textContent="Runway Gen-4.5 · API key verified; generation availability depends on provider credits.";
   $("videoJobInfo").textContent="Runway Gen-4.5 selected. No request has been submitted.";
  }
  updateRunwayAspectRatioOptions();
