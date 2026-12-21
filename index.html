@@ -321,6 +321,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <button class="nav-btn" data-view="dual-drama" onclick="openCreationMode('Dual Drama','text')"><span class="nav-icon">◉</span><span class="nav-copy">Dual drama</span></button>
 <div class="side-label">VISUAL CREATION</div>
 <button class="nav-btn" data-view="video"><span class="nav-icon">▶</span><span class="nav-copy">AI Video Studio</span></button>
+<button class="nav-btn nav-featured" data-view="video-3d"><span class="nav-icon">🧊</span><span class="nav-copy">Video-to-3D Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn" data-view="ai-image" onclick="openCreationMode('AI Image','image')"><span class="nav-icon">▧</span><span class="nav-copy">AI Image Studio</span></button>
 <button class="nav-btn" data-view="motion" onclick="openCreationMode('Motion Video','image')"><span class="nav-icon">✧</span><span class="nav-copy">Motion Studio</span></button>
 <button class="nav-btn" data-view="movie" onclick="openCreationMode('Movie Video','text')"><span class="nav-icon">▰</span><span class="nav-copy">Movie video</span></button>
@@ -667,6 +668,34 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <div class="notice">Provider availability: engine names and workspace controls are not proof of a live API connection. Actual image, video, voice and music generation will only be enabled after the relevant provider credentials and backend jobs are configured and tested. No Agnes provider is included.</div>
  </div>
 </section>
+<section class="view" id="view-video-3d">
+ <div class="page-heading"><div><div class="eyebrow">REAL FOOTAGE TRANSFORMATION</div><h1>Video-to-3D Animation Studio</h1><p>Upload real footage, choose an animation direction and prepare it for 3D transformation.</p></div></div>
+ <div class="workspace-grid">
+  <div class="card">
+   <h3>🎬 1. Upload your real video</h3>
+   <p class="small">Choose a short video from your phone or computer. A local preview is shown before anything is sent.</p>
+   <label for="video3dUpload">Video file</label><input id="video3dUpload" type="file" accept="video/*" onchange="previewVideo3D()">
+   <div id="video3dFileInfo" class="field-hint">No video selected.</div>
+   <video id="video3dPreview" controls playsinline hidden style="width:100%;max-height:340px;border-radius:12px;background:#080d18;margin-top:12px"></video>
+   <div class="form-grid" style="margin-top:14px">
+    <div><label for="video3dStyle">3D animation style</label><select id="video3dStyle"><option value="cinematic">Cinematic realistic 3D</option><option value="pixar">Family-friendly stylized 3D</option><option value="anime3d">3D anime</option><option value="game">3D game character</option><option value="clay">Clay animation</option><option value="fantasy">Fantasy 3D</option></select></div>
+    <div><label for="video3dSubject">Main subject</label><select id="video3dSubject"><option>Person / human character</option><option>Animal</option><option>Vehicle</option><option>Object / product</option><option>Multiple subjects</option></select></div>
+    <div><label for="video3dPreserve">Movement preservation</label><select id="video3dPreserve"><option value="high">Preserve original movement</option><option value="medium">Preserve main actions</option><option value="creative">Creative reinterpretation</option></select></div>
+    <div><label for="video3dLength">Output preference</label><select id="video3dLength"><option>Match source duration if supported</option><option>Short preview</option><option>Selected highlight</option></select></div>
+   </div>
+   <label for="video3dNotes">Extra instructions</label><textarea id="video3dNotes" rows="3" placeholder="Example: Keep the person's clothing and movement, but transform them into a detailed 3D animated character."></textarea>
+   <button class="btn btn-primary btn-block" type="button" onclick="prepareVideo3DRequest()">Prepare 3D animation</button>
+   <div class="message" id="video3dMessage" aria-live="polite"></div>
+  </div>
+  <div class="card">
+   <h3>✨ 2. Transformation preview</h3>
+   <div class="preview-box" style="min-height:220px"><div class="preview-placeholder"><span class="big">🧊</span>Your 3D animation result will appear here after a compatible video-to-3D engine is connected.</div></div>
+   <h3 style="margin-top:18px">How it will work</h3>
+   <ol class="small"><li>Upload a real video.</li><li>Choose a 3D look and subject.</li><li>Analyze the source motion and preserve key actions.</li><li>Generate and review the animated result.</li><li>Download the finished video when rendering is supported.</li></ol>
+   <div class="notice">Studio interface is being prepared. A video-to-3D generation provider is not connected yet, so this button will not upload footage to an external service or spend credits.</div>
+  </div>
+ </div>
+</section>
 <section class="view" id="view-animator">
  <div class="page-heading"><div><div class="eyebrow">IMAGINE · GENERATE · ANIMATE</div><h1>2D Animation Studio</h1><p>Describe anything you need. Generate your own characters, backgrounds, buildings and props, then arrange and animate them on your scene stage.</p></div></div>
  <div class="animator-layout">
@@ -896,7 +925,7 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio","short-drama":"Short Drama Studio",storyboard:"Storyboard Editor",video:"AI Video Studio","story-video":"Story to Video",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
+ const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio","short-drama":"Short Drama Studio",storyboard:"Storyboard Editor",video:"AI Video Studio","video-3d":"Video-to-3D Animation Studio","story-video":"Story to Video",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Frameza AI";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
  if(name==="story-video")$("storyWorkflowHost").appendChild($("storyWorkflow"));if(name==="long-form")renderLongFormProjects();if(name==="multilingual-film")renderMultilingualFilmProjects();if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -1072,6 +1101,21 @@ function renderStandaloneStoryboard(){
 }
 function clearStandaloneStoryboard(){
  $("standaloneStoryboardScript").value="";standaloneStoryboardScenes=[];$("standaloneStoryboardScenes").innerHTML='<p class="small">Your storyboard scenes will appear here.</p>';$("standaloneStoryboardMessage").textContent="";
+}
+let video3dObjectUrl="";
+function previewVideo3D(){
+ const file=$("video3dUpload").files?.[0],video=$("video3dPreview"),info=$("video3dFileInfo");
+ if(video3dObjectUrl){URL.revokeObjectURL(video3dObjectUrl);video3dObjectUrl=""}
+ if(!file){video.hidden=true;video.removeAttribute("src");info.textContent="No video selected.";return}
+ if(!file.type.startsWith("video/")){showMessage("video3dMessage","Please choose a video file.","error");return}
+ video3dObjectUrl=URL.createObjectURL(file);video.src=video3dObjectUrl;video.hidden=false;
+ info.textContent=file.name+" · "+(file.size/1024/1024).toFixed(1)+" MB · Preview stays on this device.";
+ showMessage("video3dMessage","Video loaded for local preview. No upload has occurred.","success");
+}
+function prepareVideo3DRequest(){
+ const file=$("video3dUpload").files?.[0];
+ if(!file){showMessage("video3dMessage","Upload a real video first.","error");return}
+ showMessage("video3dMessage","Your video and 3D settings are ready. Generation is not available yet because a compatible video-to-3D engine has not been connected. No credits were used.","error");
 }
 function toggleMenu(){$("sidebar").classList.toggle("open")}
 function updateDashboardStats(){
