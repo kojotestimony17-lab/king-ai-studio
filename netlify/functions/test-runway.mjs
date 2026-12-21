@@ -24,8 +24,24 @@ export const handler = async (event) => {
     const userId = await verifyUser(event);
     if (!userId) return reply(401, { error: "Please sign in before checking Runway." });
 
-    const apiKey = process.env.RUNWAY_API_KEY || process.env.RUNWAYML_API_SECRET;
-    if (!apiKey) return reply(500, { error: "Runway API key is missing from Netlify." });
+    const primaryKey = process.env.RUNWAY_API_KEY;
+    const legacyKey = process.env.RUNWAYML_API_SECRET;
+    const apiKey = (typeof primaryKey === "string" && primaryKey.trim()) ||
+      (typeof legacyKey === "string" && legacyKey.trim()) || "";
+    if (!apiKey) {
+      const diagnostic = {
+        runway_api_key_present: Boolean(primaryKey && primaryKey.trim()),
+        legacy_runway_key_present: Boolean(legacyKey && legacyKey.trim()),
+        deploy_context: process.env.CONTEXT || "unknown",
+        deploy_id: process.env.DEPLOY_ID || "unknown",
+        branch: process.env.BRANCH || "unknown"
+      };
+      console.error("Runway environment diagnostic (safe):", JSON.stringify(diagnostic));
+      return reply(500, {
+        error: "Runway API key is not available to this deployed function.",
+        diagnostic
+      });
+    }
 
     // This endpoint only lists available models. It never creates a generation task.
     const response = await fetch("https://api.dev.runwayml.com/v1/model_catalog?includePrice=false", {
