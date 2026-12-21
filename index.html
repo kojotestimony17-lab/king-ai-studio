@@ -1198,7 +1198,7 @@ function saveTextFile(filename,text){
  const blob=new Blob([text],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);
  const a=document.createElement("a");a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
 }
-function safeFilename(name){return(name||"frameza-project").replace(/[^a-z0-9-_]/gi,"-").slice(0,60)||"kingsley-project"}
+function safeFilename(name){return(name||"frameza-project").replace(/[^a-z0-9-_]/gi,"-").slice(0,60)||"frameza-project"}
 
 function renderStoryMarkdown(markdown){
  const escapeHtml=value=>String(value).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -1345,7 +1345,7 @@ function exportDramaProductionPackage(){
  if(!workflowScenes.length){showMessage("workflowMessage","Create at least one storyboard scene before exporting the production package.","error");return}
  const payload={format:"kingsley-short-drama-project",version:1,exportedAt:new Date().toISOString(),title:$("dramaTitle").value.trim()||"Untitled Short Drama",genre:$("dramaGenre").value,language:$("dramaLanguage").value,episodeLength:$("dramaLength").value,screenplay:$("dramaScript").value,storyboardScript:$("workflowScript").value,characters:workflowCharacters,scenes:workflowScenes,production:dramaProductionSettings};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
- link.href=url;link.download=safeFilename(payload.title)+"-production.kingsley.json";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ link.href=url;link.download=safeFilename(payload.title)+"-production.frameza.json";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
  $("dramaProductionStatus").textContent="Production package exported. Keep this JSON file as your editable project backup.";
 }
 async function importDramaProductionPackage(event){
@@ -1386,7 +1386,7 @@ function downloadDramaSubtitles(){
  if(!entries.length){showMessage("workflowMessage","Add at least one subtitle caption before exporting.","error");return}
  const nl=String.fromCharCode(10);const srt=entries.map((entry,index)=>(index+1)+nl+dramaSrtTime(entry.start)+" --> "+dramaSrtTime(entry.end)+nl+entry.text).join(nl+nl)+nl;
  const blob=new Blob([srt],{type:"application/x-subrip;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
- link.href=url;link.download="kingsley-short-drama-subtitles.srt";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ link.href=url;link.download="frameza-short-drama-subtitles.srt";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
  showMessage("workflowMessage","Subtitle file exported with "+entries.length+" caption(s).","success");
 }
 function formatDramaTime(seconds){
