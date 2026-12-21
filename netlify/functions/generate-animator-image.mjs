@@ -23,7 +23,6 @@ export default async (request) => {
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_STUDIO_API_KEY;
   if (provider === "fal" && !process.env.FAL_KEY) return reply(503, { error: "fal.ai is not configured. Add FAL_KEY in Netlify environment variables." });
   if (provider === "gemini" && !apiKey) return reply(503, { error: "Google AI Studio is not configured yet. Add GEMINI_API_KEY in Netlify environment variables." });
-  if (provider === "cloudflare" && (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN)) return reply(503, { error: "Cloudflare Workers AI is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Netlify." });
 
   const prompt = String(input.prompt || "").trim();
   const type = String(input.type || "Character");
@@ -39,6 +38,7 @@ export default async (request) => {
   else imagePrompt += " Show one main " + type.toLowerCase() + " clearly, centered, isolated against a simple clean plain white background. No text, no labels, no collage.";
 
   const model = String(input.model || "").trim();
+  if (!["fal", "gemini"].includes(provider)) return reply(400, { error: "Choose fal.ai or Gemini as the image provider." });
   if (provider === "fal") {
     try {
       const falModel = model === "fal-ai/flux/schnell" ? model : "fal-ai/flux/schnell";
@@ -69,26 +69,6 @@ export default async (request) => {
       return reply(502, { error: safeProviderError("fal.ai", 502, error?.message) });
     }
   }
-  if (provider === "cloudflare") {
-    try {
-      const account = process.env.CLOUDFLARE_ACCOUNT_ID;
-      const cfModel = "@cf/black-forest-labs/flux-1-schnell";
-      const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(account) + "/ai/run/" + cfModel, {
-        method: "POST",
-        headers: { "authorization": "Bearer " + process.env.CLOUDFLARE_API_TOKEN, "content-type": "application/json" },
-        body: JSON.stringify({ prompt: imagePrompt, num_steps: 4 })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || data?.success === false) return reply(response.status === 429 ? 429 : 502, { error: safeProviderError("Cloudflare", response.status, data?.errors?.[0]?.message) });
-      const result = data?.result || {};
-      const b64 = result.image || result.images?.[0] || "";
-      if (typeof b64 !== "string" || !b64) return reply(502, { error: "Cloudflare returned no image data." });
-      return reply(200, { image: b64.startsWith("data:") ? b64 : "data:image/png;base64," + b64, provider: "cloudflare", model: cfModel });
-    } catch (error) {
-      return reply(502, { error: safeProviderError("Cloudflare", 502, error?.message) });
-    }
-  }
-
   try {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=" + encodeURIComponent(apiKey), {
       method: "POST",
