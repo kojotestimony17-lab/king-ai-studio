@@ -16,11 +16,12 @@ export default async (request) => {
   };
   if (request.method !== "POST") return reply(405, { error: "Use POST to generate an image." });
 
-  const provider = String((await request.clone().json().catch(() => ({}))).provider || "gemini").toLowerCase();
+  const provider = String((await request.clone().json().catch(() => ({}))).provider || "fal").toLowerCase();
   let input;
   try { input = await request.json(); }
   catch { return reply(400, { error: "The image request was not valid JSON." }); }
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_STUDIO_API_KEY;
+  if (provider === "fal" && !process.env.FAL_KEY) return reply(503, { error: "fal.ai is not configured. Add FAL_KEY in Netlify environment variables." });
   if (provider === "gemini" && !apiKey) return reply(503, { error: "Google AI Studio is not configured yet. Add GEMINI_API_KEY in Netlify environment variables." });
   if (provider === "cloudflare" && (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN)) return reply(503, { error: "Cloudflare Workers AI is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Netlify." });
 
@@ -38,6 +39,36 @@ export default async (request) => {
   else imagePrompt += " Show one main " + type.toLowerCase() + " clearly, centered, isolated against a simple clean plain white background. No text, no labels, no collage.";
 
   const model = String(input.model || "").trim();
+  if (provider === "fal") {
+    try {
+      const falModel = model === "fal-ai/flux/schnell" ? model : "fal-ai/flux/schnell";
+      const response = await fetch("https://fal.run/" + falModel, {
+        method: "POST",
+        headers: { "authorization": "Key " + process.env.FAL_KEY, "content-type": "application/json" },
+        body: JSON.stringify({
+          prompt: imagePrompt,
+          image_size: type === "Character" ? "portrait_4_3" : type === "Background" ? "landscape_16_9" : "square",
+          num_inference_steps: 4,
+          num_images: 1,
+          output_format: "png",
+          enable_safety_checker: true
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return reply(response.status === 429 ? 429 : 502, { error: safeProviderError("fal.ai", response.status, data?.detail || data?.error || data?.message) });
+      const imageUrl = data?.images?.[0]?.url;
+      if (!imageUrl) return reply(502, { error: "fal.ai completed the request but returned no image. Please try again." });
+      const imageResponse = await fetch(imageUrl);
+      if (!imageResponse.ok) return reply(502, { error: "fal.ai created an image, but the studio could not retrieve it. Please try again." });
+      const bytes = new Uint8Array(await imageResponse.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      const mime = imageResponse.headers.get("content-type") || data.images[0].content_type || "image/png";
+      return reply(200, { image: "data:" + mime + ";base64," + btoa(binary), provider: "fal.ai", model: falModel });
+    } catch (error) {
+      return reply(502, { error: safeProviderError("fal.ai", 502, error?.message) });
+    }
+  }
   if (provider === "cloudflare") {
     try {
       const account = process.env.CLOUDFLARE_ACCOUNT_ID;
