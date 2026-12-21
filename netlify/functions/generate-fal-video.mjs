@@ -48,7 +48,7 @@ function verifyJobToken(token, userId) {
 }
 
 async function uploadFalImage(dataUri, apiKey) {
-  const match = /^data:(image\\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUri);
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUri);
   if (!match) throw new Error("Invalid reference image.");
   const contentType = match[1].toLowerCase();
   const extension = contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1];
