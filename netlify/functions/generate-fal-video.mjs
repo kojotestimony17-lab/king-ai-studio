@@ -47,6 +47,30 @@ function verifyJobToken(token, userId) {
   } catch { return null; }
 }
 
+async function uploadFalImage(dataUri, apiKey) {
+  const match = /^data:(image\\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/i.exec(dataUri);
+  if (!match) throw new Error("Invalid reference image.");
+  const contentType = match[1].toLowerCase();
+  const extension = contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1];
+  const bytes = Buffer.from(match[2], "base64");
+  const initiated = await fetch("https://rest.alpha.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3", {
+    method: "POST",
+    headers: { Authorization: "Key " + apiKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ file_name: "kingsley-video-reference-" + Date.now() + "." + extension, content_type: contentType })
+  });
+  const uploadInfo = await initiated.json().catch(() => ({}));
+  if (!initiated.ok || !uploadInfo.upload_url || !uploadInfo.file_url) {
+    throw new Error(safeProviderError(initiated.status, uploadInfo?.detail || uploadInfo?.error));
+  }
+  const uploaded = await fetch(uploadInfo.upload_url, {
+    method: "PUT",
+    headers: { "Content-Type": contentType },
+    body: bytes
+  });
+  if (!uploaded.ok) throw new Error("fal.ai could not upload the reference image. Please try again.");
+  return uploadInfo.file_url;
+}
+
 function safeProviderError(status, detail) {
   const message = String(detail || "").toLowerCase();
   if (status === 429 || /quota|rate.?limit|exhausted balance|insufficient.*credit|billing|payment required/.test(message)) {
@@ -97,7 +121,8 @@ export const handler = async (event) => {
             body.imageData.length > 4_500_000) {
           return reply(400, { error: "Upload a valid PNG, JPG or WebP reference image under 3 MB." });
         }
-        input.image_url = body.imageData;
+        try { input.image_url = await uploadFalImage(body.imageData, apiKey); }
+        catch (error) { return reply(502, { error: error.message || "fal.ai could not upload the reference image." }); }
       }
       const response = await fetch("https://queue.fal.run/" + model, {
         method: "POST",
