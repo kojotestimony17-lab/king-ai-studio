@@ -2228,7 +2228,7 @@ document.getElementById("animGenerate").addEventListener("click",async()=>{
  if(type==="Character")detailedPrompt+=" Show one complete character from head to toe, centered in a readable neutral standing pose, isolated against a simple clean plain white background. Keep the full silhouette visible with hands and feet inside the frame. No text, no labels, no collage."+(isSketch?" Use confident clean pencil contour lines and detailed facial features, clothing folds, hair texture and anatomy.":"");
  else if(type==="Background")detailedPrompt+=" Create a wide 16:9 environment background only. No characters, no people, no text, no labels.";
  else detailedPrompt+=" Show one main "+type.toLowerCase()+" clearly, centered, isolated against a simple clean plain white background. No text, no labels, no collage.";
- const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Sending your prompt to "+providerLabel+". This may take a little while.");
+ const btn=document.getElementById("animGenerate");btn.disabled=true;btn.textContent="Generating image…";animGenerateMessage("Sending your image request to the selected provider. This may take a little while.");
  try{
   animLastImageRequest=Date.now();
   const providerChoice=document.getElementById("animImageProvider")?.value||"gemini";
