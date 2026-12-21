@@ -39,8 +39,7 @@ function verifyJobToken(token, userId) {
   if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (data.sub !== userId || data.model !== "fal-ai/pixverse/v6/text-to-video" &&
-        data.model !== "fal-ai/pixverse/v6/image-to-video" ||
+    if (data.sub !== userId || !["fal-ai/pixverse/v6/text-to-video","fal-ai/pixverse/v6/image-to-video","bytedance/seedance-2.5/us/text-to-video","bytedance/seedance-2.5/us/image-to-video"].includes(data.model) ||
         typeof data.requestId !== "string" || !data.requestId ||
         !Number.isInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
     return data;
@@ -56,7 +55,7 @@ async function uploadFalImage(dataUri, apiKey) {
   const initiated = await fetch("https://rest.alpha.fal.ai/storage/upload/initiate?storage_type=fal-cdn-v3", {
     method: "POST",
     headers: { Authorization: "Key " + apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ file_name: "kingsley-video-reference-" + Date.now() + "." + extension, content_type: contentType })
+    body: JSON.stringify({ file_name: "frameza-video-reference-" + Date.now() + "." + extension, content_type: contentType })
   });
   const uploadInfo = await initiated.json().catch(() => ({}));
   if (!initiated.ok || !uploadInfo.upload_url || !uploadInfo.file_url) {
@@ -97,23 +96,28 @@ export const handler = async (event) => {
       catch { return reply(400, { error: "Invalid request body." }); }
 
       const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
-      if (!prompt || Buffer.byteLength(prompt, "utf8") > 2048) {
-        return reply(400, { error: "PixVerse V6 prompts must be between 1 and 2,048 UTF-8 bytes." });
-      }
       const mode = body.mode === "image" ? "image" : "text";
-      const model = mode === "image" ? "fal-ai/pixverse/v6/image-to-video" : "fal-ai/pixverse/v6/text-to-video";
-      const duration = Number(body.duration || 5);
-      if (!Number.isInteger(duration) || duration < 1 || duration > 15) return reply(400, { error: "PixVerse V6 supports clips from 1 to 15 seconds." });
+      const seedance = body.provider === "seedance";
+      if (!prompt || Buffer.byteLength(prompt, "utf8") > (seedance ? 4000 : 2048)) {
+        return reply(400, { error: seedance ? "Seedance prompts must be under 4,000 UTF-8 bytes." : "PixVerse V6 prompts must be between 1 and 2,048 UTF-8 bytes." });
+      }
+      const model = seedance
+        ? (mode === "image" ? "bytedance/seedance-2.5/us/image-to-video" : "bytedance/seedance-2.5/us/text-to-video")
+        : (mode === "image" ? "fal-ai/pixverse/v6/image-to-video" : "fal-ai/pixverse/v6/text-to-video");
+      const duration = Number(body.duration || (seedance ? 8 : 5));
+      if (!Number.isInteger(duration) || duration < (seedance ? 4 : 1) || duration > (seedance ? 30 : 15)) return reply(400, { error: seedance ? "Seedance 2.5 supports clips from 4 to 30 seconds." : "PixVerse V6 supports clips from 1 to 15 seconds." });
       const aspectRatio = ["16:9", "9:16", "1:1", "4:3", "3:4", "2:3", "3:2", "21:9"].includes(body.aspectRatio) ? body.aspectRatio : "16:9";
-      const resolution = ["360p", "540p", "720p", "1080p"].includes(String(body.quality || "").toLowerCase()) ? String(body.quality).toLowerCase() : "720p";
-      const input = {
-        prompt,
-        aspect_ratio: aspectRatio,
-        resolution,
-        duration,
+      const resolution = seedance
+        ? (["480p", "720p", "1080p", "4k"].includes(String(body.quality || "").toLowerCase()) ? String(body.quality).toLowerCase() : "480p")
+        : (["360p", "540p", "720p", "1080p"].includes(String(body.quality || "").toLowerCase()) ? String(body.quality).toLowerCase() : "720p");
+      const input = seedance ? {
+        prompt, duration: String(duration), resolution,
+        aspect_ratio: mode === "image" ? "auto" : aspectRatio,
+        generate_audio: true
+      } : {
+        prompt, aspect_ratio: aspectRatio, resolution, duration,
         negative_prompt: String(body.negativePrompt || "").slice(0, 1500),
-        generate_audio_switch: body.generateAudio === true,
-        enable_safety_checker: true
+        generate_audio_switch: body.generateAudio === true, enable_safety_checker: true
       };
       if (mode === "image") {
         if (typeof body.imageData !== "string" ||
@@ -133,7 +137,7 @@ export const handler = async (event) => {
       if (!response.ok) return reply(response.status === 429 ? 429 : 502, { error: safeProviderError(response.status, created?.detail || created?.error || created?.message) });
       const requestId = created.request_id || created.requestId;
       if (typeof requestId !== "string" || !requestId) return reply(502, { error: "fal.ai did not return a valid video job ID." });
-      return reply(200, { video_id: signJobToken(userId, model, requestId), status: "IN_QUEUE", provider: "fal.ai", model: "PixVerse V6" });
+      return reply(200, { video_id: signJobToken(userId, model, requestId), status: "IN_QUEUE", provider: "fal.ai", model: seedance ? "Seedance 2.5" : "PixVerse V6" });
     }
 
     const job = verifyJobToken(event.queryStringParameters?.video_id, userId);
@@ -151,7 +155,7 @@ export const handler = async (event) => {
     if (!resultResponse.ok) return reply(502, { error: safeProviderError(resultResponse.status, result?.detail || result?.error) });
     const videoUrl = result?.video?.url || result?.output?.video?.url || result?.url || "";
     if (typeof videoUrl !== "string" || !/^https:\/\//i.test(videoUrl)) return reply(502, { error: "fal.ai completed the request but did not return a playable video." });
-    return reply(200, { status: "completed", progress: 100, video_url: videoUrl, provider: "fal.ai", model: "PixVerse V6" });
+    return reply(200, { status: "completed", progress: 100, video_url: videoUrl, provider: "fal.ai", model: job.model.includes("seedance") ? "Seedance 2.5" : "PixVerse V6" });
   } catch (error) {
     console.error("fal.ai video function failed:", String(error?.message || "Unknown error").slice(0, 300));
     return reply(502, { error: "fal.ai video generation failed. Please try again or check the provider connection." });
