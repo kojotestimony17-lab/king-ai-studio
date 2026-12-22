@@ -2428,7 +2428,7 @@ function animRenderFrame(frame,ghost=false){
    if(l.shape==="text"){c.font="bold "+(l.fontSize||42)+"px Arial";c.textBaseline="middle";c.fillText(l.text||"Text",0,0);boxW=Math.max(30,c.measureText(l.text||"Text").width);boxH=l.fontSize||42}
    else if(l.shape==="pencil"||l.shape==="brush"){const pts=l.points||[];if(pts.length){c.beginPath();c.moveTo(pts[0].x-st.x,pts[0].y-st.y);for(let p=1;p<pts.length;p++)c.lineTo(pts[p].x-st.x,pts[p].y-st.y);c.stroke()}boxW=70;boxH=70}
    else{const x1=(l.x1??st.x)-st.x,y1=(l.y1??st.y)-st.y,x2=(l.x2??st.x+1)-st.x,y2=(l.y2??st.y+1)-st.y;boxW=Math.max(20,Math.abs(x2-x1));boxH=Math.max(20,Math.abs(y2-y1));c.beginPath();if(l.shape==="rect")c.rect(x1,y1,x2-x1,y2-y1);else if(l.shape==="ellipse")c.ellipse((x1+x2)/2,(y1+y2)/2,Math.max(1,Math.abs(x2-x1)/2),Math.max(1,Math.abs(y2-y1)/2),0,0,Math.PI*2);else{c.moveTo(x1,y1);c.lineTo(x2,y2)}c.stroke()}
-  }else if((l.spriteSheetImage||l.image)?.complete){const source=l.spriteSheetImage||l.image,ratio=(l.image?.width||source.width)/(l.image?.height||source.height)||1;boxW=st.size;boxH=st.size/ratio;
+  }else if((l.spriteSheetImage||l.image)?.complete){const source=l.spriteSheetImage||l.image,cols=Math.max(1,Number(l.spriteCols)||1),rows=Math.max(1,Number(l.spriteRows)||1),ratio=l.spriteSheetImage?(source.width/cols)/(source.height/rows):(source.width/source.height)||1;boxW=st.size;boxH=st.size/ratio;
    if(l.spriteSheetImage){const cols=Math.max(1,Number(l.spriteCols)||1),rows=Math.max(1,Number(l.spriteRows)||1),count=Math.max(1,Math.min(cols*rows,Number(l.spriteFrames)||cols*rows)),fps=Math.max(1,Number(l.spriteFps)||8),cell=Math.floor(((frame-1)/animFps*fps)%count),sx=(cell%cols)*source.width/cols,sy=Math.floor(cell/cols)*source.height/rows;c.drawImage(source,sx,sy,source.width/cols,source.height/rows,-boxW/2,-boxH/2,boxW,boxH)}
    else c.drawImage(source,-boxW/2,-boxH/2,boxW,boxH);animDrawFaceOverlay(l,frame,boxW,boxH,ghost)}
   c.restore();
@@ -2443,7 +2443,7 @@ function animRenderFrame(frame,ghost=false){
   });
  }
  if(!ghost&&animSelected>=0&&animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){
-  const l=animLayers[animSelected],st=animGetFrameState(l,frame),ratio=l.image?.width/l.image?.height||1;
+  const l=animLayers[animSelected],st=animGetFrameState(l,frame),ratio=l.spriteSheetImage?(l.spriteSheetImage.width/Math.max(1,l.spriteCols||1))/(l.spriteSheetImage.height/Math.max(1,l.spriteRows||1)):(l.image?.width/l.image?.height||1);
   const w=l.kind==="vector"?Math.max(36,l.size||40):st.size,h=l.kind==="vector"?Math.max(36,l.size||40):st.size/ratio;
   const a=(st.rotation||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),pt=(x,y)=>({x:st.x+x*cs-y*sn,y:st.y+x*sn+y*cs});
   const corners=[pt(-w/2-5,-h/2-5),pt(w/2+5,-h/2-5),pt(w/2+5,h/2+5),pt(-w/2-5,h/2+5)];
@@ -2629,7 +2629,7 @@ document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[
 document.getElementById("animApplySpriteSheet").addEventListener("click",()=>{
  const l=animLayers[animSelected],file=document.getElementById("animSpriteSheet").files?.[0],status=document.getElementById("animSpriteStatus");
  if(!l){status.textContent="Select a scene layer first.";return}
- if(!file||!file.type.startsWith("image/")){status.textContent="Choose a PNG, JPG or WebP sprite sheet.";return}
+ if(!file||!file.type.startsWith("image/")){status.textContent="Choose a PNG, JPG or WebP sprite sheet.";return}if(file.size>25*1024*1024){status.textContent="This sprite sheet is larger than 25 MB. Resize or compress it and try again.";return}
  const cols=Math.max(1,Math.min(32,Number(document.getElementById("animSpriteCols").value)||1)),rows=Math.max(1,Math.min(32,Number(document.getElementById("animSpriteRows").value)||1)),frames=Math.max(1,Math.min(cols*rows,Number(document.getElementById("animSpriteFrames").value)||cols*rows)),fps=Math.max(1,Math.min(60,Number(document.getElementById("animSpriteFps").value)||8));
  const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{l.spriteSheetImage=img;l.spriteCols=cols;l.spriteRows=rows;l.spriteFrames=frames;l.spriteFps=fps;status.textContent="Sprite animation applied: "+frames+" frames at "+fps+" FPS. Press Play to preview and export to record it.";animDraw()};img.onerror=()=>{status.textContent="Could not load that sprite sheet.";URL.revokeObjectURL(url)};img.src=url;
 });
