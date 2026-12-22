@@ -936,9 +936,9 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
      <div style="display:flex;align-items:end"><button class="btn btn-primary" id="animAssignBodyPart" type="button">Assign body part</button></div>
      <div style="display:flex;align-items:end"><button class="btn btn-secondary" id="animPoseKeyframe" type="button">Add pose keyframe</button></div>
      <div style="display:flex;align-items:end"><button class="btn btn-primary" id="animEnableIK" type="button">Enable limb bending</button></div>
-     <div style="display:flex;align-items:end"><button class="btn btn-primary" id="animAutoRig" type="button">Auto-connect body parts</button></div>
+     <div style="display:flex;align-items:end"><button class="btn btn-primary" id="animAutoRig" type="button">Auto-connect body parts</button></div><div style="display:flex;align-items:end"><button class="btn btn-primary" id="animSmartRig" type="button">✦ Smart Rig Assist</button></div>
     </div>
-    <p class="small" id="animRigStatus" aria-live="polite" style="margin:9px 0 0">Quick setup: generate separate body-part images, assign each part using the dropdown, then click Auto-connect body parts. The assistant links the named arms, legs, head and torso for you. You can still adjust connections manually.</p>
+    <p class="small" id="animRigStatus" aria-live="polite" style="margin:9px 0 0">Smart Rig Assist reads body-part names in your layer titles, labels recognised parts, suggests joint pivots and connects matching parts. It does not cut a single flat character image into limbs; use separate transparent parts for independent movement.</p>
     <div style="margin-top:12px;padding:14px;border:1px solid #514779;border-radius:10px;background:#0d1526">
      <h4 style="margin:0 0 8px">Beginner rig setup guide</h4>
      <ol class="small" style="margin:0;padding-left:20px;line-height:1.8">
@@ -2365,6 +2365,40 @@ function animCheckRigSetup(){
  const coreMissing=["torso","leftupperarm","leftforearm","lefthand","rightupperarm","rightforearm","righthand","leftthigh","leftlowerleg","leftfoot","rightthigh","rightlowerleg","rightfoot"].filter(x=>missing.includes(x));
  result.textContent="Assigned "+present.length+" of "+wanted.length+" suggested parts; "+linked+" of "+total+" assigned parts connected. "+(coreMissing.length?"Still missing: "+coreMissing.map(x=>x.replace(/([a-z])([A-Z])/g,"$1 $2")).join(", ")+".":"All suggested body parts are present. ")+(linked?"Continue by testing the movement and saving pose keyframes.":"Click Auto-connect body parts after assigning the labels.");
 }
+function animSmartRigAssist(){
+ const status=document.getElementById("animRigStatus");
+ const patterns=[
+  ["leftupperarm",/left[ _-]*(upper[ _-]*)?arm|arm[ _-]*left/],
+  ["rightupperarm",/right[ _-]*(upper[ _-]*)?arm|arm[ _-]*right/],
+  ["leftforearm",/left[ _-]*forearm|forearm[ _-]*left/],
+  ["rightforearm",/right[ _-]*forearm|forearm[ _-]*right/],
+  ["lefthand",/left[ _-]*hand|hand[ _-]*left/],
+  ["righthand",/right[ _-]*hand|hand[ _-]*right/],
+  ["leftlowerleg",/left[ _-]*(lower[ _-]*leg|shin)|((lower[ _-]*leg|shin)[ _-]*left)/],
+  ["rightlowerleg",/right[ _-]*(lower[ _-]*leg|shin)|((lower[ _-]*leg|shin)[ _-]*right)/],
+  ["leftthigh",/left[ _-]*thigh|thigh[ _-]*left|left[ _-]*leg(?![a-z])/],
+  ["rightthigh",/right[ _-]*thigh|thigh[ _-]*right|right[ _-]*leg(?![a-z])/],
+  ["leftfoot",/left[ _-]*foot|foot[ _-]*left/],
+  ["rightfoot",/right[ _-]*foot|foot[ _-]*right/],
+  ["tail",/tail/],["torso",/torso|body|chest/],["head",/head/]
+ ];
+ const pivots={leftupperarm:[50,8],rightupperarm:[50,8],leftforearm:[50,8],rightforearm:[50,8],leftthigh:[50,8],rightthigh:[50,8],leftlowerleg:[50,8],rightlowerleg:[50,8],lefthand:[50,50],righthand:[50,50],leftfoot:[50,18],rightfoot:[50,18],tail:[8,50],head:[50,88],torso:[50,50]};
+ let labelled=0,unmatched=[];
+ animLayers.forEach(layer=>{
+  if(layer.type==="Background"||layer.bodyPart)return;
+  const name=String(layer.name||"").toLowerCase().replace(/[\\/]+/g," ");
+  const found=patterns.find(([,re])=>re.test(name));
+  if(!found){unmatched.push(layer.name||"Unnamed layer");return}
+  layer.bodyPart=({leftupperarm:"Left upper arm",rightupperarm:"Right upper arm",leftforearm:"Left forearm",rightforearm:"Right forearm",lefthand:"Left hand",righthand:"Right hand",leftthigh:"Left thigh",rightthigh:"Right thigh",leftlowerleg:"Left lower leg",rightlowerleg:"Right lower leg",leftfoot:"Left foot",rightfoot:"Right foot",tail:"Tail",head:"Head",torso:"Torso"})[found[0]];
+  const pv=pivots[found[0]];if(pv){layer.pivotX=pv[0];layer.pivotY=pv[1]}
+  labelled++;
+ });
+ if(!labelled){status.textContent="I couldn't identify body parts from the current layer names. Rename separate layers with names such as 'Left upper arm', 'Right forearm', 'Torso' or 'Head', then run Smart Rig Assist again. A single flat character image cannot be split into limbs by this tool.";return}
+ animAutoConnectBodyParts();
+ const named=animLayers.filter(l=>l.bodyPart).length;
+ status.textContent="Smart Rig Assist labelled "+labelled+" new part(s) and suggested their joint positions. Matching parts have been connected where possible. "+(unmatched.length?unmatched.length+" layer(s) were left unchanged.":"All current layers were recognised.")+" Review the turquoise joint markers and tap Place joint to refine any pivot.";
+ animUpdateLayers();animRigRefreshParents();animDraw();
+}
 function animAutoConnectBodyParts(){
  const status=document.getElementById("animRigStatus");
  const norm=v=>String(v||"").toLowerCase().replace(/[^a-z]/g,"");
@@ -2868,6 +2902,7 @@ document.getElementById("animLipSyncEnable").addEventListener("click",()=>{
  animDraw();
 });
 document.getElementById("animAutoRig").addEventListener("click",animAutoConnectBodyParts);
+document.getElementById("animSmartRig").addEventListener("click",animSmartRigAssist);
 document.getElementById("animCheckRig").addEventListener("click",animCheckRigSetup);
 document.getElementById("animRigConnect").addEventListener("click",()=>{
  const child=animLayers[animSelected],parentId=document.getElementById("animRigParent").value;
