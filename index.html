@@ -2765,6 +2765,8 @@ function animApplyTextCommand(raw){
  else if(/\b(breathe|breathing|idle)\b/.test(msg)){l.motion=l.type==="Animal"?"animalidle":"breathe";changed.push(l.type==="Animal"?"animal idle":"breathing")}
  else if(/\b(talk|talking|speak|speaking)\b/.test(msg)&&l.type!=="Animal"){l.motion="talk";changed.push("talking")}
  else if(/\b(dance|dancing)\b/.test(msg)&&l.type!=="Animal"){l.motion="dance";changed.push("dance")}
+ else if(/\b(wag|wagging|tail wag)\b/.test(msg)){l.motion="tailwag";changed.push("tail wag")}
+ else if(/\b(arm swing|swing arm|swinging arm)\b/.test(msg)){l.motion="armswing";changed.push("arm swing")}
  else if(/\b(jump|jumping|bounce|bouncing)\b/.test(msg)){l.motion=l.type==="Animal"?"animaljump":"bounce";changed.push(l.type==="Animal"?"animal jump":"jump/bounce")}
  else if(/\b(float|floating)\b/.test(msg)){l.motion="float";changed.push("float")}
  else if(/\b(slide|move across)\b/.test(msg)){l.motion="slide";changed.push("slide")}
