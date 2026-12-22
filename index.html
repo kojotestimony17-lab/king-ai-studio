@@ -303,7 +303,18 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 @media(max-width:760px){#view-characters .anim-starter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Screenshot-led 2D animator workspace */
 #view-animator .page-heading{margin-bottom:14px}#view-animator .animator-layout{grid-template-columns:minmax(0,1.45fr) minmax(370px,1fr);gap:12px;align-items:start}#view-animator .animator-library{padding:14px;background:#11162c;border-color:#35335f}#view-animator .anim-library-top{margin-bottom:16px}.anim-library-top .animator-panel-head h3{font-size:17px}.anim-library-top .animator-panel-head h3 span{font-size:11px;color:#aebbd0;font-weight:500;margin-left:6px}.anim-library-search{display:grid;grid-template-columns:1fr 145px;gap:8px;margin:10px 0}.anim-library-search input,.anim-library-search select{padding:10px 12px;font-size:12px}.anim-library-top .anim-library-filters{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0}.anim-library-top .anim-library-filter{border:1px solid #41436c;background:#1a2140;color:#e7e8f6;border-radius:20px;padding:8px 13px;font-size:11px}.anim-library-top .anim-library-filter.active{background:#762df0;border-color:#8d55ff;color:#fff}.anim-starter-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;max-height:480px;overflow:auto;padding:2px}.anim-starter-card{min-width:0;border:1px solid #34385e;border-radius:10px;background:linear-gradient(150deg,#202644,#171d37);padding:5px;color:white;cursor:pointer;transition:.15s}.anim-starter-card:hover{border-color:#9b6cff;transform:translateY(-2px);box-shadow:0 5px 16px #0005}.anim-starter-card img{display:block;width:100%;height:112px;object-fit:contain;background:radial-gradient(ellipse,#34395d,#171d35);border-radius:7px}.anim-starter-card span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-size:10px;padding:5px 1px 2px}.anim-generator-block{border-top:1px solid #3b3b65;padding-top:14px}.anim-generator-block .animator-panel-head{margin-bottom:6px}.anim-generator-block textarea{min-height:75px}.anim-generator-block .anim-upload-box{padding:9px}.anim-generator-block .animator-generated{max-height:180px}.animator-stage-panel{padding:14px;background:#11162c;border-color:#35335f}.animator-stage-panel>.animator-panel-head{border-bottom:1px solid #39375e;padding-bottom:10px}.animator-stage-panel h3{font-size:16px}.animator-stage-wrap{background:#f5f6fb;border-color:#41436c;border-radius:8px}.animator-stage-wrap canvas{background:#f5f6fb}.animator-stage-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.animator-timeline{background:#10172c;border:1px solid #353b61;border-radius:12px;padding:12px;margin-top:14px}.anim-timeline-scroll{max-height:245px}.animator-library .animator-count{background:#28204b;border-radius:20px;padding:6px 9px}.animator-layout .animator-command-panel{margin:12px 0}.animator-layout .animator-audio-panel{margin-top:12px!important}@media(max-width:1100px){#view-animator .animator-layout{grid-template-columns:1fr}.anim-starter-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}@media(max-width:620px){.anim-starter-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:360px}.anim-starter-card img{height:105px}.anim-library-search{grid-template-columns:1fr}.anim-library-top .anim-library-filters{overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}.anim-library-top .anim-library-filter{white-space:nowrap}}
-.anim-stage-tabs{display:flex;gap:5px;align-items:center;padding:4px;background:#0b1023;border-radius:11px;margin-bottom:10px}.anim-stage-tabs button:not(.btn){flex:1;border:0;border-radius:8px;background:transparent;color:#bdc3dc;padding:10px 12px;font-size:12px}.anim-stage-tabs button.active,.anim-stage-tabs button:not(.btn):hover{background:#762df0;color:#fff}.anim-stage-tabs .btn{margin-left:auto;padding:8px 12px;font-size:11px}@media(max-width:500px){.anim-stage-tabs button:not(.btn){padding:9px 6px;font-size:11px}}</style>
+.anim-stage-tabs{display:flex;gap:5px;align-items:center;padding:4px;background:#0b1023;border-radius:11px;margin-bottom:10px}.anim-stage-tabs button:not(.btn){flex:1;border:0;border-radius:8px;background:transparent;color:#bdc3dc;padding:10px 12px;font-size:12px}.anim-stage-tabs button.active,.anim-stage-tabs button:not(.btn):hover{background:#762df0;color:#fff}.anim-stage-tabs .btn{margin-left:auto;padding:8px 12px;font-size:11px}@media(max-width:500px){.anim-stage-tabs button:not(.btn){padding:9px 6px;font-size:11px}}
+/* Simple audio-first 2D studio; legacy editing UI stays dormant for compatibility. */
+#view-animator .engine-shelf,#view-animator .animator-layout{display:none!important}
+.simple-audio-studio{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.simple-audio-card h2{font-size:22px;margin:7px 0}.simple-audio-card>p{margin-bottom:18px}
+.simple-upload{display:block;border:1px dashed #665a9c;border-radius:12px;padding:14px;margin:14px 0 8px;background:#0b1324}
+.simple-upload span{display:block;font-size:13px;font-weight:800;margin-bottom:8px}.simple-upload input{padding:8px;background:transparent;border:0}
+.simple-audio-actions{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.simple-stage-host{background:#070b13;border:1px solid var(--line);border-radius:12px;padding:8px;min-height:220px;display:grid;place-items:center}
+.simple-stage-host canvas{display:block;width:100%;height:auto;max-height:65vh;object-fit:contain;border-radius:8px}.simple-stage-card{min-width:0}
+@media(max-width:850px){.simple-audio-studio{grid-template-columns:1fr}}
+</style>
 </head><style>
 /* MagicLight-inspired engine shelves: catalogue only until each provider is integrated */
 .engine-shelf{margin:18px 0 22px;padding:20px;border:1px solid #39415f;border-radius:16px;background:linear-gradient(135deg,#141d31,#101827)}
@@ -829,6 +840,19 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 </section>
 <section class="view" id="view-animator">
  <div class="page-heading"><div><div class="eyebrow">ASSET CREATION · STAGE · MOTION · TIMELINE</div><h1>◇ 2D Animation Studio</h1><p>Create or upload backgrounds, people, buildings, vehicles, animals and props. Arrange layers on the stage, animate them and export your scene.</p></div></div>
+ <div class="simple-audio-studio">
+  <div class="card simple-audio-card">
+   <div class="eyebrow">AUDIO-DRIVEN ANIMATION</div><h2>Bring a character to life with your voice</h2>
+   <p class="small">Choose a character, add your audio, then preview and export the animation.</p>
+   <div class="simple-audio-actions"><label class="simple-upload"><span>① Choose character image</span><input id="animSimpleCharacter" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="btn btn-secondary" type="button" onclick="showView('characters')">Choose from Character Environment</button></div>
+   <div class="small" id="animSimpleCharacterStatus">No character selected yet.</div>
+   <label class="simple-upload" for="animSimpleAudio"><span>② Upload voice or audio</span><input id="animSimpleAudio" type="file" accept="audio/*"></label>
+   <div class="small" id="animSimpleAudioStatus">No audio selected yet.</div>
+   <div class="simple-audio-actions"><button class="btn btn-primary" id="animSimpleAnimate" type="button">③ Animate from audio</button><button class="btn btn-secondary" id="animSimplePlay" type="button">▶ Preview</button><button class="btn btn-secondary" id="animSimpleExport" type="button">Export video</button></div>
+   <div class="message" id="animSimpleStatus" aria-live="polite">Select a character and audio to begin.</div>
+  </div>
+  <div class="card simple-stage-card"><div class="animator-panel-head"><div><h3>Animation preview</h3><span class="small">Your character and audio-synced mouth movement appear here.</span></div></div><div id="animSimpleStage" class="simple-stage-host"></div></div>
+ </div>
  <div class="engine-shelf" aria-label="2D animation engine room"><div class="engine-shelf-head"><div><div class="eyebrow">2D ANIMATION · ENGINE ROOM</div><h2>Visual and animation engines</h2><p>Scene asset generation and browser-based stage, timeline and rendering tools for the animation workspace.</p></div></div><div class="engine-grid"><div class="engine-item"><strong>Scene asset generation</strong><small>Existing Frameza image-generation integration and upload workflow.</small><span class="engine-state partial">INTEGRATION IN WORKSPACE</span></div><div class="engine-item"><strong>2D stage & timeline renderer</strong><small>Layer composition, motion presets, keyframes, sprite-sheet playback and browser export.</small><span class="engine-state partial">BROWSER ENGINE</span></div></div><p class="engine-footnote">Natural character acting and full frame-by-frame automation are still under development.</p></div>
  <div class="animator-layout">
   <aside class="card animator-library">
@@ -2519,7 +2543,7 @@ function animBuildVoiceEnvelope(arrayBuffer){
  const status=document.getElementById("animLipSyncStatus");
  if(!window.AudioContext){animVoiceEnvelope=[];status.textContent="Audio analysis is not supported in this browser.";return}
  const ctx=new AudioContext();
- ctx.decodeAudioData(arrayBuffer.slice(0)).then(buf=>{
+ return ctx.decodeAudioData(arrayBuffer.slice(0)).then(buf=>{
   const data=buf.getChannelData(0),sampleRate=buf.sampleRate,step=Math.max(256,Math.floor(sampleRate/30)),env=[];
   for(let i=0;i<data.length;i+=step){let sum=0,n=Math.min(step,data.length-i);for(let j=0;j<n;j++)sum+=data[i+j]*data[i+j];env.push(Math.sqrt(sum/Math.max(1,n)))}
   animVoiceEnvelope=env;animVoiceEnvelopeDuration=buf.duration;
@@ -3052,6 +3076,17 @@ changeVideoMode();
 changeVideoProvider();
 initializeSupabase();
 refreshProjects();
+(function initSimpleAudioStudio(){
+ const canvas=document.getElementById("animCanvas"),host=document.getElementById("animSimpleStage");if(canvas&&host)host.appendChild(canvas);
+ const ci=document.getElementById("animSimpleCharacter"),ai=document.getElementById("animSimpleAudio"),cs=document.getElementById("animSimpleCharacterStatus"),as=document.getElementById("animSimpleAudioStatus"),msg=document.getElementById("animSimpleStatus"),voice=document.getElementById("animVoiceAudio");
+ let audioUrl="",analysisPromise=Promise.resolve();
+ ci?.addEventListener("change",()=>{const file=ci.files?.[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){cs.textContent="Choose a PNG, JPG or WebP image.";return}if(file.size>12*1024*1024){cs.textContent="Keep the image under 12 MB.";return}const url=URL.createObjectURL(file),name=file.name.replace(/\.[^.]+$/,"")||"My Character";animAddLayer({id:"simple-character-"+Date.now(),name,type:"Character",category:"People",src:url});cs.textContent="Character added: "+name;msg.textContent="Character ready. Upload your audio."});
+ ai?.addEventListener("change",()=>{const file=ai.files?.[0];if(!file)return;if(!file.type.startsWith("audio/")){as.textContent="Choose an audio file.";return}if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(file);voice.src=audioUrl;voice.hidden=true;voice.load();as.textContent="Audio loaded: "+file.name;analysisPromise=file.arrayBuffer().then(buffer=>animBuildVoiceEnvelope(buffer));analysisPromise.then(()=>{if(Number.isFinite(voice.duration)&&voice.duration>0){const d=document.getElementById("animDuration");d.value=Math.max(5,Math.min(30,Math.ceil(voice.duration)));d.dispatchEvent(new Event("input",{bubbles:true}))}});msg.textContent="Audio loaded. Tap Animate from audio."});
+ document.getElementById("animSimpleAnimate")?.addEventListener("click",async()=>{const layer=animLayers[animSelected];if(!layer||layer.type==="Background"||!layer.image){msg.textContent="Choose a character image first.";return}if(!ai?.files?.[0]){msg.textContent="Upload an audio file first.";return}msg.textContent="Analysing audio…";try{await analysisPromise;if(!animVoiceEnvelope.length)throw new Error("Audio analysis failed. Try another file.");layer.autoLipSync=true;animDraw();msg.textContent="Audio sync is ready. Preview your animation.";document.getElementById("animSimplePlay").click()}catch(e){msg.textContent=e.message||"Could not analyse audio."}});
+ document.getElementById("animSimplePlay")?.addEventListener("click",()=>document.getElementById("animPlay")?.click());
+ document.getElementById("animSimpleExport")?.addEventListener("click",()=>document.getElementById("animExport")?.click());
+})();
+
 </script>
 </body>
 </html>
