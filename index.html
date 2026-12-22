@@ -332,7 +332,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
  <button class="nav-btn nav-featured" data-view="multilingual-film"><span class="nav-icon">🌍</span><span class="nav-copy">Multilingual AI Film Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn nav-featured" data-view="long-form"><span class="nav-icon">🎬</span><span class="nav-copy">Long-Form Video Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn" data-view="animator"><span class="nav-icon">◇</span><span class="nav-copy">2D Animation Studio</span></button>
-<button class="nav-btn nav-featured" data-view="cartoon-studio"><span class="nav-icon">🎨</span><span class="nav-copy">Cartoon Story Studio</span><span class="nav-tag">NEW</span></button>
+
 <div class="side-label">AUDIO</div>
 <button class="nav-btn" data-view="audio"><span class="nav-icon">♫</span><span class="nav-copy">Voice Studio</span></button>
 <div class="side-label">YOUR WORKSPACE</div>
@@ -682,6 +682,8 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
  </div>
 </section>
 <section class="view" id="view-cartoon-studio">
+ <div class="page-heading"><div><div class="eyebrow">SCRIPT · CAST · SCENES · ANIMATE</div><h1>🎨 Cartoon Story Studio</h1><p>Create vertic Generate your own characters, backgrounds, buildings and props, then arrange and animate them on your scene stage.</p></div></div>
+ <div id="view-cartoon-studio" class="cartoon-story-workflow">
  <div class="page-heading"><div><div class="eyebrow">SCRIPT · CAST · SCENES · ANIMATE</div><h1>🎨 Cartoon Story Studio</h1><p>Create vertical 2D cartoon episodes with recurring characters, expressive dialogue, scene backgrounds and subtitles — inspired by the sample video.</p></div></div>
  <style>
  #view-cartoon-studio .cs-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:16px;align-items:start}
@@ -801,10 +803,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   });
  })();
  </script>
-</section>
-
-<section class="view" id="view-animator">
- <div class="page-heading"><div><div class="eyebrow">IMAGINE · GENERATE · ANIMATE</div><h1>2D Animation Studio</h1><p>Describe anything you need. Generate your own characters, backgrounds, buildings and props, then arrange and animate them on your scene stage.</p></div></div>
+</div>
  <div class="animator-layout">
   <aside class="card animator-library">
    <div class="anim-library-top">
@@ -1052,7 +1051,7 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","cartoon-studio":"Cartoon Story Studio","story-film":"AI Story-to-Film Studio","short-drama":"Short Drama Studio",storyboard:"Storyboard Editor",video:"AI Video Studio","video-3d":"Video-to-3D Animation Studio","story-video":"Story to Video",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
+ const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio","short-drama":"Short Drama Studio",storyboard:"Storyboard Editor",video:"AI Video Studio","video-3d":"Video-to-3D Animation Studio","story-video":"Story to Video",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Frameza AI";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
  if(name==="story-video")$("storyWorkflowHost").appendChild($("storyWorkflow"));if(name==="long-form")renderLongFormProjects();if(name==="multilingual-film")renderMultilingualFilmProjects();if(name==="projects")refreshProjects();if(name==="plans"){renderPlansPage();if(currentUser)refreshCreditBalance();}window.scrollTo({top:0,behavior:"smooth"});
 }
