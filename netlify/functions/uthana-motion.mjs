@@ -13,12 +13,17 @@ async function verifyUser(event) {
   const url = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const auth = event.headers?.authorization || event.headers?.Authorization;
+  const publicKey = event.headers?.apikey || event.headers?.["x-supabase-apikey"];
   if (!url || !serviceKey) throw new Error("Supabase server configuration is missing.");
   if (!auth?.startsWith("Bearer ")) return null;
   const response = await fetch(url + "/auth/v1/user", {
-    headers: { apikey: serviceKey, Authorization: auth }
+    headers: { apikey: publicKey || serviceKey, Authorization: auth, Accept: "application/json" }
   });
-  if (!response.ok) return null;
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.error("Supabase user verification failed:", response.status, detail.slice(0, 240));
+    return null;
+  }
   const user = await response.json().catch(() => null);
   return user?.id || null;
 }
