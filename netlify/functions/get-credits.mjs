@@ -47,7 +47,8 @@ export const handler = async (event) => {
     const accountResponse = await fetch(accountUrl, {
       headers: {
         "apikey": apiKey,
-        "Authorization": `Bearer ${serviceKey}`
+        // Use the verified user JWT; the sb_secret API key is not a JWT.
+        "Authorization": `Bearer ${accessToken}`
       }
     });
 
