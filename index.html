@@ -846,8 +846,9 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <p class="small">Choose a character, add your audio, then preview and export the animation.</p>
    <div class="simple-audio-actions"><label class="simple-upload"><span>① Choose character image</span><input id="animSimpleCharacter" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="btn btn-secondary" type="button" onclick="showView('characters')">Choose from Character Environment</button></div>
    <div class="small" id="animSimpleCharacterStatus">No character selected yet.</div>
-   <label class="simple-upload" for="animSimpleAudio"><span>② Upload voice or audio</span><input id="animSimpleAudio" type="file" accept="audio/*"></label>
-   <div class="simple-audio-actions"><button class="btn btn-secondary" id="animSimpleRecord" type="button">● Record audio</button><button class="btn btn-secondary" id="animSimpleStop" type="button" disabled>■ Stop recording</button></div>
+   <div class="simple-audio-actions"><button class="btn btn-primary" id="animSimpleChooseAudio" type="button">② Choose a voice recording from your phone</button><input id="animSimpleAudio" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm" hidden></div>
+   <div class="small">No microphone permission is needed. You can record with your phone's Voice Recorder app, then choose the saved audio file here.</div>
+   <div class="simple-audio-actions"><button class="btn btn-secondary" id="animSimpleRecord" type="button">● Record in studio</button><button class="btn btn-secondary" id="animSimpleStop" type="button" disabled>■ Stop recording</button></div>
    <div class="small" id="animSimpleAudioStatus" aria-live="polite">No audio selected or recorded yet.</div>
    <div class="simple-audio-actions"><button class="btn btn-primary" id="animSimpleAnimate" type="button">③ Animate from audio</button><button class="btn btn-secondary" id="animSimplePlay" type="button">▶ Preview</button><button class="btn btn-secondary" id="animSimpleExport" type="button">Export video</button></div>
    <div class="message" id="animSimpleStatus" aria-live="polite">Select a character and audio to begin.</div>
@@ -3079,7 +3080,7 @@ initializeSupabase();
 refreshProjects();
 (function initSimpleAudioStudio(){
  const canvas=document.getElementById("animCanvas"),host=document.getElementById("animSimpleStage");if(canvas&&host)host.appendChild(canvas);
- const ci=document.getElementById("animSimpleCharacter"),ai=document.getElementById("animSimpleAudio"),cs=document.getElementById("animSimpleCharacterStatus"),as=document.getElementById("animSimpleAudioStatus"),msg=document.getElementById("animSimpleStatus"),voice=document.getElementById("animVoiceAudio"),recordBtn=document.getElementById("animSimpleRecord"),stopBtn=document.getElementById("animSimpleStop");
+ const ci=document.getElementById("animSimpleCharacter"),ai=document.getElementById("animSimpleAudio"),chooseAudio=document.getElementById("animSimpleChooseAudio"),cs=document.getElementById("animSimpleCharacterStatus"),as=document.getElementById("animSimpleAudioStatus"),msg=document.getElementById("animSimpleStatus"),voice=document.getElementById("animVoiceAudio"),recordBtn=document.getElementById("animSimpleRecord"),stopBtn=document.getElementById("animSimpleStop");
  let audioUrl="",analysisPromise=Promise.resolve(),audioReady=false,recorder=null,recordStream=null,recordChunks=[];
  function useAudioFile(file,label){
   if(!file||!file.type.startsWith("audio/")){as.textContent="Choose a valid audio file.";return}
@@ -3089,7 +3090,8 @@ refreshProjects();
   msg.textContent="Audio ready. Tap Animate from audio.";
  }
  ci?.addEventListener("change",()=>{const file=ci.files?.[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){cs.textContent="Choose a PNG, JPG or WebP image.";return}if(file.size>12*1024*1024){cs.textContent="Keep the image under 12 MB.";return}const url=URL.createObjectURL(file),name=file.name.replace(/\.[^.]+$/,"")||"My Character";animAddLayer({id:"simple-character-"+Date.now(),name,type:"Character",category:"People",src:url});cs.textContent="Character added: "+name;msg.textContent="Character ready. Upload or record your audio."});
- ai?.addEventListener("change",()=>{const file=ai.files?.[0];if(file)useAudioFile(file,"Uploaded audio")});
+ chooseAudio?.addEventListener("click",()=>ai?.click());
+ ai?.addEventListener("change",()=>{const file=ai.files?.[0];if(file)useAudioFile(file,"Phone audio")});
  recordBtn?.addEventListener("click",async()=>{
   if(!window.isSecureContext){as.textContent="Microphone access requires a secure HTTPS page. Open the official Frameza HTTPS preview or production link.";return}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){as.textContent="This browser does not provide microphone recording. Open Frameza in a browser that supports microphone access.";return}
@@ -3105,7 +3107,7 @@ refreshProjects();
    recorder.onstop=()=>{const type=recorder.mimeType||"audio/webm",ext=type.includes("mp4")?"m4a":"webm",file=new File(recordChunks,"frameza-recording."+ext,{type});useAudioFile(file,"Recorded audio");recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;recordBtn.disabled=false;stopBtn.disabled=true;recordBtn.textContent="● Record again"};
    recorder.start();recordBtn.disabled=true;stopBtn.disabled=false;as.textContent="Recording… speak into your microphone.";msg.textContent="Recording your voice. Tap Stop recording when finished.";
   }catch(error){
-   if(error.name==="NotAllowedError"||error.name==="PermissionDeniedError")as.textContent="Microphone permission was denied by the browser. Open Secure Browser's site permissions for this Frameza website and change Microphone to Allow, then reload.";
+   if(error.name==="NotAllowedError"||error.name==="PermissionDeniedError")as.textContent="Microphone permission was denied. You can still continue: tap 'Choose a voice recording from your phone' and select a recording made with your phone's Voice Recorder app.";
    else if(error.name==="NotFoundError")as.textContent="No microphone was found. Connect or enable a microphone and try again.";
    else if(error.name==="NotReadableError")as.textContent="The microphone is busy or unavailable. Close other apps using it and try again.";
    else as.textContent="Could not access the microphone ("+(error.name||"unknown error")+"). Check browser and phone microphone settings.";
