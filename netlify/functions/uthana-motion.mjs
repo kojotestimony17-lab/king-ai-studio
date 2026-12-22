@@ -257,7 +257,11 @@ export const handler = async (event) => {
       const outputPath = "outputs/" + userId + "/" + job.jobId + "." + format;
       await uploadMotionResult(outputPath, bytes, mime);
       const signedUrl = await createStorageReadUrl(outputPath);
-      return reply(200, { download_url: signedUrl, format, file_size: bytes.length });
+      // Ask Supabase Storage to serve the signed object as an attachment,
+      // so mobile browsers download BVH text data instead of rendering it.
+      const downloadUrl = new URL(signedUrl);
+      downloadUrl.searchParams.set("download", "motion." + format);
+      return reply(200, { download_url: downloadUrl.toString(), format, file_size: bytes.length });
     }
 
     return reply(400, { error: "Unknown Uthana motion action." });
