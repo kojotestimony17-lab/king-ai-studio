@@ -71,10 +71,13 @@ async function createStorageUpload(path) {
     process.env.SUPABASE_URL + "/storage/v1/object/upload/sign/" + BUCKET + "/" + path.split("/").map(encodeURIComponent).join("/"),
     { method: "POST", headers: { ...storageHeaders(), "Content-Type": "application/json" }, body: JSON.stringify({ upsert: false }) }
   );
-  const data = await response.json().catch(() => ({}));
+  const raw = await response.text().catch(() => "");
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch {}
   if (!response.ok || !data.token) {
-    console.error("Supabase signed upload URL failed:", response.status, data.message || data.error || "");
-    throw new Error("Could not prepare a secure video upload. Check the Supabase storage bucket.");
+    const detail = String(data.message || data.error || data.error_description || raw || "No token returned").slice(0, 220);
+    console.error("Supabase signed upload URL failed:", response.status, detail);
+    throw new Error("Supabase Storage upload setup failed (HTTP " + response.status + "): " + detail);
   }
   return data.token;
 }
