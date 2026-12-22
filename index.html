@@ -955,7 +955,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <div id="animFaceAdvanced" class="animator-audio-panel" style="display:none;margin-top:16px;padding:14px;background:#111a2c;border:1px solid #514779;border-radius:12px">
     <div class="animator-panel-head"><div><h3>Facial Expressions & Mouth Animation</h3><span class="small">Add a stylised face overlay to a selected character image and keyframe expressions.</span></div></div>
     <div class="animator-stage-tools" style="margin-top:10px">
-     <div><label for="animFaceExpression">Expression</label><select id="animFaceExpression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="sad">Sad</option><option value="angry">Angry</option><option value="surprised">Surprised</option></select></div>
+     <div><label for="animFaceExpression">Expression</label><select id="animFaceExpression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="sad">Sad</option><option value="angry">Angry</option><option value="surprised">Surprised</option><option value="blink">Blink / eyes closed</option></select></div>
      <div><label for="animMouthShape">Mouth shape</label><select id="animMouthShape"><option value="rest">Rest</option><option value="open">Open</option><option value="wide">Wide</option><option value="o">O shape</option><option value="smile">Smile</option></select></div>
      <div><label for="animFaceX">Face horizontal position <span id="animFaceXValue">0%</span></label><input id="animFaceX" type="range" min="-45" max="45" value="0"></div>
      <div><label for="animFaceY">Face vertical position <span id="animFaceYValue">-18%</span></label><input id="animFaceY" type="range" min="-45" max="45" value="-18"></div>
@@ -2458,7 +2458,7 @@ function animDrawFaceOverlay(layer,frame,w,h,ghost){
  c.save();c.translate(x-pivotX,y-pivotY);c.scale(scale,scale);
  c.strokeStyle="#24170f";c.fillStyle="#24170f";c.lineWidth=3;c.lineCap="round";
  const brow=f.expression==="angry"?"angry":f.expression==="sad"?"sad":"normal";
- [-19,19].forEach(ex=>{c.beginPath();if(brow==="angry"){c.moveTo(ex-8,-17);c.lineTo(ex+7,-12)}else if(brow==="sad"){c.moveTo(ex-7,-14);c.lineTo(ex+7,-18)}else{c.moveTo(ex-7,-15);c.quadraticCurveTo(ex,-19,ex+7,-15)}c.stroke();c.beginPath();c.ellipse(ex,0,4,5,0,0,Math.PI*2);c.fill()});
+ [-19,19].forEach(ex=>{c.beginPath();if(brow==="angry"){c.moveTo(ex-8,-17);c.lineTo(ex+7,-12)}else if(brow==="sad"){c.moveTo(ex-7,-14);c.lineTo(ex+7,-18)}else{c.moveTo(ex-7,-15);c.quadraticCurveTo(ex,-19,ex+7,-15)}c.stroke();c.beginPath();if(f.expression==="blink"){c.moveTo(ex-7,1);c.quadraticCurveTo(ex,5,ex+7,1);c.stroke()}else{c.ellipse(ex,0,4,5,0,0,Math.PI*2);c.fill()}});
  const mouth=layer.autoLipSync&&!ghost?animVoiceMouthForTime(layer):f.mouth;
  c.strokeStyle="#6f241e";c.fillStyle="#8f2d2b";c.lineWidth=3;c.beginPath();
  if(mouth==="open"||f.expression==="surprised"){c.ellipse(0,25, f.expression==="surprised"?9:7, f.expression==="surprised"?12:9,0,0,Math.PI*2);c.fill()}
