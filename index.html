@@ -321,7 +321,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <button class="nav-btn" data-view="dual-drama" onclick="openCreationMode('Dual Drama','text')"><span class="nav-icon">◉</span><span class="nav-copy">Dual drama</span></button>
 <div class="side-label">VISUAL CREATION</div>
 <button class="nav-btn" data-view="video"><span class="nav-icon">▶</span><span class="nav-copy">AI Video Studio</span></button>
-<button class="nav-btn nav-featured" data-view="video-3d"><span class="nav-icon">🧊</span><span class="nav-copy">Video-to-3D Studio</span><span class="nav-tag">NEW</span></button>
+<button class="nav-btn nav-featured" data-view="video-3d" title="Coming soon"><span class="nav-icon">🧊</span><span class="nav-copy">Video-to-3D Studio</span><span class="nav-tag">COMING SOON</span></button>
 <button class="nav-btn" data-view="ai-image" onclick="openCreationMode('AI Image','image')"><span class="nav-icon">▧</span><span class="nav-copy">AI Image Studio</span></button>
 <button class="nav-btn" data-view="motion" onclick="openCreationMode('Motion Video','image')"><span class="nav-icon">✧</span><span class="nav-copy">Motion Studio</span></button>
 <button class="nav-btn" data-view="movie" onclick="openCreationMode('Movie Video','text')"><span class="nav-icon">▰</span><span class="nav-copy">Movie video</span></button>
@@ -665,43 +665,15 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <div class="eyebrow">05 · FILM ASSEMBLY</div><h2>Production assets and final edit</h2><p class="small">Keep your generated scene images, animated clips, voice tracks and music organised. Final multi-clip editing and automatic film export require a dedicated editor integration; this panel does not pretend those services are already connected.</p>
   <div class="form-grid"><div><label for="filmVideoAssets">Scene video clips</label><input id="filmVideoAssets" type="file" accept="video/*" multiple></div><div><label for="filmAudioAssets">Voice and music tracks</label><input id="filmAudioAssets" type="file" accept="audio/*" multiple></div></div>
   <div class="info-box" id="filmAssetStatus">No production files selected yet.</div>
-  <div class="notice">Provider availability: engine names and workspace controls are not proof of a live API connection. Actual image, video, voice and music generation will only be enabled after the relevant provider credentials and backend jobs are configured and tested. No Agnes provider is included.</div>
- </div>
-</section>
-<section class="view" id="view-video-3d">
- <div class="page-heading"><div><div class="eyebrow">REAL FOOTAGE TRANSFORMATION</div><h1>Video-to-3D Animation Studio</h1><p>Upload real footage, choose an animation direction and prepare it for 3D transformation.</p></div></div>
- <div class="workspace-grid">
-  <div class="card">
-   <h3>🎬 1. Upload your real video</h3>
-   <p class="small">Choose a short video from your phone or computer. A local preview is shown before anything is sent.</p>
-   <label for="video3dUpload">Video file</label><input id="video3dUpload" type="file" accept="video/*" onchange="previewVideo3D()">
-   <div id="video3dFileInfo" class="field-hint">No video selected.</div>
-   <video id="video3dPreview" controls playsinline hidden style="width:100%;max-height:340px;border-radius:12px;background:#080d18;margin-top:12px"></video>
-   <div class="form-grid" style="margin-top:14px">
-    <div><label for="video3dStyle">Motion capture model</label><select id="video3dStyle"><option value="video-to-motion-3.0">Uthana Video-to-Motion 3.0</option><option value="video-to-motion-2.1">Uthana Video-to-Motion 2.1</option><option value="video-to-motion-2.0">Uthana Video-to-Motion 2.0</option></select></div>
-    <div><label for="video3dPreserve">Download format</label><select id="video3dPreserve"><option value="glb">GLB · character + motion</option><option value="fbx">FBX · 3D animation</option><option value="bvh">BVH · skeleton motion</option></select></div>
-   </div>
-   <label for="video3dNotes">Motion name</label><input id="video3dNotes" maxlength="100" placeholder="Example: Frameza walk cycle">
-   <div class="info-box">For best results, use one person with their full body and feet visible, in a steady, well-lit shot. Supported video: MP4, MOV or AVI; 2–60 seconds. This extracts editable skeletal motion; it does not render a finished animated MP4 or apply a cartoon style.</div>
-   <button class="btn btn-primary btn-block" id="video3dGenerateButton" type="button" onclick="prepareVideo3DRequest()">Extract 3D motion</button>
-   <div class="message" id="video3dMessage" aria-live="polite"></div>
-  </div>
-  <div class="card">
-   <h3>✨ 2. Motion capture result</h3>
-   <div class="preview-box" id="video3dResultBox" style="min-height:220px"><div class="preview-placeholder"><span class="big">🦴</span>Your extracted 3D motion and download links will appear here.</div></div>
-   <div id="video3dOutputActions" hidden style="margin-top:14px">
-    <div class="small" id="video3dJobStatus">Motion job submitted.</div>
-    <div class="result-actions">
-     <button class="btn btn-secondary" type="button" onclick="downloadVideo3DMotion('glb')">Download GLB</button>
-     <button class="btn btn-secondary" type="button" onclick="downloadVideo3DMotion('fbx')">Download FBX</button>
-     <button class="btn btn-secondary" type="button" onclick="downloadVideo3DMotion('bvh')">Download BVH</button>
-     <button class="btn btn-secondary" type="button" onclick="pollVideo3DMotion()">Check status</button>
-    </div>
-   </div>
-   <h3 style="margin-top:18px">How it works</h3>
-   <ol class="small"><li>Frameza uploads your video to your private Supabase bucket.</li><li>Frameza sends Uthana a temporary private video link.</li><li>Uthana processes the motion and returns a job status.</li><li>Download the editable motion as GLB, FBX or BVH.</li></ol>
-   <div class="notice">Uthana charges by generated motion duration: Video-to-Motion 3.0 is $0.06 per second; 2.1 and 2.0 are $0.05 per second. Frameza will show an estimate and ask for confirmation before submitting a paid job.</div>
-  </div>
+  <div class="notice">Provider availability: engine names and workspace controls are not proof of a live API connection. Actual image, video, voice and music generation will only be enabled after the relevant provider credentials and backend jobs are configured and tested. No Agnes provider is include<section class="view" id="view-video-3d">
+ <div class="page-heading"><div><div class="eyebrow">COMING SOON</div><h1>Video-to-3D Animation Studio</h1><p>We're preparing an improved 3D motion experience for Frameza.</p></div></div>
+ <div class="card" style="max-width:820px;margin:24px auto;text-align:center;padding:32px 22px">
+  <div style="font-size:56px;margin-bottom:12px">🧊</div>
+  <div class="nav-tag" style="display:inline-block;margin-bottom:14px">COMING SOON</div>
+  <h2>Bring real movement into 3D worlds</h2>
+  <p class="small" style="max-width:620px;margin:12px auto 18px">Video-to-3D Animation Studio is temporarily unavailable while we improve the experience. Soon, you'll be able to turn real-world movement into editable 3D character animation and build on it in your Frameza projects.</p>
+  <div class="info-box" style="text-align:left"><strong>What's being prepared</strong><br>• Real-footage motion capture<br>• Editable 3D character movement<br>• GLB, FBX and BVH workflow improvements<br>• A path toward finished animated videos</div>
+  <p class="small" style="margin-top:18px">Your existing projects and motion files are not being deleted.</p>
  </div>
 </section>
 <section class="view" id="view-animator">
