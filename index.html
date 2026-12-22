@@ -2372,6 +2372,16 @@ function animRenderFrame(frame,ghost=false){
  animLayers.forEach((l,i)=>{
   if(l.type==="Background")return;
   const st=animGetFrameState(l,frame);
+  // Apply visible, frame-driven motion presets to foreground layers.
+  if(!ghost&&l.motion&&l.motion!=="idle"&&l.type!=="Background"){
+   const phase=frame/animFps*Math.PI*2;
+   if(l.motion==="walk"){st.x+=Math.sin(phase*1.4)*42;st.y+=Math.abs(Math.sin(phase*2.8))*7;st.rotation+=(Math.sin(phase*1.4)*2)}
+   else if(l.motion==="run"){st.x+=Math.sin(phase*2.1)*68;st.y+=Math.abs(Math.sin(phase*4.2))*14;st.rotation+=(Math.sin(phase*2.1)*4)}
+   else if(l.motion==="wave"){st.rotation+=Math.sin(phase*1.5)*12}
+   else if(l.motion==="bounce"){st.y-=Math.abs(Math.sin(phase*1.5))*42}
+   else if(l.motion==="float"){st.y+=Math.sin(phase)*18}
+   else if(l.motion==="slide"){st.x+=Math.sin(phase*.65)*90}
+  }
   c.save();c.globalAlpha=(st.opacity??1)*(ghost?.22:1);c.translate(st.x,st.y);c.rotate((st.rotation||0)*Math.PI/180);
   let boxW=st.size,boxH=st.size;
   if(l.kind==="vector"){
@@ -2563,7 +2573,8 @@ function animApplyTextCommand(raw){
  if(/\b(smaller|shrink|decrease size|zoom out)\b/.test(msg)){l.size=Math.max(35,l.size/1.2);changed.push("decrease size")}
  if(!changed.length){say("I couldn't match that instruction. Try: walk, run, wave, jump, stop, move left/right/up/down, center, bigger or smaller.");return}
  animSyncControls();animDraw();animMessage("Command applied to "+l.name+".");
- say("Applied: "+changed.join(", ")+". This changes the selected layer's position, size or preset motion.");
+ say("Applied: "+changed.join(", ")+". Preview is playing so you can see the movement.");
+  if(l.motion&&l.motion!=="idle"&&!animPlaying)document.getElementById("animPlay").click();
 }
 document.getElementById("animApplyCommand").addEventListener("click",()=>animApplyTextCommand(document.getElementById("animCommandInput").value));
 document.getElementById("animCommandInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();animApplyTextCommand(e.currentTarget.value)}});
