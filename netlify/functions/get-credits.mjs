@@ -46,7 +46,7 @@ export const handler = async (event) => {
 
     const accountResponse = await fetch(accountUrl, {
       headers: {
-        "apikey": serviceKey,
+        "apikey": apiKey,
         "Authorization": `Bearer ${serviceKey}`
       }
     });
