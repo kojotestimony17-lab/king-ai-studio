@@ -810,17 +810,17 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
  <div class="animator-layout">
   <aside class="card animator-library">
    <div class="anim-library-top">
-    <div class="animator-panel-head"><div><h3>👥 Character Library <span id="animStarterCount">34 Starter Characters</span></h3><span class="small">Choose a ready-made character, then add it to your stage.</span></div><span class="animator-count">STARTER PACK</span></div>
+    <div class="animator-panel-head"><div><h3>🎬 Scene Asset Library <span id="animStarterCount">34 Starter Characters</span></h3><span class="small">Add people and artwork to build your animated world.</span></div><span class="animator-count">STARTER PACK</span></div>
     <div class="anim-library-search"><input id="animStarterSearch" type="search" placeholder="⌕  Search characters..."><select id="animStarterStyle" aria-label="Filter by style"><option value="all">All Styles</option><option value="cartoon">Cartoon</option><option value="traditional">Traditional</option><option value="fantasy">Fantasy</option></select></div>
     <div class="anim-library-filters" id="animStarterFilters" role="group" aria-label="Character categories">
      <button type="button" class="anim-library-filter active" data-starter-category="All">All</button><button type="button" class="anim-library-filter" data-starter-category="People">People</button><button type="button" class="anim-library-filter" data-starter-category="Children">Children</button><button type="button" class="anim-library-filter" data-starter-category="Professionals">Professionals</button><button type="button" class="anim-library-filter" data-starter-category="Traditional">Traditional</button><button type="button" class="anim-library-filter" data-starter-category="Fantasy">Fantasy</button><button type="button" class="anim-library-filter" data-starter-category="Hero">Hero</button>
     </div>
     <div class="anim-starter-grid" id="animStarterGrid" aria-live="polite"></div>
-    <p class="field-hint">Select a character card to add it to the stage. These starter characters are included; generate as many additional designs as you need below.</p>
+    <p class="field-hint">Select a person to add them to your scene. Generate or upload other scene assets below.</p>
    </div>
    <div class="anim-generator-block">
-    <div class="animator-panel-head"><div><h3>✦ AI Character & Asset Generator</h3><span class="small">Create your own characters, backgrounds, buildings and props.</span></div><span class="animator-count">AI GENERATOR</span></div>
-   <div class="animator-panel-head"><div><h3>AI Image Generator</h3><span class="small">Create every asset from your own prompt</span></div><span class="animator-count">FREE CLASSIC</span></div>
+    <div class="animator-panel-head"><div><h3>✦ Create Scene Assets</h3><span class="small">Generate backgrounds, buildings, people, vehicles, animals and props.</span></div><span class="animator-count">AI GENERATOR</span></div>
+   <div class="animator-panel-head"><div><h3>AI Scene & Object Generator</h3><span class="small">Create any visual element for your scene</span></div><span class="animator-count">FREE CLASSIC</span></div>
    <label for="animPrompt">What do you want to create?</label>
    <textarea id="animPrompt" rows="4" maxlength="600" placeholder="Example: An African mother sweeping the compound of a traditional Ghanaian home, full body, colourful 2D cartoon illustration…"></textarea>
    <div class="form-grid">
@@ -833,26 +833,26 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    </div>
    
    <div class="anim-upload-box">
-    <h3>Upload your own character</h3>
-    <p class="field-hint">Choose a PNG, JPG or WebP image. The studio checks that it is 2D artwork before adding it to the stage. 3D renders and photographs are not supported.</p>
-    <input type="file" id="animCharacterUpload" accept="image/png,image/jpeg,image/webp">
+    <h3>Upload an image asset</h3>
+    <p class="field-hint">Upload a background, building, person, vehicle, animal or prop (PNG, JPG or WebP).</p>
+    <div class="form-grid"><div><label for="animUploadType">What are you uploading?</label><select id="animUploadType"><option>Character</option><option>Background</option><option>Building</option><option>Object</option><option>Vehicle</option><option>Animal</option><option>Other</option></select></div><div><label for="animCharacterUpload">Choose image</label><input type="file" id="animCharacterUpload" accept="image/png,image/jpeg,image/webp"></div></div>
     <button type="button" class="btn btn-secondary btn-block" id="animValidateUpload">Check image and add to stage</button>
     <div class="message" id="animUploadMessage" aria-live="polite"></div>
    </div>
    <button class="btn btn-primary btn-block" id="animGenerate">✦ Generate image</button>
    <div class="message" id="animGenerateMessage" aria-live="polite">Write a prompt and generate your first character, place or object.</div>
    <div class="animator-generated-wrap"><div class="animator-panel-head"><h3>Sketch Characters & Asset Library</h3><span class="small" id="animAssetCount">0 created</span></div><div class="anim-library-filters" role="group" aria-label="Filter library"><button type="button" class="anim-library-filter active" data-anim-filter="all">All assets</button><button type="button" class="anim-library-filter" data-anim-filter="sketch">Pencil sketches</button><button type="button" class="anim-library-filter" data-anim-filter="character">All characters</button></div><div class="animator-generated" id="animGeneratedAssets"><span class="small">Your generated images will appear here.</span></div></div>
-   <p class="field-hint">fal.ai is the primary image provider. Gemini remains available as an optional provider.</p>
+   <p class="field-hint">Build a complete scene by combining a background with separately added assets. Choose an animation preset for each selected layer.</p>
    </div>
   </aside>
   <div class="card animator-stage-panel">
-   <div class="anim-stage-tabs" role="tablist" aria-label="Stage workspace"><button type="button" class="active" onclick="document.getElementById('animCanvas').scrollIntoView({behavior:'smooth',block:'center'})">Stage</button><button type="button" onclick="document.querySelector('#view-animator .animator-stage-tools').scrollIntoView({behavior:'smooth',block:'center'})">Properties</button><button type="button" onclick="document.getElementById('animExport').scrollIntoView({behavior:'smooth',block:'center'})">Export</button><button type="button" class="btn btn-secondary" id="animClear">Clear scene</button></div><div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Select, position, resize and animate your characters.</span></div></div>
+   <div class="anim-stage-tabs" role="tablist" aria-label="Stage workspace"><button type="button" class="active" onclick="document.getElementById('animCanvas').scrollIntoView({behavior:'smooth',block:'center'})">Stage</button><button type="button" onclick="document.querySelector('#view-animator .animator-stage-tools').scrollIntoView({behavior:'smooth',block:'center'})">Properties</button><button type="button" onclick="document.getElementById('animExport').scrollIntoView({behavior:'smooth',block:'center'})">Export</button><button type="button" class="btn btn-secondary" id="animClear">Clear scene</button></div><div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Build a world, arrange every asset and animate the scene.</span></div></div>
    <div class="anim-drawing-toolbar">
 <div class="anim-drawing-tools" role="group" aria-label="Drawing tools">
 <button type="button" class="anim-tool active" data-tool="select">↖ Select</button><button type="button" class="anim-tool" data-tool="pencil">✎ Pencil</button><button type="button" class="anim-tool" data-tool="brush">🖌 Brush</button><button type="button" class="anim-tool" data-tool="eraser">⌫ Eraser</button><button type="button" class="anim-tool" data-tool="rect">▭ Rectangle</button><button type="button" class="anim-tool" data-tool="ellipse">◯ Ellipse</button><button type="button" class="anim-tool" data-tool="line">／ Line</button>
 </div><div class="anim-drawing-options"><label>Colour <input id="animDrawColor" type="color" value="#f5bd55"></label><label>Stroke <input id="animDrawWidth" type="range" min="1" max="32" value="5"></label><label class="anim-text-option">Text <input id="animDrawText" type="text" maxlength="80" placeholder="Type text, then Add text"></label><button type="button" class="btn btn-secondary" id="animAddText">Add text</button></div></div><div class="animator-stage-wrap"><canvas id="animCanvas" width="960" height="540" aria-label="2D animation scene stage"></canvas></div>
    <div class="animator-command-panel">
-    <div class="animator-panel-head"><div><h3>AI Character & Object Commands</h3><span class="small">Type an instruction to control the selected item on your stage.</span></div></div>
+    <div class="animator-panel-head"><div><h3>Animate the selected asset</h3><span class="small">Choose a motion suited to the object, then preview it on the timeline.</span></div></div>
     <label for="animCommandInput">Enter a command</label>
     <textarea id="animCommandInput" rows="3" placeholder="Example: Make her walk slowly to the left, then stop."></textarea>
     <div class="animator-command-examples"><button type="button" class="btn btn-secondary anim-command-example" data-command="Make the selected character walk.">Walk</button><button type="button" class="btn btn-secondary anim-command-example" data-command="Make the selected character run.">Run</button><button type="button" class="btn btn-secondary anim-command-example" data-command="Move the selected item to the left.">Move left</button><button type="button" class="btn btn-secondary anim-command-example" data-command="Make the selected character wave.">Wave</button><button type="button" class="btn btn-secondary anim-command-example" data-command="Make the selected item bigger.">Bigger</button></div>
@@ -861,7 +861,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    </div>
    <div class="animator-stage-tools">
     <div><label for="animScale">Selected size</label><input id="animScale" type="range" min="35" max="500" value="120"></div>
-    <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Idle / breathe</option><option value="walk">Walk</option><option value="run">Run</option><option value="wave">Wave / sway</option><option value="bounce">Jump / bounce</option><option value="float">Float</option><option value="slide">Move across scene</option></select></div>
+    <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Still / idle</option><option value="walk">Character walk · requires articulated parts</option><option value="run">Character run · requires articulated parts</option><option value="drive">Drive across scene</option><option value="fly">Fly / glide</option><option value="sway">Sway / wind</option><option value="openclose">Open and close</option><option value="spin">Rotate / wheel spin</option><option value="bounce">Bounce / jump</option><option value="float">Float</option><option value="slide">Move across scene</option></select></div>
     <div><label for="animLayerName">Selected layer</label><input id="animLayerName" placeholder="No layer selected" disabled></div>
     <div><label for="animRotation">Rotation <span id="animRotationValue">0°</span></label><input id="animRotation" type="range" min="-180" max="180" value="0"></div>
     <div><label for="animOpacity">Opacity <span id="animOpacityValue">100%</span></label><input id="animOpacity" type="range" min="0" max="100" value="100"></div>
@@ -930,7 +930,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     <div class="small" id="animDialogueStatus" aria-live="polite" style="margin-top:6px">Choose a character, select its audio, and add the track.</div>
    </div>
    <div class="animator-timeline">
-    <div class="animator-panel-head"><div><h3>Animation Timeline</h3><span class="small">Preview the movement and export your scene</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animPlay">▶ Play</button><button class="btn btn-primary" id="animExport">Export video</button></div></div>
+    <div class="animator-panel-head"><div><h3>Animation Timeline</h3><span class="small">Preview the animation and export your video</span></div><div class="animator-stage-actions"><button class="btn btn-secondary" id="animPlay">▶ Play</button><button class="btn btn-primary" id="animExport">Export video</button></div></div>
     <div class="animator-timeline-row"><label for="animDuration">Duration</label><input id="animDuration" type="range" min="5" max="30" value="10"><strong id="animDurationLabel">10 seconds</strong><span class="small" id="animClock">00:00</span></div>
     <div class="anim-frame-toolbar">
      <div class="anim-frame-controls">
@@ -2220,7 +2220,7 @@ function animUpdateGenerated(){
 document.querySelectorAll("[data-anim-filter]").forEach(button=>button.addEventListener("click",()=>{animLibraryFilter=button.dataset.animFilter;document.querySelectorAll("[data-anim-filter]").forEach(b=>b.classList.toggle("active",b===button));animUpdateGenerated()}));
 
 function animAddLayer(asset){
- const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1,motion:"idle",phase:Math.random()*6.28};layer.keyframes=[{frame:1,x:layer.x,y:layer.y,size:layer.size,rotation:0,opacity:1}];
+ const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1,motion:"idle",phase:Math.random()*6.28,motionDirection:1};layer.keyframes=[{frame:1,x:layer.x,y:layer.y,size:layer.size,rotation:0,opacity:1}];
  if(asset.svg&&typeof createImageBitmap==="function"){createImageBitmap(new Blob([asset.svg],{type:"image/svg+xml"})).then(bitmap=>{layer.image=bitmap;animDraw()}).catch(()=>{const fallback=new Image();fallback.onload=()=>{layer.image=fallback;animDraw()};fallback.src=asset.src;layer.image=fallback})}else{const img=new Image();img.onload=()=>animDraw();img.src=asset.src;layer.image=img}
  if(asset.type==="Background"){animLayers=animLayers.filter(x=>x.type!=="Background");animLayers.unshift(layer);animSelected=0}
  else{animLayers.push(layer);animSelected=animLayers.length-1}
@@ -2528,8 +2528,8 @@ document.getElementById("animValidateUpload").addEventListener("click",async()=>
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Image check failed. Please try again.");
   if(result.is2D!==true){say("Image rejected: this looks like a 3D image or photograph. The 2D Animator supports 2D drawings, cartoons and illustrations only. Please upload a 2D image.",true);return}
-  const asset={name:file.name.replace(/\.[^.]+$/,""),type:"Character",src:dataUrl};
-  animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);say("2D image approved and added to your animation stage.");
+  const uploadType=document.getElementById("animUploadType")?.value||"Character";const asset={name:file.name.replace(/\.[^.]+$/,""),type:uploadType,src:dataUrl};
+  animGenerated.push(asset);animUpdateGenerated();animAddLayer(asset);say(uploadType+" image added to your animation stage.");
  }catch(error){say(String(error.message||"Could not check this image."),true)}
  finally{btn.disabled=false;btn.textContent="Check image and add to stage"}
 });
@@ -2585,7 +2585,7 @@ function animApplyTextCommand(raw){
  if(/\b(center|centre|middle)\b/.test(msg)){l.x=480;l.y=330;changed.push("center")}
  if(/\b(bigger|larger|increase size|zoom in)\b/.test(msg)){l.size=Math.min(500,l.size*1.2);changed.push("increase size")}
  if(/\b(smaller|shrink|decrease size|zoom out)\b/.test(msg)){l.size=Math.max(35,l.size/1.2);changed.push("decrease size")}
- if(!changed.length){say("I couldn't match that instruction. Try: walk, run, wave, jump, stop, move left/right/up/down, center, bigger or smaller.");return}
+ if(!changed.length){say("I couldn't match that instruction. Try: drive, fly, sway, open/close, spin, walk (rigged character), run, wave, jump, stop, move left/right, bigger or smaller.");return}
  animSyncControls();animDraw();animMessage("Command applied to "+l.name+".");
  say("Applied: "+changed.join(", ")+". Preview is playing so you can see the movement.");
   if(l.motion&&l.motion!=="idle"&&!animPlaying)document.getElementById("animPlay").click();
@@ -2594,7 +2594,7 @@ document.getElementById("animApplyCommand").addEventListener("click",()=>animApp
 document.getElementById("animCommandInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();animApplyTextCommand(e.currentTarget.value)}});
 document.querySelectorAll(".anim-command-example").forEach(b=>b.addEventListener("click",()=>{document.getElementById("animCommandInput").value=b.dataset.command;animApplyTextCommand(b.dataset.command)}));
 document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].size=Number(e.target.value);animUpsertCurrentFrame();animDraw()}});
-document.getElementById("animMotion").addEventListener("change",e=>{const selected=animLayers[animSelected];if(!selected||selected.type==="Background")return;const motion=e.target.value,hasRigParts=!!selected.bodyPart&&animLayers.some(l=>l.type!=="Background"&&l.bodyPart);if(hasRigParts&&["walk","run"].includes(motion)){animLayers.forEach(l=>{if(l.type!=="Background"&&l.bodyPart)l.motion=motion});animMessage("Walk cycle applied to all assigned body parts. Press Play. For best results, use separate transparent images for the head, torso, arms, legs and feet, then connect the rig.");}else{selected.motion=motion;animMessage("Movement preset updated. Add keyframes to animate transforms over time.")}animDraw()});
+document.getElementById("animMotion").addEventListener("change",e=>{const selected=animLayers[animSelected];if(!selected||selected.type==="Background")return;const motion=e.target.value,hasRigParts=!!selected.bodyPart&&animLayers.some(l=>l.type!=="Background"&&l.bodyPart);if(hasRigParts&&["walk","run"].includes(motion)){animLayers.forEach(l=>{if(l.type!=="Background"&&l.bodyPart)l.motion=motion});animMessage("Walk cycle applied to all assigned body parts. Press Play. For best results, use separate transparent images for the head, torso, arms, legs and feet, then connect the rig.");}else{selected.motion=motion;animMessage("Motion preset selected. Press Play to preview; use separate wheel layers for wheel rotation and separate character parts for a true articulated walk cycle.")}animDraw()});
 document.getElementById("animRotation").addEventListener("input",e=>{const l=animLayers[animSelected];if(!l||l.type==="Background")return;l.rotation=Number(e.target.value);document.getElementById("animRotationValue").textContent=l.rotation+"°";animUpsertCurrentFrame();animDraw()});
 document.getElementById("animOpacity").addEventListener("input",e=>{const l=animLayers[animSelected];if(!l||l.type==="Background")return;l.opacity=Number(e.target.value)/100;document.getElementById("animOpacityValue").textContent=e.target.value+"%";animUpsertCurrentFrame();animDraw()});
 document.getElementById("animDuplicateLayer").addEventListener("click",()=>{const l=animLayers[animSelected];if(!l||l.type==="Background")return;const copy={...l,name:l.name+" copy",x:l.x+24,y:l.y+24,keyframes:(l.keyframes||[]).map(k=>({...k,x:k.x+24,y:k.y+24})),points:l.points?l.points.map(p=>({...p})):undefined};if(l.image){const img=new Image();img.src=l.image.src;copy.image=img;img.onload=()=>animDraw()}animLayers.splice(animSelected+1,0,copy);animSelected++;animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw();animMessage("Layer duplicated.")});
