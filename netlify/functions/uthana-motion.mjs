@@ -181,6 +181,13 @@ export const handler = async (event) => {
         if (!path.startsWith(userId + "/") || path.length > 500 || path.includes("..")) {
           return reply(403, { error: "This uploaded video does not belong to your account." });
         }
+        // Derive these from the already-validated uploaded path. The variables
+        // declared in prepare-upload are scoped to that separate action branch.
+        const ext = (path.split("/").pop()?.split(".").pop() || "").toLowerCase();
+        if (!["mp4", "mov", "avi"].includes(ext)) {
+          return reply(400, { error: "The uploaded video must be MP4, MOV or AVI." });
+        }
+        const fileName = path.split("/").pop() || ("source." + ext);
         const motionName = String(body.motionName || "Frameza motion").trim().slice(0, 100) || "Frameza motion";
         const model = ["video-to-motion-3.0", "video-to-motion-2.1", "video-to-motion-2.0"].includes(body.model)
           ? body.model : "video-to-motion-3.0";
