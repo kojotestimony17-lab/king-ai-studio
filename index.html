@@ -2398,7 +2398,7 @@ document.querySelectorAll("[data-anim-animal]").forEach(button=>button.addEventL
 }));
 function animAddLayer(asset){
  const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1,motion:"idle",phase:Math.random()*6.28,motionDirection:1};layer.keyframes=[{frame:1,x:layer.x,y:layer.y,size:layer.size,rotation:0,opacity:1}];
- if(asset.svg&&typeof createImageBitmap==="function"){createImageBitmap(new Blob([asset.svg],{type:"image/svg+xml"})).then(bitmap=>{layer.image=bitmap;animDraw()}).catch(()=>{const fallback=new Image();fallback.onload=()=>{layer.image=fallback;animDraw()};fallback.src=asset.src;layer.image=fallback})}else{const img=new Image();img.onload=()=>animDraw();img.src=asset.src;layer.image=img}
+ const img=new Image();img.onload=()=>{layer.image=img;animDraw();if(animLayers.includes(layer))animMessage(asset.name+" is visible on the animation stage.")};img.onerror=()=>{layer.image=null;animDraw();animMessage("Could not load "+asset.name+". Please try another character image.")};img.src=asset.src||"";
  if(asset.type==="Background"){animLayers=animLayers.filter(x=>x.type!=="Background");animLayers.unshift(layer);animSelected=0}
  else{animLayers.push(layer);animSelected=animLayers.length-1}
  animUpdateLayers();animSyncControls();animDraw();animMessage(asset.name+" added to the scene.");
