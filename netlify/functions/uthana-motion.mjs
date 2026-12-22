@@ -103,6 +103,30 @@ async function uthanaGraphQL(query, variables) {
   return data.data;
 }
 
+async function uthanaGraphQLUpload(query, variables, fileBytes, fileName, contentType) {
+  const form = new FormData();
+  form.set("operations", JSON.stringify({
+    query,
+    variables: { ...variables, file: null }
+  }));
+  form.set("map", JSON.stringify({ "0": ["variables.file"] }));
+  form.set("0", new Blob([fileBytes], { type: contentType }), fileName);
+
+  const response = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { Authorization: uthanaAuth() },
+    body: form
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.errors?.length) {
+    const detail = data.errors?.map(item => item.message).filter(Boolean).join("; ") || "";
+    console.error("Uthana multipart upload failed:", response.status, detail.slice(0, 500));
+    if (response.status === 401 || response.status === 403) throw new Error("Uthana could not authorize the request. Check UTHANA_API_KEY in Netlify.");
+    throw new Error(detail || "Uthana could not accept the uploaded video file.");
+  }
+  return data.data;
+}
+
 async function getJob(jobId) {
   const data = await uthanaGraphQL(
     "query GetFramezaMotionJob($job_id: String!) { job(job_id: $job_id) { id status result } }",
@@ -152,9 +176,23 @@ export const handler = async (event) => {
         const model = ["video-to-motion-3.0", "video-to-motion-2.1", "video-to-motion-2.0"].includes(body.model)
           ? body.model : "video-to-motion-3.0";
         const videoUrl = await createStorageReadUrl(path);
-        const data = await uthanaGraphQL(
+        const videoResponse = await fetch(videoUrl);
+        if (!videoResponse.ok) {
+          console.error("Supabase source video download failed:", videoResponse.status);
+          throw new Error("Frameza could not retrieve the uploaded video from private storage.");
+        }
+        const videoBytes = Buffer.from(await videoResponse.arrayBuffer());
+        const maxBytes = 50 * 1024 * 1024;
+        if (!videoBytes.length || videoBytes.length > maxBytes) {
+          throw new Error("The uploaded video is empty or exceeds the 50 MiB upload limit.");
+        }
+        const contentType = ext === "mov" ? "video/quicktime" : ext === "avi" ? "video/x-msvideo" : "video/mp4";
+        const data = await uthanaGraphQLUpload(
           "mutation CreateFramezaVideoMotion($file: Upload!, $motion_name: String!, $model: String) { create_video_to_motion(file: $file, motion_name: $motion_name, model: $model) { job { id status } } }",
-          { file: videoUrl, motion_name: motionName, model }
+          { motion_name: motionName, model },
+          videoBytes,
+          fileName,
+          contentType
         );
         const job = data?.create_video_to_motion?.job;
         if (!job?.id) throw new Error("Uthana did not return a motion job ID.");
