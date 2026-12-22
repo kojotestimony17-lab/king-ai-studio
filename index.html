@@ -3106,7 +3106,7 @@ refreshProjects();
  document.getElementById("animSimpleAnimate")?.addEventListener("click",async()=>{const layer=animLayers[animSelected];if(!layer||layer.type==="Background"){msg.textContent="Choose a character from Character Environment first.";return}if(!audioReady){msg.textContent="Upload or record audio first.";return}msg.textContent="Loading your selected character…";try{if(layer.imageLoadPromise)await layer.imageLoadPromise;if(!layer.image)throw new Error("The selected character image is not available. Return to Character Environment and select it again.");msg.textContent="Analysing audio…";await analysisPromise;if(!animVoiceEnvelope.length)throw new Error("Audio analysis failed. Try another recording.");layer.autoLipSync=true;animDraw();msg.textContent="Audio sync is ready. Preview your animation.";document.getElementById("animSimplePlay").click()}catch(e){msg.textContent=e.message||"Could not prepare your character and audio."}});
  document.getElementById("animSimplePlay")?.addEventListener("click",()=>document.getElementById("animPlay")?.click());
  document.getElementById("animSimpleExport")?.addEventListener("click",()=>document.getElementById("animExport")?.click());
-});
+})();
 
 </script>
 </body>
