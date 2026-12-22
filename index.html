@@ -3091,7 +3091,11 @@ refreshProjects();
  ci?.addEventListener("change",()=>{const file=ci.files?.[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){cs.textContent="Choose a PNG, JPG or WebP image.";return}if(file.size>12*1024*1024){cs.textContent="Keep the image under 12 MB.";return}const url=URL.createObjectURL(file),name=file.name.replace(/\.[^.]+$/,"")||"My Character";animAddLayer({id:"simple-character-"+Date.now(),name,type:"Character",category:"People",src:url});cs.textContent="Character added: "+name;msg.textContent="Character ready. Upload or record your audio."});
  ai?.addEventListener("change",()=>{const file=ai.files?.[0];if(file)useAudioFile(file,"Uploaded audio")});
  recordBtn?.addEventListener("click",async()=>{
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){as.textContent="Audio recording is not supported in this browser. Try a recent Chrome browser.";return}
+  if(!window.isSecureContext){as.textContent="Microphone access requires a secure HTTPS page. Open the official Frameza HTTPS preview or production link.";return}
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){as.textContent="This browser does not provide microphone recording. Open Frameza in a browser that supports microphone access.";return}
+  const approved=window.confirm("Frameza 2D Animation Studio wants to use your microphone to record your voice.\n\nChoose OK to continue and allow the browser's microphone permission prompt, or Cancel to deny.");
+  if(!approved){as.textContent="Microphone access was declined. You can tap Record Audio and choose Allow whenever you're ready.";return}
+  as.textContent="Requesting microphone permission… choose Allow if your browser asks.";
   try{
    recordStream=await navigator.mediaDevices.getUserMedia({audio:true});
    const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type=>MediaRecorder.isTypeSupported(type));
@@ -3100,7 +3104,13 @@ refreshProjects();
    recorder.onerror=()=>{as.textContent="Recording failed. Check microphone permission and try again.";recordBtn.disabled=false;stopBtn.disabled=true;recordStream?.getTracks().forEach(t=>t.stop())};
    recorder.onstop=()=>{const type=recorder.mimeType||"audio/webm",ext=type.includes("mp4")?"m4a":"webm",file=new File(recordChunks,"frameza-recording."+ext,{type});useAudioFile(file,"Recorded audio");recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;recordBtn.disabled=false;stopBtn.disabled=true;recordBtn.textContent="● Record again"};
    recorder.start();recordBtn.disabled=true;stopBtn.disabled=false;as.textContent="Recording… speak into your microphone.";msg.textContent="Recording your voice. Tap Stop recording when finished.";
-  }catch(error){as.textContent=error.name==="NotAllowedError"?"Microphone permission was denied. Allow microphone access in your browser and try again.":"Could not access the microphone. Check your device settings.";recordBtn.disabled=false;stopBtn.disabled=true}
+  }catch(error){
+   if(error.name==="NotAllowedError"||error.name==="PermissionDeniedError")as.textContent="Microphone permission was denied by the browser. Open Secure Browser's site permissions for this Frameza website and change Microphone to Allow, then reload.";
+   else if(error.name==="NotFoundError")as.textContent="No microphone was found. Connect or enable a microphone and try again.";
+   else if(error.name==="NotReadableError")as.textContent="The microphone is busy or unavailable. Close other apps using it and try again.";
+   else as.textContent="Could not access the microphone ("+(error.name||"unknown error")+"). Check browser and phone microphone settings.";
+   recordBtn.disabled=false;stopBtn.disabled=true
+  }
  });
  stopBtn?.addEventListener("click",()=>{if(recorder&&recorder.state!=="inactive")recorder.stop()});
  document.getElementById("animSimpleAnimate")?.addEventListener("click",async()=>{const layer=animLayers[animSelected];if(!layer||layer.type==="Background"){msg.textContent="Choose a character from Character Environment first.";return}if(!audioReady){msg.textContent="Upload or record audio first.";return}msg.textContent="Loading your selected character…";try{if(layer.imageLoadPromise)await layer.imageLoadPromise;if(!layer.image)throw new Error("The selected character image is not available. Return to Character Environment and select it again.");msg.textContent="Analysing audio…";await analysisPromise;if(!animVoiceEnvelope.length)throw new Error("Audio analysis failed. Try another recording.");layer.autoLipSync=true;animDraw();msg.textContent="Audio sync is ready. Preview your animation.";document.getElementById("animSimplePlay").click()}catch(e){msg.textContent=e.message||"Could not prepare your character and audio."}});
