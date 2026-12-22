@@ -11,7 +11,8 @@ export const handler = async (event) => {
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) {
+  const apiKey = process.env.SUPABASE_SECRET_KEY || serviceKey;
+  if (!supabaseUrl || !serviceKey || !apiKey) {
     return reply(500, { error: "Supabase server configuration is missing." });
   }
 
@@ -24,7 +25,7 @@ export const handler = async (event) => {
     const accessToken = authHeader.substring(7);
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
       headers: {
-        "apikey": serviceKey,
+        "apikey": apiKey,
         "Authorization": `Bearer ${accessToken}`
       }
     });
