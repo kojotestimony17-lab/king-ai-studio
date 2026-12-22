@@ -892,7 +892,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    </div>
    <div class="animator-stage-tools">
     <div><label for="animScale">Selected size</label><input id="animScale" type="range" min="35" max="500" value="120"></div>
-    <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Still / idle</option><option value="walk">Character walk · requires articulated parts</option><option value="run">Character run · requires articulated parts</option><option value="drive">Drive across scene</option><option value="fly">Fly / glide</option><option value="sway">Sway / wind</option><option value="openclose">Open and close</option><option value="spin">Rotate / wheel spin</option><option value="bounce">Bounce / jump</option><option value="float">Float</option><option value="slide">Move across scene</option><option value="panleft">Background pan left</option><option value="panright">Background pan right</option><option value="zoom">Camera zoom in</option><option value="zoomout">Camera zoom out</option></select></div>
+    <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Still / idle</option><option value="walk">Character walk · requires articulated parts</option><option value="run">Character run · requires articulated parts</option><option value="animalwalk">Animal walk · procedural gait</option><option value="animalrun">Animal run · procedural gait</option><option value="animaljump">Animal jump</option><option value="drive">Drive across scene</option><option value="fly">Fly / glide</option><option value="sway">Sway / wind</option><option value="openclose">Open and close</option><option value="spin">Rotate / wheel spin</option><option value="bounce">Bounce / jump</option><option value="float">Float</option><option value="slide">Move across scene</option><option value="panleft">Background pan left</option><option value="panright">Background pan right</option><option value="zoom">Camera zoom in</option><option value="zoomout">Camera zoom out</option></select></div>
     <div style="grid-column:1/-1;padding:12px;border:1px solid #514779;border-radius:10px;background:#0d1526">
      <strong>Frame-by-frame animation (sprite sheet)</strong>
      <p class="small">Upload a sprite sheet containing consecutive poses. This plays actual drawn frames, not a sliding still image. Works for walk cycles, running, animals, wheels and effects.</p>
@@ -2500,6 +2500,20 @@ function animRenderFrame(frame,ghost=false){
     else if(part==="tail"){st.rotation+=Math.sin(cycle*2)*12}
     else{st.rotation+=Math.sin(cycle)*1.2}
    }
+   else if(l.motion==="animalwalk"||l.motion==="animalrun"){
+    const running=l.motion==="animalrun",speed=running?125:62,cycle=phase*(running?2.25:1.45),stride=Math.sin(cycle);
+    st.x=Math.max(35,Math.min(925,st.x+(frame-1)/animFps*speed*(l.motionDirection||1)));
+    st.y+=Math.abs(Math.sin(cycle*2))*(running?10:5);
+    st.rotation+=Math.sin(cycle)*(running?2.2:1.1);
+    const squash=1-Math.max(0,Math.sin(cycle*2))*(running?.035:.018);
+    st.size*=squash;
+   }
+   else if(l.motion==="animaljump"){
+    const cycle=phase*1.15,air=Math.max(0,Math.sin(cycle));
+    st.y-=air*62;
+    st.size*=1+Math.max(0,Math.sin(cycle+Math.PI/2))*.025-air*.035;
+    st.rotation+=Math.sin(cycle)*2.5;
+   }
    else if(l.motion==="drive"){const speed=l.driveSpeed||150;st.x=(((st.x+(frame-1)/animFps*speed*(l.motionDirection||1))%1080)+1080)%1080-60}
    else if(l.motion==="fly"){st.x+=Math.sin(phase*.45)*65;st.y+=Math.sin(phase*1.7)*24}
    else if(l.motion==="sway"){st.rotation+=Math.sin(phase*1.4)*13}
@@ -2700,10 +2714,10 @@ function animApplyTextCommand(raw){
  else if(/\b(tree|sway|wind|swing)\b/.test(msg)){l.motion="sway";changed.push("sway")}
  else if(/\b(door|open|close)\b/.test(msg)){l.motion="openclose";changed.push("open/close")}
  else if(/\b(spin|rotate|wheel)\b/.test(msg)){l.motion="spin";changed.push("spin")}
- else if(/\b(walk|walking)\b/.test(msg)){l.motion="walk";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push("walk")}
- else if(/\b(run|running)\b/.test(msg)){l.motion="run";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push("run")}
+ else if(/\b(walk|walking)\b/.test(msg)){l.motion=l.type==="Animal"?"animalwalk":"walk";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push(l.type==="Animal"?"animal walk":"walk")}
+ else if(/\b(run|running)\b/.test(msg)){l.motion=l.type==="Animal"?"animalrun":"run";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push(l.type==="Animal"?"animal run":"run")}
  else if(/\b(wave|waving)\b/.test(msg)){l.motion="wave";changed.push("wave")}
- else if(/\b(jump|jumping|bounce|bouncing)\b/.test(msg)){l.motion="bounce";changed.push("jump/bounce")}
+ else if(/\b(jump|jumping|bounce|bouncing)\b/.test(msg)){l.motion=l.type==="Animal"?"animaljump":"bounce";changed.push(l.type==="Animal"?"animal jump":"jump/bounce")}
  else if(/\b(float|floating)\b/.test(msg)){l.motion="float";changed.push("float")}
  else if(/\b(slide|move across)\b/.test(msg)){l.motion="slide";changed.push("slide")}
  else if(/\b(stop|stand still|stay still)\b/.test(msg)){l.motion="idle";changed.push("stop")}
@@ -2731,7 +2745,7 @@ document.getElementById("animApplySpriteSheet").addEventListener("click",()=>{
  const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{l.spriteSheetImage=img;l.spriteCols=cols;l.spriteRows=rows;l.spriteFrames=frames;l.spriteFps=fps;status.textContent="Sprite animation applied: "+frames+" frames at "+fps+" FPS. Press Play to preview and export to record it.";animDraw()};img.onerror=()=>{status.textContent="Could not load that sprite sheet.";URL.revokeObjectURL(url)};img.src=url;
 });
 document.getElementById("animClearSpriteSheet").addEventListener("click",()=>{const l=animLayers[animSelected];if(!l)return;delete l.spriteSheetImage;delete l.spriteCols;delete l.spriteRows;delete l.spriteFrames;delete l.spriteFps;document.getElementById("animSpriteStatus").textContent="Sprite animation removed from this layer.";animDraw()});
-document.getElementById("animMotion").addEventListener("change",e=>{const selected=animLayers[animSelected];if(!selected)return;const motion=e.target.value,hasRigParts=!!selected.bodyPart&&animLayers.some(l=>l.type!=="Background"&&l.bodyPart);if(hasRigParts&&["walk","run"].includes(motion)){animLayers.forEach(l=>{if(l.type!=="Background"&&l.bodyPart)l.motion=motion});animMessage("Walk cycle applied to all assigned body parts. Press Play. For best results, use separate transparent images for the head, torso, arms, legs and feet, then connect the rig.");}else{selected.motion=motion;animMessage("Motion preset selected. Press Play to preview; use separate wheel layers for wheel rotation and separate character parts for a true articulated walk cycle.")}animDraw()});
+document.getElementById("animMotion").addEventListener("change",e=>{const selected=animLayers[animSelected];if(!selected)return;const motion=e.target.value,hasRigParts=!!selected.bodyPart&&animLayers.some(l=>l.type!=="Background"&&l.bodyPart);if(selected.type==="Animal"&&["animalwalk","animalrun","animaljump"].includes(motion)){selected.motion=motion;animMessage("Animal motion selected. Press Play to preview the procedural movement. For true limb-by-limb acting, use a multi-frame animal sprite sheet.");}else if(hasRigParts&&["walk","run"].includes(motion)){animLayers.forEach(l=>{if(l.type!=="Background"&&l.bodyPart)l.motion=motion});animMessage("Walk cycle applied to all assigned body parts. Press Play. For best results, use separate transparent images for the head, torso, arms, legs and feet, then connect the rig.");}else{selected.motion=motion;animMessage("Motion preset selected. Press Play to preview; use separate wheel layers for wheel rotation and separate character parts for a true articulated walk cycle.")}animDraw()});
 document.getElementById("animWheelSpin").addEventListener("change",e=>{const l=animLayers[animSelected];if(!l)return;l.wheelSpinEnabled=e.target.checked;if(!l.wheelPositions)l.wheelPositions=[{x:27,y:78},{x:73,y:78}];document.getElementById("animWheelStatus").textContent=l.wheelSpinEnabled?"Wheel overlays enabled. Adjust the two wheel positions and radius to match the selected vehicle image.":"Wheel overlays disabled.";animDraw()});
 [["animWheel1X",0,"x"],["animWheel1Y",0,"y"],["animWheel2X",1,"x"],["animWheel2Y",1,"y"]].forEach(([id,index,axis])=>document.getElementById(id).addEventListener("change",e=>{const l=animLayers[animSelected];if(!l)return;l.wheelPositions=l.wheelPositions||[{x:27,y:78},{x:73,y:78}];l.wheelPositions[index][axis]=Math.max(0,Math.min(100,Number(e.target.value)||0));animDraw()}));
 document.getElementById("animWheelRadius").addEventListener("change",e=>{const l=animLayers[animSelected];if(!l)return;l.wheelRadius=Math.max(2,Math.min(25,Number(e.target.value)||11));animDraw()});
