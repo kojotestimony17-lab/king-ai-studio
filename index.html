@@ -905,13 +905,33 @@ function writeProjects(){localStorage.setItem("kingsley_projects",JSON.stringify
 function readCount(){return Number(localStorage.getItem("kingsley_generations")||0)}
 function addGeneration(){localStorage.setItem("kingsley_generations",String(readCount()+1));updateDashboardStats()}
 
+
+function renderPlansPage(){
+ const host=$("view-plans");if(!host)return;
+ host.innerHTML=`
+ <div class="page-heading"><div><div class="eyebrow">MEMBERSHIP</div><h1>Plans & Credits</h1><p>Review proposed plans. Selecting a plan does not charge you or activate a subscription.</p></div></div>
+ <div class="card" style="margin-bottom:16px">
+  <div class="eyebrow">YOUR STUDIO CREDITS</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+   <div><div class="plan-number" id="creditBalance">Loading…</div><p class="small" id="creditBalanceMessage">Checking your account balance…</p></div>
+   <button class="btn btn-secondary" type="button" onclick="refreshCreditBalance()">↻ Refresh balance</button>
+  </div>
+ </div>
+ <div class="plan-grid">
+  <div class="plan-card"><h3>Basic</h3><div class="plan-number">10 min</div><p class="small">Proposed video allowance per month</p><ul><li>Story writing</li><li>Core creative tools</li><li>English option</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Basic')">Select Basic</button></div>
+  <div class="plan-card"><h3>Standard</h3><div class="plan-number">20 min</div><p class="small">Proposed video allowance per month</p><ul><li>Basic features</li><li>More language options</li><li>Creative styles</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Standard')">Select Standard</button></div>
+  <div class="plan-card featured"><h3>Premium</h3><div class="plan-number">60 min</div><p class="small">Proposed video allowance per month</p><ul><li>Standard features</li><li>More voice options</li><li>Expanded allowance</li></ul><button class="btn btn-primary btn-block" onclick="selectPlan('Premium')">Select Premium</button></div>
+  <div class="plan-card"><h3>Pro</h3><div class="plan-number">Custom</div><p class="small">Allowance to be configured</p><ul><li>All Premium features</li><li>Higher monthly allowance</li><li>Advanced creative tools when connected</li><li>Priority processing (where supported)</li></ul><button class="btn btn-secondary btn-block" onclick="selectPlan('Pro')">Select Pro</button></div>
+ </div>
+ <div class="notice">No prices, payments, credit deductions, recurring subscriptions or usage limits are active yet. Those require a payment provider and secure server-side subscription/usage records. Never enter mobile money PINs or passwords on this page.</div>`;
+}
 function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
  const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio","short-drama":"Short Drama Studio",storyboard:"Storyboard Editor",video:"AI Video Studio","video-3d":"Video-to-3D Animation Studio","story-video":"Story to Video",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Frameza AI";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
- if(name==="story-video")$("storyWorkflowHost").appendChild($("storyWorkflow"));if(name==="long-form")renderLongFormProjects();if(name==="multilingual-film")renderMultilingualFilmProjects();if(name==="projects")refreshProjects();if(name==="plans"&&currentUser)refreshCreditBalance();window.scrollTo({top:0,behavior:"smooth"});
+ if(name==="story-video")$("storyWorkflowHost").appendChild($("storyWorkflow"));if(name==="long-form")renderLongFormProjects();if(name==="multilingual-film")renderMultilingualFilmProjects();if(name==="projects")refreshProjects();if(name==="plans"){renderPlansPage();if(currentUser)refreshCreditBalance();}window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
