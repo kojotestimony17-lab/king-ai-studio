@@ -847,7 +847,8 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <div class="simple-audio-actions"><label class="simple-upload"><span>① Choose character image</span><input id="animSimpleCharacter" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="btn btn-secondary" type="button" onclick="showView('characters')">Choose from Character Environment</button></div>
    <div class="small" id="animSimpleCharacterStatus">No character selected yet.</div>
    <label class="simple-upload" for="animSimpleAudio"><span>② Upload voice or audio</span><input id="animSimpleAudio" type="file" accept="audio/*"></label>
-   <div class="small" id="animSimpleAudioStatus">No audio selected yet.</div>
+   <div class="simple-audio-actions"><button class="btn btn-secondary" id="animSimpleRecord" type="button">● Record audio</button><button class="btn btn-secondary" id="animSimpleStop" type="button" disabled>■ Stop recording</button></div>
+   <div class="small" id="animSimpleAudioStatus" aria-live="polite">No audio selected or recorded yet.</div>
    <div class="simple-audio-actions"><button class="btn btn-primary" id="animSimpleAnimate" type="button">③ Animate from audio</button><button class="btn btn-secondary" id="animSimplePlay" type="button">▶ Preview</button><button class="btn btn-secondary" id="animSimpleExport" type="button">Export video</button></div>
    <div class="message" id="animSimpleStatus" aria-live="polite">Select a character and audio to begin.</div>
   </div>
@@ -3078,14 +3079,34 @@ initializeSupabase();
 refreshProjects();
 (function initSimpleAudioStudio(){
  const canvas=document.getElementById("animCanvas"),host=document.getElementById("animSimpleStage");if(canvas&&host)host.appendChild(canvas);
- const ci=document.getElementById("animSimpleCharacter"),ai=document.getElementById("animSimpleAudio"),cs=document.getElementById("animSimpleCharacterStatus"),as=document.getElementById("animSimpleAudioStatus"),msg=document.getElementById("animSimpleStatus"),voice=document.getElementById("animVoiceAudio");
- let audioUrl="",analysisPromise=Promise.resolve();
- ci?.addEventListener("change",()=>{const file=ci.files?.[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){cs.textContent="Choose a PNG, JPG or WebP image.";return}if(file.size>12*1024*1024){cs.textContent="Keep the image under 12 MB.";return}const url=URL.createObjectURL(file),name=file.name.replace(/\.[^.]+$/,"")||"My Character";animAddLayer({id:"simple-character-"+Date.now(),name,type:"Character",category:"People",src:url});cs.textContent="Character added: "+name;msg.textContent="Character ready. Upload your audio."});
- ai?.addEventListener("change",()=>{const file=ai.files?.[0];if(!file)return;if(!file.type.startsWith("audio/")){as.textContent="Choose an audio file.";return}if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(file);voice.src=audioUrl;voice.hidden=true;voice.load();as.textContent="Audio loaded: "+file.name;analysisPromise=file.arrayBuffer().then(buffer=>animBuildVoiceEnvelope(buffer));analysisPromise.then(()=>{if(Number.isFinite(voice.duration)&&voice.duration>0){const d=document.getElementById("animDuration");d.value=Math.max(5,Math.min(30,Math.ceil(voice.duration)));d.dispatchEvent(new Event("input",{bubbles:true}))}});msg.textContent="Audio loaded. Tap Animate from audio."});
- document.getElementById("animSimpleAnimate")?.addEventListener("click",async()=>{const layer=animLayers[animSelected];if(!layer||layer.type==="Background"||!layer.image){msg.textContent="Choose a character image first.";return}if(!ai?.files?.[0]){msg.textContent="Upload an audio file first.";return}msg.textContent="Analysing audio…";try{await analysisPromise;if(!animVoiceEnvelope.length)throw new Error("Audio analysis failed. Try another file.");layer.autoLipSync=true;animDraw();msg.textContent="Audio sync is ready. Preview your animation.";document.getElementById("animSimplePlay").click()}catch(e){msg.textContent=e.message||"Could not analyse audio."}});
+ const ci=document.getElementById("animSimpleCharacter"),ai=document.getElementById("animSimpleAudio"),cs=document.getElementById("animSimpleCharacterStatus"),as=document.getElementById("animSimpleAudioStatus"),msg=document.getElementById("animSimpleStatus"),voice=document.getElementById("animVoiceAudio"),recordBtn=document.getElementById("animSimpleRecord"),stopBtn=document.getElementById("animSimpleStop");
+ let audioUrl="",analysisPromise=Promise.resolve(),audioReady=false,recorder=null,recordStream=null,recordChunks=[];
+ function useAudioFile(file,label){
+  if(!file||!file.type.startsWith("audio/")){as.textContent="Choose a valid audio file.";return}
+  if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(file);voice.src=audioUrl;voice.hidden=true;voice.load();audioReady=true;as.textContent=label+": "+file.name;
+  analysisPromise=file.arrayBuffer().then(buffer=>animBuildVoiceEnvelope(buffer));
+  analysisPromise.then(()=>{if(Number.isFinite(voice.duration)&&voice.duration>0){const d=document.getElementById("animDuration");d.value=Math.max(5,Math.min(30,Math.ceil(voice.duration)));d.dispatchEvent(new Event("input",{bubbles:true}))}}).catch(()=>{as.textContent+=" · Audio analysis failed"});
+  msg.textContent="Audio ready. Tap Animate from audio.";
+ }
+ ci?.addEventListener("change",()=>{const file=ci.files?.[0];if(!file)return;if(!["image/png","image/jpeg","image/webp"].includes(file.type)){cs.textContent="Choose a PNG, JPG or WebP image.";return}if(file.size>12*1024*1024){cs.textContent="Keep the image under 12 MB.";return}const url=URL.createObjectURL(file),name=file.name.replace(/\.[^.]+$/,"")||"My Character";animAddLayer({id:"simple-character-"+Date.now(),name,type:"Character",category:"People",src:url});cs.textContent="Character added: "+name;msg.textContent="Character ready. Upload or record your audio."});
+ ai?.addEventListener("change",()=>{const file=ai.files?.[0];if(file)useAudioFile(file,"Uploaded audio")});
+ recordBtn?.addEventListener("click",async()=>{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){as.textContent="Audio recording is not supported in this browser. Try a recent Chrome browser.";return}
+  try{
+   recordStream=await navigator.mediaDevices.getUserMedia({audio:true});
+   const mime=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type=>MediaRecorder.isTypeSupported(type));
+   recorder=mime?new MediaRecorder(recordStream,{mimeType:mime}):new MediaRecorder(recordStream);recordChunks=[];
+   recorder.ondataavailable=e=>{if(e.data&&e.data.size)recordChunks.push(e.data)};
+   recorder.onerror=()=>{as.textContent="Recording failed. Check microphone permission and try again.";recordBtn.disabled=false;stopBtn.disabled=true;recordStream?.getTracks().forEach(t=>t.stop())};
+   recorder.onstop=()=>{const type=recorder.mimeType||"audio/webm",ext=type.includes("mp4")?"m4a":"webm",file=new File(recordChunks,"frameza-recording."+ext,{type});useAudioFile(file,"Recorded audio");recordStream?.getTracks().forEach(t=>t.stop());recordStream=null;recordBtn.disabled=false;stopBtn.disabled=true;recordBtn.textContent="● Record again"};
+   recorder.start();recordBtn.disabled=true;stopBtn.disabled=false;as.textContent="Recording… speak into your microphone.";msg.textContent="Recording your voice. Tap Stop recording when finished.";
+  }catch(error){as.textContent=error.name==="NotAllowedError"?"Microphone permission was denied. Allow microphone access in your browser and try again.":"Could not access the microphone. Check your device settings.";recordBtn.disabled=false;stopBtn.disabled=true}
+ });
+ stopBtn?.addEventListener("click",()=>{if(recorder&&recorder.state!=="inactive")recorder.stop()});
+ document.getElementById("animSimpleAnimate")?.addEventListener("click",async()=>{const layer=animLayers[animSelected];if(!layer||layer.type==="Background"||!layer.image){msg.textContent="Choose a character image first.";return}if(!audioReady){msg.textContent="Upload or record audio first.";return}msg.textContent="Analysing audio…";try{await analysisPromise;if(!animVoiceEnvelope.length)throw new Error("Audio analysis failed. Try another recording.");layer.autoLipSync=true;animDraw();msg.textContent="Audio sync is ready. Preview your animation.";document.getElementById("animSimplePlay").click()}catch(e){msg.textContent=e.message||"Could not analyse audio."}});
  document.getElementById("animSimplePlay")?.addEventListener("click",()=>document.getElementById("animPlay")?.click());
  document.getElementById("animSimpleExport")?.addEventListener("click",()=>document.getElementById("animExport")?.click());
-})();
+});
 
 </script>
 </body>
