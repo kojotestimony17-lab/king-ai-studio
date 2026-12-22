@@ -678,21 +678,28 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <div id="video3dFileInfo" class="field-hint">No video selected.</div>
    <video id="video3dPreview" controls playsinline hidden style="width:100%;max-height:340px;border-radius:12px;background:#080d18;margin-top:12px"></video>
    <div class="form-grid" style="margin-top:14px">
-    <div><label for="video3dStyle">3D animation style</label><select id="video3dStyle"><option value="cinematic">Cinematic realistic 3D</option><option value="pixar">Family-friendly stylized 3D</option><option value="anime3d">3D anime</option><option value="game">3D game character</option><option value="clay">Clay animation</option><option value="fantasy">Fantasy 3D</option></select></div>
-    <div><label for="video3dSubject">Main subject</label><select id="video3dSubject"><option>Person / human character</option><option>Animal</option><option>Vehicle</option><option>Object / product</option><option>Multiple subjects</option></select></div>
-    <div><label for="video3dPreserve">Movement preservation</label><select id="video3dPreserve"><option value="high">Preserve original movement</option><option value="medium">Preserve main actions</option><option value="creative">Creative reinterpretation</option></select></div>
-    <div><label for="video3dLength">Output preference</label><select id="video3dLength"><option>Match source duration if supported</option><option>Short preview</option><option>Selected highlight</option></select></div>
+    <div><label for="video3dStyle">Motion capture model</label><select id="video3dStyle"><option value="video-to-motion-3.0">Uthana Video-to-Motion 3.0</option><option value="video-to-motion-2.1">Uthana Video-to-Motion 2.1</option><option value="video-to-motion-2.0">Uthana Video-to-Motion 2.0</option></select></div>
+    <div><label for="video3dPreserve">Download format</label><select id="video3dPreserve"><option value="glb">GLB · character + motion</option><option value="fbx">FBX · 3D animation</option><option value="bvh">BVH · skeleton motion</option></select></div>
    </div>
-   <label for="video3dNotes">Extra instructions</label><textarea id="video3dNotes" rows="3" placeholder="Example: Keep the person's clothing and movement, but transform them into a detailed 3D animated character."></textarea>
-   <button class="btn btn-primary btn-block" type="button" onclick="prepareVideo3DRequest()">Prepare 3D animation</button>
+   <label for="video3dNotes">Motion name</label><input id="video3dNotes" maxlength="100" placeholder="Example: Frameza walk cycle">
+   <div class="info-box">For best results, use one person with their full body and feet visible, in a steady, well-lit shot. Supported video: MP4, MOV or AVI; 2–60 seconds. This extracts editable skeletal motion; it does not render a finished animated MP4 or apply a cartoon style.</div>
+   <button class="btn btn-primary btn-block" id="video3dGenerateButton" type="button" onclick="prepareVideo3DRequest()">Extract 3D motion</button>
    <div class="message" id="video3dMessage" aria-live="polite"></div>
   </div>
   <div class="card">
-   <h3>✨ 2. Transformation preview</h3>
-   <div class="preview-box" style="min-height:220px"><div class="preview-placeholder"><span class="big">🧊</span>Your 3D animation result will appear here after a compatible video-to-3D engine is connected.</div></div>
-   <h3 style="margin-top:18px">How it will work</h3>
-   <ol class="small"><li>Upload a real video.</li><li>Choose a 3D look and subject.</li><li>Analyze the source motion and preserve key actions.</li><li>Generate and review the animated result.</li><li>Download the finished video when rendering is supported.</li></ol>
-   <div class="notice">Studio interface is being prepared. A video-to-3D generation provider is not connected yet, so this button will not upload footage to an external service or spend credits.</div>
+   <h3>✨ 2. Motion capture result</h3>
+   <div class="preview-box" id="video3dResultBox" style="min-height:220px"><div class="preview-placeholder"><span class="big">🦴</span>Your extracted 3D motion and download links will appear here.</div></div>
+   <div id="video3dOutputActions" hidden style="margin-top:14px">
+    <div class="small" id="video3dJobStatus">Motion job submitted.</div>
+    <div class="result-actions">
+     <button class="btn btn-secondary" type="button" onclick="downloadVideo3DMotion('glb')">Download GLB</button>
+     <button class="btn btn-secondary" type="button" onclick="downloadVideo3DMotion('fbx')">Download FBX</button>
+     <button class="btn btn-secondary" type="button" onclick="downloadVideo3DMotion('bvh')">Download BVH</button>
+    </div>
+   </div>
+   <h3 style="margin-top:18px">How it works</h3>
+   <ol class="small"><li>Frameza uploads your video to your private Supabase bucket.</li><li>Frameza sends Uthana a temporary private video link.</li><li>Uthana processes the motion and returns a job status.</li><li>Download the editable motion as GLB, FBX or BVH.</li></ol>
+   <div class="notice">Uthana charges by generated motion duration: Video-to-Motion 3.0 is $0.06 per second; 2.1 and 2.0 are $0.05 per second. Frameza will show an estimate and ask for confirmation before submitting a paid job.</div>
   </div>
  </div>
 </section>
@@ -910,7 +917,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 /* FRAMEZA AI */
 const SUPABASE_URL="https://qfppszrjwrnzqtihtclt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
-const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",falVideo:"/.netlify/functions/generate-fal-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",lipSync:"/.netlify/functions/generate-multilingual-lipsync",runwayTest:"/.netlify/functions/test-runway"};
+const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",falVideo:"/.netlify/functions/generate-fal-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",lipSync:"/.netlify/functions/generate-multilingual-lipsync",runwayTest:"/.netlify/functions/test-runway",uthanaMotion:"/.netlify/functions/uthana-motion"};
 
 let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects(),multiFilmAudioData="";
 
@@ -1102,20 +1109,76 @@ function renderStandaloneStoryboard(){
 function clearStandaloneStoryboard(){
  $("standaloneStoryboardScript").value="";standaloneStoryboardScenes=[];$("standaloneStoryboardScenes").innerHTML='<p class="small">Your storyboard scenes will appear here.</p>';$("standaloneStoryboardMessage").textContent="";
 }
-let video3dObjectUrl="";
+let video3dObjectUrl="",video3dJobToken="";
 function previewVideo3D(){
  const file=$("video3dUpload").files?.[0],video=$("video3dPreview"),info=$("video3dFileInfo");
  if(video3dObjectUrl){URL.revokeObjectURL(video3dObjectUrl);video3dObjectUrl=""}
+ video3dJobToken="";$("video3dOutputActions").hidden=true;
  if(!file){video.hidden=true;video.removeAttribute("src");info.textContent="No video selected.";return}
- if(!file.type.startsWith("video/")){showMessage("video3dMessage","Please choose a video file.","error");return}
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ if(!["mp4","mov","avi"].includes(ext)){showMessage("video3dMessage","Uthana accepts MP4, MOV or AVI video files.","error");return}
+ if(file.size>50*1024*1024){showMessage("video3dMessage","This account may have a 50 MiB upload limit. Choose a video smaller than 50 MiB.","error");return}
  video3dObjectUrl=URL.createObjectURL(file);video.src=video3dObjectUrl;video.hidden=false;
- info.textContent=file.name+" · "+(file.size/1024/1024).toFixed(1)+" MB · Preview stays on this device.";
- showMessage("video3dMessage","Video loaded for local preview. No upload has occurred.","success");
+ info.textContent=file.name+" · "+(file.size/1024/1024).toFixed(1)+" MB · Local preview only.";
+ showMessage("video3dMessage","Video loaded. Check that one person's full body is visible.","success");
 }
-function prepareVideo3DRequest(){
- const file=$("video3dUpload").files?.[0];
- if(!file){showMessage("video3dMessage","Upload a real video first.","error");return}
- showMessage("video3dMessage","Your video and 3D settings are ready. Generation is not available yet because a compatible video-to-3D engine has not been connected. No credits were used.","error");
+async function prepareVideo3DRequest(){
+ const file=$("video3dUpload").files?.[0],video=$("video3dPreview");
+ if(!file){showMessage("video3dMessage","Choose a video first.","error");return}
+ const ext=(file.name.split(".").pop()||"").toLowerCase();
+ if(!["mp4","mov","avi"].includes(ext)||file.size>50*1024*1024){showMessage("video3dMessage","Choose an MP4, MOV or AVI video smaller than 50 MiB.","error");return}
+ if(!Number.isFinite(video.duration)||video.duration<2||video.duration>60){showMessage("video3dMessage","The video must be between 2 and 60 seconds. Wait for its preview to finish loading, then try again.","error");return}
+ const model=$("video3dStyle").value,rate=model==="video-to-motion-3.0"?0.06:0.05;
+ const estimate=(video.duration*rate).toFixed(2);
+ const confirmed=window.confirm("Uthana estimated charge: about $"+estimate+" USD for "+video.duration.toFixed(1)+" seconds of motion. Actual billing is based on generated motion duration. Continue and submit this paid job?");
+ if(!confirmed)return;
+ const button=$("video3dGenerateButton");button.disabled=true;button.textContent="Uploading securely…";
+ try{
+  if(!supabaseClient||!currentUser)throw new Error("Please sign in before using Video-to-3D Motion.");
+  const prepared=await postFunction(API.uthanaMotion,{action:"prepare-upload",fileName:file.name});
+  const uploaded=await supabaseClient.storage.from("frameza-motion-inputs").uploadToSignedUrl(prepared.path,prepared.uploadToken,file,{contentType:file.type||"video/"+ext});
+  if(uploaded.error)throw uploaded.error;
+  button.textContent="Submitting to Uthana…";
+  const created=await postFunction(API.uthanaMotion,{action:"create-job",path:prepared.path,motionName:$("video3dNotes").value.trim()||"Frameza motion",model});
+  video3dJobToken=created.job_token;
+  $("video3dOutputActions").hidden=false;
+  $("video3dJobStatus").textContent="Uthana job "+created.status+". Checking progress…";
+  showMessage("video3dMessage","Your video was uploaded privately and submitted to Uthana. Processing may take several minutes.","success");
+  await pollVideo3DMotion();
+ }catch(error){showMessage("video3dMessage",String(error.message||"Video-to-3D motion could not be started."),"error")}
+ finally{button.disabled=false;button.textContent="Extract 3D motion"}
+}
+async function pollVideo3DMotion(){
+ if(!video3dJobToken)return;
+ const statusEl=$("video3dJobStatus");
+ for(let attempt=0;attempt<120;attempt++){
+  const token=await getVideoAccessToken();
+  const url=API.uthanaMotion+"?action=status&job_token="+encodeURIComponent(video3dJobToken);
+  const response=await fetch(url,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+  const status=await readFunctionResponse(response);
+  statusEl.textContent="Uthana status: "+status.status;
+  if(status.status==="FINISHED"){
+   statusEl.textContent="Motion completed successfully. Choose a format to download.";
+   const host=$("video3dResultBox");host.innerHTML='<div class="preview-placeholder"><span class="big">✅</span>Your editable 3D motion is ready. Download GLB, FBX or BVH below.</div>';
+   showMessage("video3dMessage","Uthana finished extracting your 3D motion.","success");addGeneration();return;
+  }
+  if(status.status==="FAILED")throw new Error(status.error||"Uthana could not process this video.");
+  await sleep(5000);
+ }
+ statusEl.textContent="Still processing. You can wait and check again.";
+ showMessage("video3dMessage","Uthana is still processing. Use the check button below to refresh the job status.","");
+}
+async function downloadVideo3DMotion(format){
+ if(!video3dJobToken)return;
+ try{
+  const token=await getVideoAccessToken();
+  const url=API.uthanaMotion+"?action=download&format="+encodeURIComponent(format)+"&job_token="+encodeURIComponent(video3dJobToken);
+  const response=await fetch(url,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+  const data=await readFunctionResponse(response);
+  if(!data.download_url)throw new Error("No download link was returned.");
+  window.open(data.download_url,"_blank","noopener");
+  showMessage("video3dMessage",format.toUpperCase()+" motion file is ready to download.","success");
+ }catch(error){showMessage("video3dMessage",String(error.message||"Could not prepare the motion download."),"error")}
 }
 function toggleMenu(){$("sidebar").classList.toggle("open")}
 function updateDashboardStats(){
