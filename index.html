@@ -332,6 +332,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
  <button class="nav-btn nav-featured" data-view="multilingual-film"><span class="nav-icon">🌍</span><span class="nav-copy">Multilingual AI Film Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn nav-featured" data-view="long-form"><span class="nav-icon">🎬</span><span class="nav-copy">Long-Form Video Studio</span><span class="nav-tag">NEW</span></button>
 <button class="nav-btn" data-view="animator"><span class="nav-icon">◇</span><span class="nav-copy">2D Animation Studio</span></button>
+<button class="nav-btn nav-featured" data-view="cartoon-studio"><span class="nav-icon">🎨</span><span class="nav-copy">Cartoon Story Studio</span><span class="nav-tag">NEW</span></button>
 <div class="side-label">AUDIO</div>
 <button class="nav-btn" data-view="audio"><span class="nav-icon">♫</span><span class="nav-copy">Voice Studio</span></button>
 <div class="side-label">YOUR WORKSPACE</div>
@@ -680,6 +681,128 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <p class="small" style="margin-top:18px">Your existing projects and motion files are not being deleted.</p>
  </div>
 </section>
+<section class="view" id="view-cartoon-studio">
+ <div class="page-heading"><div><div class="eyebrow">SCRIPT · CAST · SCENES · ANIMATE</div><h1>🎨 Cartoon Story Studio</h1><p>Create vertical 2D cartoon episodes with recurring characters, expressive dialogue, scene backgrounds and subtitles — inspired by the sample video.</p></div></div>
+ <style>
+ #view-cartoon-studio .cs-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr);gap:16px;align-items:start}
+ #view-cartoon-studio .cs-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+ #view-cartoon-studio .cs-panel h3{font-size:14px;margin:0 0 10px}
+ #view-cartoon-studio .cs-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ #view-cartoon-studio .cs-character{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:var(--panel2)}
+ #view-cartoon-studio .cs-preview{background:linear-gradient(#d9c7a3 0 57%,#72513c 57% 100%);aspect-ratio:9/16;max-height:520px;margin:auto;border:5px solid #242b3b;border-radius:15px;position:relative;overflow:hidden;color:#171717;display:flex;flex-direction:column;justify-content:space-between;text-align:center}
+ #view-cartoon-studio .cs-court{padding:20px 8px;background:rgba(255,255,255,.2);font-weight:800;font-size:clamp(12px,2vw,18px)}
+ #view-cartoon-studio .cs-cast{display:flex;justify-content:space-around;align-items:end;flex:1;padding:12px 5px 20px;gap:4px}
+ #view-cartoon-studio .cs-person{font-size:clamp(30px,6vw,54px);filter:drop-shadow(0 4px 2px #0004)}
+ #view-cartoon-studio .cs-person small{display:block;font-size:10px;font-weight:800;color:#222}
+ #view-cartoon-studio .cs-subtitle{background:#111d;color:white;font-weight:900;font-size:14px;padding:12px 8px;text-shadow:1px 1px #000}
+ #view-cartoon-studio .cs-scene{border:1px solid var(--line);border-radius:9px;padding:10px;margin-top:8px;background:var(--panel2)}
+ #view-cartoon-studio .cs-scene strong{font-size:12px}
+ #view-cartoon-studio .cs-scene p{font-size:11px;color:var(--muted);margin:5px 0}
+ #view-cartoon-studio .cs-muted{font-size:11px;color:var(--muted);line-height:1.6}
+ @media(max-width:850px){#view-cartoon-studio .cs-grid{grid-template-columns:1fr}#view-cartoon-studio .cs-preview{max-height:460px}}
+ @media(max-width:520px){#view-cartoon-studio .cs-fields{grid-template-columns:1fr}}
+ </style>
+ <div class="cs-grid">
+  <div>
+   <div class="cs-panel">
+    <h3>01 · Episode setup</h3>
+    <div class="cs-fields">
+     <div><label for="csTitle">Episode title</label><input id="csTitle" maxlength="100" placeholder="e.g. The Courtroom Surprise"></div>
+     <div><label for="csGenre">Story type</label><select id="csGenre"><option>Comedy</option><option>Drama</option><option>School life</option><option>Family story</option><option>Crime & mystery</option><option>Folktale</option></select></div>
+     <div><label for="csFormat">Video format</label><select id="csFormat"><option value="9:16">Vertical 9:16 · TikTok / Reels / Shorts</option><option value="16:9">Landscape 16:9 · YouTube</option><option value="1:1">Square 1:1</option></select></div>
+     <div><label for="csStyle">Cartoon style</label><select id="csStyle"><option>2D comic cartoon</option><option>2D storybook cartoon</option><option>Anime-inspired 2D</option><option>Flat vector cartoon</option></select></div>
+    </div>
+    <label for="csPremise">Story idea</label><textarea id="csPremise" rows="3" maxlength="1200" placeholder="Describe what happens in this episode..."></textarea>
+    <p class="cs-muted">Build the story one scene at a time. Keep the same character descriptions across scenes for visual consistency.</p>
+   </div>
+   <div class="cs-panel">
+    <h3>02 · Character cast</h3>
+    <div class="cs-fields">
+     <div><label for="csCharacterName">Character name</label><input id="csCharacterName" maxlength="50" placeholder="e.g. Kofi"></div>
+     <div><label for="csCharacterRole">Role</label><select id="csCharacterRole"><option>Lead character</option><option>Supporting character</option><option>Judge / authority</option><option>Comic relief</option><option>Other</option></select></div>
+    </div>
+    <label for="csCharacterLook">Appearance and outfit</label><input id="csCharacterLook" maxlength="300" placeholder="Young man, green shirt, expressive eyes, full-body 2D cartoon">
+    <button type="button" class="btn btn-secondary" id="csAddCharacter">＋ Add character</button>
+    <div id="csCharacterList"><p class="cs-muted">Your cast will appear here. Add up to 20 characters.</p></div>
+   </div>
+   <div class="cs-panel">
+    <h3>03 · Scenes and dialogue</h3>
+    <div class="cs-fields">
+     <div><label for="csSceneName">Scene name</label><input id="csSceneName" maxlength="80" placeholder="e.g. Inside the courtroom"></div>
+     <div><label for="csLocation">Background / location</label><input id="csLocation" maxlength="120" placeholder="Courtroom, school, village..."></div>
+    </div>
+    <label for="csAction">What happens in this scene?</label><textarea id="csAction" rows="2" maxlength="700" placeholder="Describe the action, camera framing and character expressions..."></textarea>
+    <div class="cs-fields">
+     <div><label for="csSpeaker">Speaker</label><select id="csSpeaker"><option value="">Add characters first</option></select></div>
+     <div><label for="csVoice">Voice language</label><select id="csVoice"><option>English</option><option>Twi (Akan)</option><option>Ewe</option><option>Hausa</option><option>Other / worldwide language</option></select></div>
+    </div>
+    <label for="csDialogue">Dialogue / narration</label><textarea id="csDialogue" rows="2" maxlength="1000" placeholder="Type what the selected character says..."></textarea>
+    <button type="button" class="btn btn-primary" id="csAddScene">＋ Add scene</button>
+    <div id="csSceneList"><p class="cs-muted">No scenes added yet.</p></div>
+   </div>
+   <div class="cs-panel">
+    <h3>04 · Subtitle and animation direction</h3>
+    <div class="cs-fields">
+     <div><label for="csCaption">Subtitle style</label><select id="csCaption"><option>Bold social-video captions</option><option>Clean white subtitles</option><option>Speech bubbles</option><option>No subtitles</option></select></div>
+     <div><label for="csMotion">Animation direction</label><select id="csMotion"><option>Expressive faces and gestures</option><option>Talking-head dialogue</option><option>Full-body character movement</option><option>Comic timing and reactions</option></select></div>
+    </div>
+    <label for="csNotes">Extra production notes</label><textarea id="csNotes" rows="2" maxlength="600" placeholder="Camera cuts, sound effects, music mood..."></textarea>
+    <button type="button" class="btn btn-primary" id="csSaveProject">Save cartoon project</button>
+    <div class="message" id="csMessage" aria-live="polite">Your project is being assembled in this workspace. Video rendering will be connected as a separate generation step.</div>
+   </div>
+  </div>
+  <div>
+   <div class="cs-panel">
+    <h3>Live vertical preview · 9:16</h3>
+    <div class="cs-preview" id="csPreview">
+     <div class="cs-court" id="csPreviewLocation">YOUR CARTOON SCENE</div>
+     <div class="cs-cast" id="csPreviewCast"><div class="cs-person">👨🏻‍⚖️<small>Judge</small></div><div class="cs-person">🧑🏻<small>Character 1</small></div><div class="cs-person">🧑🏽‍🦱<small>Character 2</small></div></div>
+     <div class="cs-subtitle" id="csPreviewDialogue">Your dialogue appears here</div>
+    </div>
+    <p class="cs-muted">This is a layout preview, not a rendered animation.</p>
+   </div>
+   <div class="cs-panel">
+    <h3>Production checklist</h3>
+    <div class="cs-muted" id="csChecklist">Add characters and scenes to build your episode.</div>
+    <div class="cs-scene"><strong>Character consistency</strong><p>Reuse the same character design and outfit in every scene.</p></div>
+    <div class="cs-scene"><strong>Scene-by-scene production</strong><p>Each scene will later receive its own background, shots, dialogue, voice and motion.</p></div>
+    <div class="cs-scene"><strong>Final export</strong><p>Planned output: vertical MP4 with subtitles, dialogue audio and scene transitions.</p></div>
+   </div>
+  </div>
+ </div>
+ <script>
+ (function(){
+  const root=document.getElementById('view-cartoon-studio'); if(!root||root.dataset.ready)return; root.dataset.ready='1';
+  const $=id=>document.getElementById(id); const characters=[]; const scenes=[];
+  function refreshCast(){
+   $('csCharacterList').innerHTML=characters.length?characters.map((c,i)=>'<div class="cs-character"><span><strong>'+escapeHtml(c.name)+'</strong><br><small>'+escapeHtml(c.role)+' · '+escapeHtml(c.look)+'</small></span><button type="button" class="btn btn-secondary" data-remove-character="'+i+'">Remove</button></div>').join(''):'<p class="cs-muted">Your cast will appear here. Add up to 20 characters.</p>';
+   $('csSpeaker').innerHTML=characters.length?characters.map(c=>'<option>'+escapeHtml(c.name)+'</option>').join(''):'<option value="">Add characters first</option>';
+   $('csPreviewCast').innerHTML=characters.slice(0,5).map((c,i)=>'<div class="cs-person">'+['🧑🏻','🧑🏽','👩🏻','👨🏾','🧑🏼'][i%5]+'<small>'+escapeHtml(c.name)+'</small></div>').join('')||'<div class="cs-person">🧑🏻<small>Character</small></div>';
+   $('csChecklist').textContent=characters.length+' character(s) · '+scenes.length+' scene(s) · '+(characters.length<=20?'Cast limit OK':'Too many characters');
+  }
+  function escapeHtml(v){return String(v||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+  $('csAddCharacter').addEventListener('click',()=>{
+   const name=$('csCharacterName').value.trim(),look=$('csCharacterLook').value.trim();
+   if(!name){$('csMessage').textContent='Enter a character name first.';return;}
+   if(characters.length>=20){$('csMessage').textContent='The cast limit is 20 characters.';return;}
+   characters.push({name,role:$('csCharacterRole').value,look});$('csCharacterName').value='';$('csCharacterLook').value='';refreshCast();$('csMessage').textContent='Character added to your cast.';
+  });
+  $('csCharacterList').addEventListener('click',e=>{const b=e.target.closest('[data-remove-character]');if(!b)return;characters.splice(Number(b.dataset.removeCharacter),1);refreshCast();});
+  $('csAddScene').addEventListener('click',()=>{
+   const name=$('csSceneName').value.trim()||'Scene '+(scenes.length+1),location=$('csLocation').value.trim(),action=$('csAction').value.trim(),speaker=$('csSpeaker').value,dialogue=$('csDialogue').value.trim();
+   if(!location||!action){$('csMessage').textContent='Add a location and describe what happens in the scene.';return;}
+   scenes.push({name,location,action,speaker,language:$('csVoice').value,dialogue});$('csSceneName').value='';$('csAction').value='';$('csDialogue').value='';
+   $('csSceneList').innerHTML=scenes.map((s,i)=>'<div class="cs-scene"><strong>Scene '+(i+1)+': '+escapeHtml(s.name)+'</strong><p>'+escapeHtml(s.location)+' · '+escapeHtml(s.speaker||'Narration')+' · '+escapeHtml(s.language)+'</p><p>'+escapeHtml(s.action)+'</p><p>'+escapeHtml(s.dialogue)+'</p></div>').join('');
+   $('csPreviewLocation').textContent=location.toUpperCase();$('csPreviewDialogue').textContent=dialogue||action;$('csChecklist').textContent=characters.length+' character(s) · '+scenes.length+' scene(s) · Ready for storyboard review';$('csMessage').textContent='Scene added to your episode.';
+  });
+  $('csSaveProject').addEventListener('click',()=>{
+   const project={title:$('csTitle').value.trim(),genre:$('csGenre').value,format:$('csFormat').value,style:$('csStyle').value,premise:$('csPremise').value,characters,scenes,caption:$('csCaption').value,motion:$('csMotion').value,notes:$('csNotes').value,savedAt:new Date().toISOString()};
+   try{const key='frameza_cartoon_projects';const saved=JSON.parse(localStorage.getItem(key)||'[]');saved.push(project);localStorage.setItem(key,JSON.stringify(saved));$('csMessage').textContent='Project saved in this browser. Rendering is not connected yet.';}catch(e){$('csMessage').textContent='Could not save this project in the browser.';}
+  });
+ })();
+ </script>
+</section>
+
 <section class="view" id="view-animator">
  <div class="page-heading"><div><div class="eyebrow">IMAGINE · GENERATE · ANIMATE</div><h1>2D Animation Studio</h1><p>Describe anything you need. Generate your own characters, backgrounds, buildings and props, then arrange and animate them on your scene stage.</p></div></div>
  <div class="animator-layout">
@@ -929,7 +1052,7 @@ function showView(name){
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));const firstNav=document.querySelector('.nav-btn[data-view="'+name+'"]');if(firstNav)firstNav.classList.add("active");
  const view=$("view-"+name);if(view)view.classList.add("active");
- const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","story-film":"AI Story-to-Film Studio","short-drama":"Short Drama Studio",storyboard:"Storyboard Editor",video:"AI Video Studio","video-3d":"Video-to-3D Animation Studio","story-video":"Story to Video",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
+ const titles={dashboard:"Dashboard",explore:"Discover tools",assets:"Asset library",story:"Story writer",animator:"2D Animation Studio","cartoon-studio":"Cartoon Story Studio","story-film":"AI Story-to-Film Studio","short-drama":"Short Drama Studio",storyboard:"Storyboard Editor",video:"AI Video Studio","video-3d":"Video-to-3D Animation Studio","story-video":"Story to Video",trailer:"Trailer studio","dual-drama":"Dual drama","ai-image":"AI Image Studio",motion:"Motion Studio",movie:"Movie video","long-form":"Long-Form Video Studio","multilingual-film":"Multilingual AI Film Studio",audio:"Voice Studio",projects:"My Projects",plans:"Plans & Credits",account:"Account settings",help:"Help centre"};
  $("topTitle").textContent=titles[name]||"Frameza AI";if(name==="video"){$("videoModeNotice").hidden=true;$("videoGenerate").disabled=false;$("videoGenerate").textContent="🎥 Generate Video";$("videoGenerate").title="";} $("sidebar").classList.remove("open");
  if(name==="story-video")$("storyWorkflowHost").appendChild($("storyWorkflow"));if(name==="long-form")renderLongFormProjects();if(name==="multilingual-film")renderMultilingualFilmProjects();if(name==="projects")refreshProjects();if(name==="plans"){renderPlansPage();if(currentUser)refreshCreditBalance();}window.scrollTo({top:0,behavior:"smooth"});
 }
