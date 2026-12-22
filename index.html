@@ -862,6 +862,20 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <div class="animator-stage-tools">
     <div><label for="animScale">Selected size</label><input id="animScale" type="range" min="35" max="500" value="120"></div>
     <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Still / idle</option><option value="walk">Character walk · requires articulated parts</option><option value="run">Character run · requires articulated parts</option><option value="drive">Drive across scene</option><option value="fly">Fly / glide</option><option value="sway">Sway / wind</option><option value="openclose">Open and close</option><option value="spin">Rotate / wheel spin</option><option value="bounce">Bounce / jump</option><option value="float">Float</option><option value="slide">Move across scene</option></select></div>
+    <div style="grid-column:1/-1;padding:12px;border:1px solid #514779;border-radius:10px;background:#0d1526">
+     <strong>Frame-by-frame animation (sprite sheet)</strong>
+     <p class="small">Upload a sprite sheet containing consecutive poses. This plays actual drawn frames, not a sliding still image. Works for walk cycles, running, animals, wheels and effects.</p>
+     <label for="animSpriteSheet">Sprite sheet image</label><input id="animSpriteSheet" type="file" accept="image/png,image/jpeg,image/webp">
+     <div class="animator-stage-tools" style="margin-top:8px">
+      <div><label for="animSpriteCols">Columns</label><input id="animSpriteCols" type="number" min="1" max="32" value="4"></div>
+      <div><label for="animSpriteRows">Rows</label><input id="animSpriteRows" type="number" min="1" max="32" value="1"></div>
+      <div><label for="animSpriteFps">Playback FPS</label><input id="animSpriteFps" type="number" min="1" max="60" value="8"></div>
+      <div><label for="animSpriteFrames">Frame count</label><input id="animSpriteFrames" type="number" min="1" max="1024" value="4"></div>
+     </div>
+     <button type="button" class="btn btn-secondary" id="animApplySpriteSheet">Apply sprite animation to selected layer</button>
+     <button type="button" class="btn btn-secondary" id="animClearSpriteSheet">Remove sprite animation</button>
+     <p class="small" id="animSpriteStatus" aria-live="polite">Choose a sprite sheet for the selected layer. Each cell should contain one complete pose, with equal-sized cells.</p>
+    </div>
     <div><label for="animLayerName">Selected layer</label><input id="animLayerName" placeholder="No layer selected" disabled></div>
     <div><label for="animRotation">Rotation <span id="animRotationValue">0°</span></label><input id="animRotation" type="range" min="-180" max="180" value="0"></div>
     <div><label for="animOpacity">Opacity <span id="animOpacityValue">100%</span></label><input id="animOpacity" type="range" min="0" max="100" value="100"></div>
@@ -2245,7 +2259,9 @@ function animGetFrameState(layer,frame){
  let before=keys[0],after=keys[keys.length-1];
  for(let i=0;i<keys.length;i++){if(keys[i].frame<=frame)before=keys[i];if(keys[i].frame>=frame){after=keys[i];break}}
  if(before===after)return{...before};
- const t=(frame-before.frame)/(after.frame-before.frame);
+ let t=(frame-before.frame)/(after.frame-before.frame);
+ // Smoothstep easing prevents mechanical, abrupt linear starts and stops.
+ t=t*t*(3-2*t);
  const mix=k=>(Number(before[k]??0)+(Number(after[k]??0)-Number(before[k]??0))*t);
  return{x:mix("x"),y:mix("y"),size:mix("size"),rotation:mix("rotation"),opacity:mix("opacity")};
 }
@@ -2408,7 +2424,9 @@ function animRenderFrame(frame,ghost=false){
    if(l.shape==="text"){c.font="bold "+(l.fontSize||42)+"px Arial";c.textBaseline="middle";c.fillText(l.text||"Text",0,0);boxW=Math.max(30,c.measureText(l.text||"Text").width);boxH=l.fontSize||42}
    else if(l.shape==="pencil"||l.shape==="brush"){const pts=l.points||[];if(pts.length){c.beginPath();c.moveTo(pts[0].x-st.x,pts[0].y-st.y);for(let p=1;p<pts.length;p++)c.lineTo(pts[p].x-st.x,pts[p].y-st.y);c.stroke()}boxW=70;boxH=70}
    else{const x1=(l.x1??st.x)-st.x,y1=(l.y1??st.y)-st.y,x2=(l.x2??st.x+1)-st.x,y2=(l.y2??st.y+1)-st.y;boxW=Math.max(20,Math.abs(x2-x1));boxH=Math.max(20,Math.abs(y2-y1));c.beginPath();if(l.shape==="rect")c.rect(x1,y1,x2-x1,y2-y1);else if(l.shape==="ellipse")c.ellipse((x1+x2)/2,(y1+y2)/2,Math.max(1,Math.abs(x2-x1)/2),Math.max(1,Math.abs(y2-y1)/2),0,0,Math.PI*2);else{c.moveTo(x1,y1);c.lineTo(x2,y2)}c.stroke()}
-  }else if(l.image?.complete){const ratio=l.image.width/l.image.height||1;boxW=st.size;boxH=st.size/ratio;c.drawImage(l.image,-boxW/2,-boxH/2,boxW,boxH);animDrawFaceOverlay(l,frame,boxW,boxH,ghost)}
+  }else if((l.spriteSheetImage||l.image)?.complete){const source=l.spriteSheetImage||l.image,ratio=(l.image?.width||source.width)/(l.image?.height||source.height)||1;boxW=st.size;boxH=st.size/ratio;
+   if(l.spriteSheetImage){const cols=Math.max(1,Number(l.spriteCols)||1),rows=Math.max(1,Number(l.spriteRows)||1),count=Math.max(1,Math.min(cols*rows,Number(l.spriteFrames)||cols*rows)),fps=Math.max(1,Number(l.spriteFps)||8),cell=Math.floor(((frame-1)/animFps*fps)%count),sx=(cell%cols)*source.width/cols,sy=Math.floor(cell/cols)*source.height/rows;c.drawImage(source,sx,sy,source.width/cols,source.height/rows,-boxW/2,-boxH/2,boxW,boxH)}
+   else c.drawImage(source,-boxW/2,-boxH/2,boxW,boxH);animDrawFaceOverlay(l,frame,boxW,boxH,ghost)}
   c.restore();
  });
  if(!ghost){
@@ -2604,6 +2622,14 @@ document.getElementById("animApplyCommand").addEventListener("click",()=>animApp
 document.getElementById("animCommandInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();animApplyTextCommand(e.currentTarget.value)}});
 document.querySelectorAll(".anim-command-example").forEach(b=>b.addEventListener("click",()=>{document.getElementById("animCommandInput").value=b.dataset.command;animApplyTextCommand(b.dataset.command)}));
 document.getElementById("animScale").addEventListener("input",e=>{if(animLayers[animSelected]&&animLayers[animSelected].type!=="Background"){animLayers[animSelected].size=Number(e.target.value);animUpsertCurrentFrame();animDraw()}});
+document.getElementById("animApplySpriteSheet").addEventListener("click",()=>{
+ const l=animLayers[animSelected],file=document.getElementById("animSpriteSheet").files?.[0],status=document.getElementById("animSpriteStatus");
+ if(!l){status.textContent="Select a scene layer first.";return}
+ if(!file||!file.type.startsWith("image/")){status.textContent="Choose a PNG, JPG or WebP sprite sheet.";return}
+ const cols=Math.max(1,Math.min(32,Number(document.getElementById("animSpriteCols").value)||1)),rows=Math.max(1,Math.min(32,Number(document.getElementById("animSpriteRows").value)||1)),frames=Math.max(1,Math.min(cols*rows,Number(document.getElementById("animSpriteFrames").value)||cols*rows)),fps=Math.max(1,Math.min(60,Number(document.getElementById("animSpriteFps").value)||8));
+ const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{l.spriteSheetImage=img;l.spriteCols=cols;l.spriteRows=rows;l.spriteFrames=frames;l.spriteFps=fps;status.textContent="Sprite animation applied: "+frames+" frames at "+fps+" FPS. Press Play to preview and export to record it.";animDraw()};img.onerror=()=>{status.textContent="Could not load that sprite sheet.";URL.revokeObjectURL(url)};img.src=url;
+});
+document.getElementById("animClearSpriteSheet").addEventListener("click",()=>{const l=animLayers[animSelected];if(!l)return;delete l.spriteSheetImage;delete l.spriteCols;delete l.spriteRows;delete l.spriteFrames;delete l.spriteFps;document.getElementById("animSpriteStatus").textContent="Sprite animation removed from this layer.";animDraw()});
 document.getElementById("animMotion").addEventListener("change",e=>{const selected=animLayers[animSelected];if(!selected||selected.type==="Background")return;const motion=e.target.value,hasRigParts=!!selected.bodyPart&&animLayers.some(l=>l.type!=="Background"&&l.bodyPart);if(hasRigParts&&["walk","run"].includes(motion)){animLayers.forEach(l=>{if(l.type!=="Background"&&l.bodyPart)l.motion=motion});animMessage("Walk cycle applied to all assigned body parts. Press Play. For best results, use separate transparent images for the head, torso, arms, legs and feet, then connect the rig.");}else{selected.motion=motion;animMessage("Motion preset selected. Press Play to preview; use separate wheel layers for wheel rotation and separate character parts for a true articulated walk cycle.")}animDraw()});
 document.getElementById("animRotation").addEventListener("input",e=>{const l=animLayers[animSelected];if(!l||l.type==="Background")return;l.rotation=Number(e.target.value);document.getElementById("animRotationValue").textContent=l.rotation+"°";animUpsertCurrentFrame();animDraw()});
 document.getElementById("animOpacity").addEventListener("input",e=>{const l=animLayers[animSelected];if(!l||l.type==="Background")return;l.opacity=Number(e.target.value)/100;document.getElementById("animOpacityValue").textContent=e.target.value+"%";animUpsertCurrentFrame();animDraw()});
