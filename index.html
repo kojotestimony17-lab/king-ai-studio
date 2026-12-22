@@ -892,7 +892,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    </div>
    <div class="animator-stage-tools">
     <div><label for="animScale">Selected size</label><input id="animScale" type="range" min="35" max="500" value="120"></div>
-    <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Still / idle</option><option value="walk">Character walk · requires articulated parts</option><option value="run">Character run · requires articulated parts</option><option value="animalwalk">Animal walk · procedural gait</option><option value="animalrun">Animal run · procedural gait</option><option value="animaljump">Animal jump</option><option value="drive">Drive across scene</option><option value="fly">Fly / glide</option><option value="sway">Sway / wind</option><option value="openclose">Open and close</option><option value="spin">Rotate / wheel spin</option><option value="bounce">Bounce / jump</option><option value="float">Float</option><option value="slide">Move across scene</option><option value="panleft">Background pan left</option><option value="panright">Background pan right</option><option value="zoom">Camera zoom in</option><option value="zoomout">Camera zoom out</option></select></div>
+    <div><label for="animMotion">Movement</label><select id="animMotion"><option value="idle">Still / idle</option><option value="walk">Character walk · requires articulated parts</option><option value="run">Character run · requires articulated parts</option><option value="animalwalk">Animal walk · procedural gait</option><option value="animalrun">Animal run · procedural gait</option><option value="animaljump">Animal jump</option><option value="breathe">Character breathing · subtle</option><option value="lookaround">Character look around</option><option value="talk">Character talking · subtle</option><option value="dance">Character dance · whole layer</option><option value="animalidle">Animal idle · breathing</option><option value="animallook">Animal look around</option><option value="animalsniff">Animal sniff</option><option value="animalplay">Animal playful bounce</option><option value="drive">Drive across scene</option><option value="fly">Fly / glide</option><option value="sway">Sway / wind</option><option value="openclose">Open and close</option><option value="spin">Rotate / wheel spin</option><option value="bounce">Bounce / jump</option><option value="float">Float</option><option value="slide">Move across scene</option><option value="panleft">Background pan left</option><option value="panright">Background pan right</option><option value="zoom">Camera zoom in</option><option value="zoomout">Camera zoom out</option></select></div>
     <div style="grid-column:1/-1;padding:12px;border:1px solid #514779;border-radius:10px;background:#0d1526">
      <strong>Frame-by-frame animation (sprite sheet)</strong>
      <p class="small">Upload a sprite sheet containing consecutive poses. This plays actual drawn frames, not a sliding still image. Works for walk cycles, running, animals, wheels and effects.</p>
@@ -2514,6 +2514,43 @@ function animRenderFrame(frame,ghost=false){
     st.size*=1+Math.max(0,Math.sin(cycle+Math.PI/2))*.025-air*.035;
     st.rotation+=Math.sin(cycle)*2.5;
    }
+   else if(l.motion==="breathe"||l.motion==="animalidle"){
+    const cycle=phase*.72;
+    st.y+=Math.sin(cycle)*1.8;
+    st.size*=1+Math.sin(cycle)*.012;
+    st.rotation+=Math.sin(cycle*.5)*.35;
+   }
+   else if(l.motion==="lookaround"||l.motion==="animallook"){
+    const cycle=phase*.48;
+    st.rotation+=Math.sin(cycle)*((l.motion==="animallook")?4.5:2.8);
+    st.x+=Math.sin(cycle*.5)*2.5;
+    st.y+=Math.sin(cycle*1.7)*1.2;
+   }
+   else if(l.motion==="talk"){
+    const cycle=phase*3.2;
+    st.y+=Math.abs(Math.sin(cycle))*1.8;
+    st.size*=1+Math.abs(Math.sin(cycle))*.006;
+   }
+   else if(l.motion==="dance"){
+    const cycle=phase*1.8;
+    st.y-=Math.abs(Math.sin(cycle))*12;
+    st.rotation+=Math.sin(cycle)*8;
+    st.x+=Math.sin(cycle*.5)*9;
+    st.size*=1+Math.sin(cycle*2)*.012;
+   }
+   else if(l.motion==="animalsniff"){
+    const cycle=phase*.85,dip=Math.max(0,Math.sin(cycle));
+    st.y+=dip*7;
+    st.rotation+=dip*3.5;
+    st.x+=Math.sin(cycle*.5)*2;
+   }
+   else if(l.motion==="animalplay"){
+    const cycle=phase*1.65;
+    st.y-=Math.abs(Math.sin(cycle))*20;
+    st.rotation+=Math.sin(cycle*1.4)*5;
+    st.size*=1+Math.max(0,Math.sin(cycle*2))*.018;
+    st.x+=Math.sin(cycle*.55)*8;
+   }
    else if(l.motion==="drive"){const speed=l.driveSpeed||150;st.x=(((st.x+(frame-1)/animFps*speed*(l.motionDirection||1))%1080)+1080)%1080-60}
    else if(l.motion==="fly"){st.x+=Math.sin(phase*.45)*65;st.y+=Math.sin(phase*1.7)*24}
    else if(l.motion==="sway"){st.rotation+=Math.sin(phase*1.4)*13}
@@ -2717,6 +2754,12 @@ function animApplyTextCommand(raw){
  else if(/\b(walk|walking)\b/.test(msg)){l.motion=l.type==="Animal"?"animalwalk":"walk";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push(l.type==="Animal"?"animal walk":"walk")}
  else if(/\b(run|running)\b/.test(msg)){l.motion=l.type==="Animal"?"animalrun":"run";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push(l.type==="Animal"?"animal run":"run")}
  else if(/\b(wave|waving)\b/.test(msg)){l.motion="wave";changed.push("wave")}
+ else if(/\b(sniff|sniffing)\b/.test(msg)&&l.type==="Animal"){l.motion="animalsniff";changed.push("animal sniff")}
+ else if(/\b(playful|playing|play around)\b/.test(msg)&&l.type==="Animal"){l.motion="animalplay";changed.push("animal play")}
+ else if(/\b(look around|lookaround|look)\b/.test(msg)){l.motion=l.type==="Animal"?"animallook":"lookaround";changed.push("look around")}
+ else if(/\b(breathe|breathing|idle)\b/.test(msg)){l.motion=l.type==="Animal"?"animalidle":"breathe";changed.push(l.type==="Animal"?"animal idle":"breathing")}
+ else if(/\b(talk|talking|speak|speaking)\b/.test(msg)&&l.type!=="Animal"){l.motion="talk";changed.push("talking")}
+ else if(/\b(dance|dancing)\b/.test(msg)&&l.type!=="Animal"){l.motion="dance";changed.push("dance")}
  else if(/\b(jump|jumping|bounce|bouncing)\b/.test(msg)){l.motion=l.type==="Animal"?"animaljump":"bounce";changed.push(l.type==="Animal"?"animal jump":"jump/bounce")}
  else if(/\b(float|floating)\b/.test(msg)){l.motion="float";changed.push("float")}
  else if(/\b(slide|move across)\b/.test(msg)){l.motion="slide";changed.push("slide")}
@@ -2728,7 +2771,7 @@ function animApplyTextCommand(raw){
  if(/\b(center|centre|middle)\b/.test(msg)){l.x=480;l.y=330;changed.push("center")}
  if(/\b(bigger|larger|increase size|zoom in)\b/.test(msg)){l.size=Math.min(500,l.size*1.2);changed.push("increase size")}
  if(/\b(smaller|shrink|decrease size|zoom out)\b/.test(msg)){l.size=Math.max(35,l.size/1.2);changed.push("decrease size")}
- if(!changed.length){say("I couldn't match that instruction. Try: drive, fly, sway, open/close, spin, walk (rigged character), run, wave, jump, stop, move left/right, bigger or smaller.");return}
+ if(!changed.length){say("I couldn't match that instruction. Try: breathe, look around, talk, dance, animal idle, sniff, playful, walk, run, jump, drive, fly, stop, move left/right, bigger or smaller.");return}
  animSyncControls();animDraw();animMessage("Command applied to "+l.name+".");
  say("Applied: "+changed.join(", ")+". Preview is playing so you can see the movement.");
   if(l.motion&&l.motion!=="idle"&&!animPlaying)document.getElementById("animPlay").click();
