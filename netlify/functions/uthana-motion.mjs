@@ -61,9 +61,10 @@ function verifyJobToken(token, userId) {
 }
 
 function storageHeaders() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("Supabase server configuration is missing.");
-  return { apikey: key, Authorization: "Bearer " + key };
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!key) throw new Error("Supabase Storage secret key is missing. Add SUPABASE_SECRET_KEY to Netlify Deploy Previews.");
+  // Supabase sb_secret_* keys are API keys, not JWTs. Send only as apikey.
+  return { apikey: key };
 }
 
 async function createStorageUpload(path) {
