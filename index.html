@@ -1135,7 +1135,12 @@ async function prepareVideo3DRequest(){
  if(!confirmed)return;
  const button=$("video3dGenerateButton");button.disabled=true;button.textContent="Uploading securely…";
  try{
-  if(!supabaseClient||!currentUser)throw new Error("Please sign in before using Video-to-3D Motion.");
+  if(!supabaseClient)throw new Error("Account service is not ready. Please refresh Frameza AI.");
+  const {data:authData,error:authError}=await supabaseClient.auth.getSession();
+  if(authError)throw authError;
+  const activeSession=authData.session;
+  if(!activeSession?.access_token)throw new Error("Your Frameza session is not active. Please sign in again from Account settings.");
+  await updateAuthUI(activeSession.user);
   const prepared=await postFunction(API.uthanaMotion,{action:"prepare-upload",fileName:file.name});
   const uploaded=await supabaseClient.storage.from("frameza-motion-inputs").uploadToSignedUrl(prepared.path,prepared.uploadToken,file,{contentType:file.type||"video/"+ext});
   if(uploaded.error)throw uploaded.error;
