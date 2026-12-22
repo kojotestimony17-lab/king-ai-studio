@@ -851,6 +851,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    <div class="simple-audio-actions"><button class="btn btn-secondary" id="animSimpleRecord" type="button">● Record in studio</button><button class="btn btn-secondary" id="animSimpleStop" type="button" disabled>■ Stop recording</button></div>
    <div class="small" id="animSimpleAudioStatus" aria-live="polite">No audio selected or recorded yet.</div>
    <div class="simple-audio-actions"><button class="btn btn-primary" id="animSimpleAnimate" type="button">③ Animate from audio</button><button class="btn btn-secondary" id="animSimplePlay" type="button">▶ Preview</button><button class="btn btn-secondary" id="animSimpleExport" type="button">Export video</button></div>
+   <div class="card" style="margin-top:12px;padding:14px"><div class="eyebrow">REALISTIC AI LIP-SYNC</div><p class="small">Generate a talking video with the selected character and voice recording. This uses a paid provider only when you press the button.</p><div class="simple-audio-actions"><select id="animSimpleLipSyncEngine" aria-label="AI lip-sync engine"><option value="wavespeed">InfiniteTalk Fast · up to 10 minutes</option><option value="poyo">OmniHuman 2.0 · up to 5 minutes</option><option value="kie">LongCat Avatar 1.6 · up to 3 minutes</option></select><select id="animSimpleLipSyncResolution" aria-label="Output resolution"><option value="720p">720p</option><option value="480p">480p (LongCat only)</option></select><button class="btn btn-primary" id="animSimpleAiLipSync" type="button">Generate realistic lip-sync video</button></div><div class="message" id="animSimpleAiLipSyncStatus" aria-live="polite">Choose an engine, character and voice recording.</div><div id="animSimpleAiResult"></div></div>
    <div class="message" id="animSimpleStatus" aria-live="polite">Select a character and audio to begin.</div>
   </div>
   <div class="card simple-stage-card"><div class="animator-panel-head"><div><h3>Animation preview</h3><span class="small">Your character and audio-synced mouth movement appear here.</span></div></div><div id="animSimpleStage" class="simple-stage-host"></div></div>
@@ -1120,7 +1121,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 /* FRAMEZA AI */
 const SUPABASE_URL="https://qfppszrjwrnzqtihtclt.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_woFqllZryVC0re4R0s6GHA_cz4mD0x_";
-const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",falVideo:"/.netlify/functions/generate-fal-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",lipSync:"/.netlify/functions/generate-multilingual-lipsync",runwayTest:"/.netlify/functions/test-runway",uthanaMotion:"/.netlify/functions/uthana-motion"};
+const API={credits:"/.netlify/functions/get-credits",story:"/.netlify/functions/generate-story",video:"/.netlify/functions/generate-video",falVideo:"/.netlify/functions/generate-fal-video",runwayVideo:"/.netlify/functions/generate-runway-video",audio:"/.netlify/functions/generate-audio",audioStatus:"/.netlify/functions/get-audio-status",lipSync:"/.netlify/functions/generate-multilingual-lipsync",lipSyncEngines:"/.netlify/functions/frameza-lipsync-engines",runwayTest:"/.netlify/functions/test-runway",uthanaMotion:"/.netlify/functions/uthana-motion"};
 
 let supabaseClient=null,currentUser=null,generatedStory="",currentVideoUrl="",currentAudioUrl="",referenceImageData="",referenceImageName="",localProjects=readProjects(),multiFilmAudioData="";
 
@@ -3086,9 +3087,10 @@ refreshProjects();
 (function initSimpleAudioStudio(){
  const canvas=document.getElementById("animCanvas"),host=document.getElementById("animSimpleStage");if(canvas&&host)host.appendChild(canvas);
  const ci=document.getElementById("animSimpleCharacter"),ai=document.getElementById("animSimpleAudio"),chooseAudio=document.getElementById("animSimpleChooseAudio"),cs=document.getElementById("animSimpleCharacterStatus"),as=document.getElementById("animSimpleAudioStatus"),msg=document.getElementById("animSimpleStatus"),voice=document.getElementById("animVoiceAudio"),recordBtn=document.getElementById("animSimpleRecord"),stopBtn=document.getElementById("animSimpleStop");
- let audioUrl="",analysisPromise=Promise.resolve(),audioReady=false,recorder=null,recordStream=null,recordChunks=[];
+ let audioUrl="",analysisPromise=Promise.resolve(),audioReady=false,recorder=null,recordStream=null,recordChunks=[],currentAudioFile=null;
  function useAudioFile(file,label){
   if(!file||!file.type.startsWith("audio/")){as.textContent="Choose a valid audio file.";return}
+  currentAudioFile=file;
   if(audioUrl)URL.revokeObjectURL(audioUrl);audioUrl=URL.createObjectURL(file);voice.src=audioUrl;voice.hidden=true;voice.load();audioReady=true;as.textContent=label+": "+file.name;
   analysisPromise=file.arrayBuffer().then(buffer=>animBuildVoiceEnvelope(buffer));
   analysisPromise.then(()=>{if(Number.isFinite(voice.duration)&&voice.duration>0){const d=document.getElementById("animDuration");d.value=Math.max(5,Math.min(30,Math.ceil(voice.duration)));d.dispatchEvent(new Event("input",{bubbles:true}))}}).catch(()=>{as.textContent+=" · Audio analysis failed"});
@@ -3123,6 +3125,45 @@ refreshProjects();
  document.getElementById("animSimpleAnimate")?.addEventListener("click",async()=>{const layer=animLayers[animSelected];if(!layer||layer.type==="Background"){msg.textContent="Choose a character from Character Environment first.";return}if(!audioReady){msg.textContent="Upload or record audio first.";return}msg.textContent="Loading your selected character…";try{if(layer.imageLoadPromise)await layer.imageLoadPromise;if(!layer.image)throw new Error("The selected character image is not available. Return to Character Environment and select it again.");msg.textContent="Analysing audio…";await analysisPromise;if(!animVoiceEnvelope.length)throw new Error("Audio analysis failed. Try another recording.");layer.autoLipSync=false;layer.motion="talk";animDraw();msg.textContent="Audio-driven character motion is ready. The full character will gently move with the voice. Precise mouth movement requires a face-aligned or rigged character.";document.getElementById("animSimplePlay").click()}catch(e){msg.textContent=e.message||"Could not prepare your character and audio."}});
  document.getElementById("animSimplePlay")?.addEventListener("click",()=>document.getElementById("animPlay")?.click());
  document.getElementById("animSimpleExport")?.addEventListener("click",()=>document.getElementById("animExport")?.click());
+ document.getElementById("animSimpleAiLipSync")?.addEventListener("click",async()=>{
+  const button=document.getElementById("animSimpleAiLipSync"),status=document.getElementById("animSimpleAiLipSyncStatus"),resultHost=document.getElementById("animSimpleAiResult"),layer=animLayers[animSelected],engine=document.getElementById("animSimpleLipSyncEngine").value,resolution=document.getElementById("animSimpleLipSyncResolution").value;
+  if(!layer||layer.type==="Background"){status.textContent="Choose a character first.";return}
+  if(!currentAudioFile){status.textContent="Choose or record a voice recording first.";return}
+  if(!supabaseClient){status.textContent="Please sign in again before using AI lip-sync.";return}
+  button.disabled=true;resultHost.replaceChildren();status.textContent="Preparing your character and audio securely…";
+  try{
+   const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;const session=sessionData.session;if(!session?.access_token)throw new Error("Please sign in again before using AI lip-sync.");
+   let imageBlob=null;
+   if(layer.src){const response=await fetch(layer.src);if(!response.ok)throw new Error("Could not read the selected character image.");imageBlob=await response.blob()}
+   else if(layer.image){const canvas=document.createElement("canvas");canvas.width=layer.image.naturalWidth||layer.image.width;canvas.height=layer.image.naturalHeight||layer.image.height;canvas.getContext("2d").drawImage(layer.image,0,0);imageBlob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"))}
+   if(!imageBlob)throw new Error("The selected character image is unavailable. Choose it again from Character Environment.");
+   const imageExt=imageBlob.type==="image/webp"?"webp":imageBlob.type==="image/jpeg"?"jpg":"png",base="lipsync/"+session.user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2);
+   const imagePath=base+"."+imageExt,audioExt=(currentAudioFile.name.split(".").pop()||"audio").toLowerCase().replace(/[^a-z0-9]/g,"")||"audio",audioPath=base+"."+audioExt;
+   status.textContent="Uploading private input files…";
+   const imageUpload=await supabaseClient.storage.from("frameza-motion-inputs").upload(imagePath,imageBlob,{contentType:imageBlob.type||"image/png",upsert:false});if(imageUpload.error)throw imageUpload.error;
+   const audioUpload=await supabaseClient.storage.from("frameza-motion-inputs").upload(audioPath,currentAudioFile,{contentType:currentAudioFile.type||"audio/mpeg",upsert:false});if(audioUpload.error)throw audioUpload.error;
+   const [imageSigned,audioSigned]=await Promise.all([supabaseClient.storage.from("frameza-motion-inputs").createSignedUrl(imagePath,3600),supabaseClient.storage.from("frameza-motion-inputs").createSignedUrl(audioPath,3600)]);
+   if(imageSigned.error)throw imageSigned.error;if(audioSigned.error)throw audioSigned.error;
+   status.textContent="Submitting to "+(engine==="wavespeed"?"InfiniteTalk Fast":engine==="poyo"?"OmniHuman 2.0":"LongCat Avatar 1.6")+"…";
+   const headers={"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_PUBLISHABLE_KEY};
+   const submitResponse=await fetch(API.lipSyncEngines,{method:"POST",headers,body:JSON.stringify({engine,imageUrl:imageSigned.data.signedUrl.startsWith("http")?imageSigned.data.signedUrl:SUPABASE_URL+"/storage/v1"+imageSigned.data.signedUrl,audioUrl:audioSigned.data.signedUrl.startsWith("http")?audioSigned.data.signedUrl:SUPABASE_URL+"/storage/v1"+audioSigned.data.signedUrl,prompt:"Keep the same character identity. Natural facial expressions, accurate speech lip synchronization and subtle head movement.",resolution})});
+   const submitted=await submitResponse.json();if(!submitResponse.ok)throw new Error(submitted.error||"Could not submit the lip-sync job.");if(!submitted.job_token)throw new Error("The provider did not return a job token.");
+   status.textContent="Your video is processing. This may take several minutes…";
+   let completed=null;
+   for(let attempt=0;attempt<240;attempt++){
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    const poll=await fetch(API.lipSyncEngines+"?job_token="+encodeURIComponent(submitted.job_token),{headers,cache:"no-store"});const state=await poll.json();if(!poll.ok)throw new Error(state.error||"Could not check lip-sync progress.");
+    if(state.status==="completed"||state.status==="failed"){completed=state;break}
+    status.textContent="AI lip-sync is processing… check "+(attempt+1)+"/240";
+   }
+   if(!completed)throw new Error("The video is still processing. Your job has not been resubmitted; try checking again later.");
+   if(completed.status!=="completed"||!completed.video_url)throw new Error(completed.error||"The lip-sync provider could not complete this video.");
+   const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=completed.video_url;video.style.width="100%";video.style.maxHeight="520px";
+   const download=document.createElement("a");download.href=completed.video_url;download.target="_blank";download.rel="noopener";download.textContent="Open or download finished video";download.className="btn btn-secondary";download.style.display="inline-block";download.style.marginTop="10px";resultHost.append(video,download);
+   status.textContent="Realistic AI lip-sync video completed. Review the character's mouth movement and voice timing.";
+  }catch(error){status.textContent=error.message||"AI lip-sync could not be completed."}
+  finally{button.disabled=false}
+ });
 })();
 
 </script>
