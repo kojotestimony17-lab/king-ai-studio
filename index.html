@@ -2394,9 +2394,12 @@ function animRigRefreshParents(){
 function animRigDescendants(parent,dx,dy,angleDelta,scaleFactor,frame,visited=new Set()){
  if(!parent?.rigId||visited.has(parent.rigId))return;visited.add(parent.rigId);
  animLayers.filter(ch=>ch.parentRigId===parent.rigId).forEach(ch=>{
-  const st=animGetFrameState(ch,frame),rad=angleDelta*Math.PI/180,ox=st.x-parent.x,oy=st.y-parent.y;
+  const st=animGetFrameState(ch,frame),rad=angleDelta*Math.PI/180,pr=(parent.rotation||0)*Math.PI/180;
+  const ratio=parent.spriteSheetImage?(parent.spriteSheetImage.width/Math.max(1,parent.spriteCols||1))/(parent.spriteSheetImage.height/Math.max(1,parent.spriteRows||1)):(parent.image?.width/parent.image?.height||1);
+  const pvx=parent.kind==="vector"?0:(Number(parent.pivotX??50)-50)/100*parent.size,pvy=parent.kind==="vector"?0:(Number(parent.pivotY??50)-50)/100*(parent.size/(ratio||1));
+  const pivotX=parent.x+pvx*Math.cos(pr)-pvy*Math.sin(pr),pivotY=parent.y+pvx*Math.sin(pr)+pvy*Math.cos(pr),ox=st.x-pivotX,oy=st.y-pivotY;
   const nx=(ox*Math.cos(rad)-oy*Math.sin(rad))*scaleFactor,ny=(ox*Math.sin(rad)+oy*Math.cos(rad))*scaleFactor;
-  ch.x=parent.x+dx+nx;ch.y=parent.y+dy+ny;ch.size=Math.max(20,Math.min(900,st.size*scaleFactor));ch.rotation=(st.rotation||0)+angleDelta;
+  ch.x=pivotX+dx+nx;ch.y=pivotY+dy+ny;ch.size=Math.max(20,Math.min(900,st.size*scaleFactor));ch.rotation=(st.rotation||0)+angleDelta;
   animUpsertLayerFrame(ch,frame);animRigDescendants(ch,dx,dy,angleDelta,scaleFactor,frame,visited);
  });
 }
