@@ -1160,7 +1160,7 @@ async function pollVideo3DMotion(){
  for(let attempt=0;attempt<120;attempt++){
   const token=await getVideoAccessToken();
   const url=API.uthanaMotion+"?action=status&job_token="+encodeURIComponent(video3dJobToken);
-  const response=await fetch(url,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+  const response=await fetch(url,{headers:{"Authorization":"Bearer "+token,"apikey":SUPABASE_PUBLISHABLE_KEY},cache:"no-store"});
   const status=await readFunctionResponse(response);
   statusEl.textContent="Uthana status: "+status.status;
   if(status.status==="FINISHED"){
@@ -1179,7 +1179,7 @@ async function downloadVideo3DMotion(format){
  try{
   const token=await getVideoAccessToken();
   const url=API.uthanaMotion+"?action=download&format="+encodeURIComponent(format)+"&job_token="+encodeURIComponent(video3dJobToken);
-  const response=await fetch(url,{headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+  const response=await fetch(url,{headers:{"Authorization":"Bearer "+token,"apikey":SUPABASE_PUBLISHABLE_KEY},cache:"no-store"});
   const data=await readFunctionResponse(response);
   if(!data.download_url)throw new Error("No download link was returned.");
   window.open(data.download_url,"_blank","noopener");
@@ -1246,7 +1246,7 @@ async function refreshCreditBalance(){
  try{
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   const token=data.session?.access_token;if(!token)throw new Error("Please sign in again.");
-  const response=await fetch(API.credits,{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+  const response=await fetch(API.credits,{method:"GET",headers:{"Authorization":"Bearer "+token,"apikey":SUPABASE_PUBLISHABLE_KEY},cache:"no-store"});
   const result=await readFunctionResponse(response);
   if(!Number.isSafeInteger(Number(result.balance)))throw new Error("The credit service returned an invalid balance.");
   const formattedBalance=Number(result.balance).toLocaleString();
@@ -1295,7 +1295,7 @@ async function postFunction(url,payload){
  if(error)throw error;
  const token=data.session?.access_token;
  if(!token)throw new Error("Please sign in before using this service.");
- const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(payload)});
+ const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"apikey":SUPABASE_PUBLISHABLE_KEY},body:JSON.stringify(payload)});
  return readFunctionResponse(response);
 }
 async function getVideoAccessToken(){
@@ -1818,7 +1818,7 @@ function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 async function checkVideoStatus(videoId,provider){
  const token=await getVideoAccessToken();
  const endpoint=provider==="runway"?API.runwayVideo:(provider==="fal"||provider==="seedance")?API.falVideo:API.video;
- const response=await fetch(endpoint+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ const response=await fetch(endpoint+"?video_id="+encodeURIComponent(videoId),{method:"GET",headers:{"Authorization":"Bearer "+token,"apikey":SUPABASE_PUBLISHABLE_KEY},cache:"no-store"});
  return readFunctionResponse(response);
 }
 function changeVideoProvider(){
@@ -1925,7 +1925,7 @@ async function getAudioJobStatus(jobId){
  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
  const token=data.session?.access_token;if(!token)throw new Error("Your sign-in session expired. Please sign in again.");
  const url=API.audioStatus+"?job_id="+encodeURIComponent(jobId);
- const response=await fetch(url,{method:"GET",headers:{"Authorization":"Bearer "+token},cache:"no-store"});
+ const response=await fetch(url,{method:"GET",headers:{"Authorization":"Bearer "+token,"apikey":SUPABASE_PUBLISHABLE_KEY},cache:"no-store"});
  return readFunctionResponse(response);
 }
 async function generateAudio(){
@@ -2565,7 +2565,7 @@ async function generateMultilingualLipSync(){
   let completed=null;
   for(let attempt=0;attempt<120;attempt++){
    button.textContent="Animating character… "+(attempt+1)+"/120";showMessage("multiFilmLipSyncMessage","Lip-sync is processing. This can take a few minutes.");await sleep(5000);
-   const response=await fetch(API.lipSync+"?lip_sync_id="+encodeURIComponent(created.lip_sync_id),{headers:{"Authorization":"Bearer "+token},cache:"no-store"});const status=await readFunctionResponse(response);
+   const response=await fetch(API.lipSync+"?lip_sync_id="+encodeURIComponent(created.lip_sync_id),{headers:{"Authorization":"Bearer "+token,"apikey":SUPABASE_PUBLISHABLE_KEY},cache:"no-store"});const status=await readFunctionResponse(response);
    if(["COMPLETED","FAILED","REJECTED","NO_OP"].includes(String(status.status||"").toUpperCase())){completed=status;break}
   }
   if(!completed)throw new Error("Lip-sync is still processing. You can retry checking later.");
