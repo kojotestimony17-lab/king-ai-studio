@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 
 const reply = (statusCode, data) => ({
   statusCode,
@@ -46,7 +46,28 @@ function readToken(token, userId) {
   } catch { return null; }
 }
 
-async function providerJson(url, key, options = {}) {
+
+async function storageUploadToken(path) {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!key) throw new Error("Supabase Storage secret key is missing. Check SUPABASE_SECRET_KEY in Netlify.");
+  const response = await fetch(process.env.SUPABASE_URL + "/storage/v1/object/upload/sign/frameza-motion-inputs/" + path.split("/").map(encodeURIComponent).join("/"), {
+    method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify({ upsert: false })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.token) throw new Error("Could not prepare a private upload (HTTP " + response.status + ").");
+  return data.token;
+}
+async function storageReadUrl(path) {
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!key) throw new Error("Supabase Storage secret key is missing. Check SUPABASE_SECRET_KEY in Netlify.");
+  const response = await fetch(process.env.SUPABASE_URL + "/storage/v1/object/sign/frameza-motion-inputs/" + path.split("/").map(encodeURIComponent).join("/"), {
+    method: "POST", headers: { apikey: key, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 3600 })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.signedURL) throw new Error("Could not create a temporary private media link.");
+  return data.signedURL.startsWith("http") ? data.signedURL : process.env.SUPABASE_URL + "/storage/v1" + data.signedURL;
+}
+\nasync function providerJson(url, key, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", ...(options.headers || {}) }
@@ -77,6 +98,20 @@ export const handler = async (event) => {
       if (Buffer.byteLength(event.body || "", "utf8") > 20000) return reply(413, { error: "Lip-sync request is too large." });
       let body;
       try { body = JSON.parse(event.body || "{}"); } catch { return reply(400, { error: "Invalid request." }); }
+      if (body.action === "prepare-upload") {
+        const fileName = typeof body.fileName === "string" ? body.fileName : "";
+        const ext = (fileName.split(".").pop() || "").toLowerCase();
+        const kind = body.kind === "audio" ? "audio" : "image";
+        const allowed = kind === "image" ? ["png", "jpg", "jpeg", "webp"] : ["mp3", "wav", "m4a", "aac", "ogg", "webm", "flac"];
+        if (!allowed.includes(ext)) return reply(400, { error: "Unsupported " + kind + " file format." });
+        const path = userId + "/lipsync/" + randomUUID() + "." + ext;
+        return reply(200, { path, uploadToken: await storageUploadToken(path) });
+      }
+      if (body.action === "sign-url") {
+        const path = typeof body.path === "string" ? body.path : "";
+        if (!path.startsWith(userId + "/lipsync/") || path.includes("..") || path.length > 500) return reply(403, { error: "This media file does not belong to your account." });
+        return reply(200, { signedUrl: await storageReadUrl(path) });
+      }
       const { engine, imageUrl, audioUrl, prompt = "", resolution = "720p" } = body;
       if (!["wavespeed", "poyo", "kie"].includes(engine)) return reply(400, { error: "Choose a supported lip-sync engine." });
       if (!signedInputUrl(imageUrl) || !signedInputUrl(audioUrl)) return reply(400, { error: "Upload your character image and audio again before generating." });
