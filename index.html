@@ -868,7 +868,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     <div><label>Stage format</label><div class="info-box" style="margin:0">16:9 · 960 × 540</div></div>
     <div class="anim-object-actions"><button class="btn btn-secondary" id="animDuplicateLayer" type="button">Duplicate</button><button class="btn btn-secondary" id="animLayerUp" type="button">Bring forward</button><button class="btn btn-secondary" id="animLayerDown" type="button">Send backward</button></div>
    </div>
-   <div class="animator-audio-panel" style="margin-top:16px;padding:14px;background:#111a2c;border:1px solid #514779;border-radius:12px">
+   <div id="animRigAdvanced" class="animator-audio-panel" style="display:none;margin-top:16px;padding:14px;background:#111a2c;border:1px solid #514779;border-radius:12px">
     <div class="animator-panel-head"><div><h3>Character Rig & Body Parts</h3><span class="small">Build a character from separately generated parts, then pose each layer independently.</span></div></div>
     <div class="animator-stage-tools" style="margin-top:10px">
      <div><label for="animBodyPart">Selected layer body part</label><select id="animBodyPart"><option value="">Unassigned object</option><option>Head</option><option>Torso</option><option>Left upper arm</option><option>Left forearm</option><option>Left hand</option><option>Right upper arm</option><option>Right forearm</option><option>Right hand</option><option>Left thigh</option><option>Left lower leg</option><option>Left foot</option><option>Right thigh</option><option>Right lower leg</option><option>Right foot</option><option>Tail</option><option>Other part</option></select></div>
@@ -894,7 +894,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
      <p class="small" id="animRigCheckResult" aria-live="polite" style="margin:8px 0 0">Check your setup at any time to see which parts still need attention.</p>
     </div>
    </div>
-   <div class="animator-audio-panel" style="margin-top:16px;padding:14px;background:#111a2c;border:1px solid #514779;border-radius:12px">
+   <div id="animFaceAdvanced" class="animator-audio-panel" style="display:none;margin-top:16px;padding:14px;background:#111a2c;border:1px solid #514779;border-radius:12px">
     <div class="animator-panel-head"><div><h3>Facial Expressions & Mouth Animation</h3><span class="small">Add a stylised face overlay to a selected character image and keyframe expressions.</span></div></div>
     <div class="animator-stage-tools" style="margin-top:10px">
      <div><label for="animFaceExpression">Expression</label><select id="animFaceExpression"><option value="neutral">Neutral</option><option value="happy">Happy</option><option value="sad">Sad</option><option value="angry">Angry</option><option value="surprised">Surprised</option></select></div>
@@ -2391,6 +2391,11 @@ function animRenderFrame(frame,ghost=false){
     else if(part==="tail"){st.rotation+=Math.sin(cycle*2)*12}
     else{st.rotation+=Math.sin(cycle)*1.2}
    }
+   else if(l.motion==="drive"){const speed=l.driveSpeed||150;st.x=(((st.x+(frame-1)/animFps*speed*(l.motionDirection||1))%1080)+1080)%1080-60}
+   else if(l.motion==="fly"){st.x+=Math.sin(phase*.45)*65;st.y+=Math.sin(phase*1.7)*24}
+   else if(l.motion==="sway"){st.rotation+=Math.sin(phase*1.4)*13}
+   else if(l.motion==="openclose"){st.rotation+=Math.sin(phase*.7)*42}
+   else if(l.motion==="spin"){st.rotation+=(frame-1)*6}
    else if(l.motion==="wave"){st.rotation+=Math.sin(phase*1.5)*12}
    else if(l.motion==="bounce"){st.y-=Math.abs(Math.sin(phase*1.5))*42}
    else if(l.motion==="float"){st.y+=Math.sin(phase)*18}
@@ -2571,9 +2576,14 @@ function animApplyTextCommand(raw){
  if(l.type==="Background"&&/\b(move|walk|run|wave|jump|bounce|float)\b/.test(msg)){say("The background fills the whole scene. Select a foreground character or object to move it.");return}
  if(l.type==="Background"&&/\b(bigger|larger|zoom in|smaller|shrink|zoom out)\b/.test(msg)){say("The background already fills the full stage.");return}
  let changed=[];
- if(/\b(walk|walking)\b/.test(msg)){l.motion="walk";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push("walk")}
+ if(/\b(drive|driving|car|vehicle)\b/.test(msg)){l.motion="drive";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push("drive")}
+ else if(/\b(fly|flying|glide)\b/.test(msg)){l.motion="fly";changed.push("fly")}
+ else if(/\b(tree|sway|wind|swing)\b/.test(msg)){l.motion="sway";changed.push("sway")}
+ else if(/\b(door|open|close)\b/.test(msg)){l.motion="openclose";changed.push("open/close")}
+ else if(/\b(spin|rotate|wheel)\b/.test(msg)){l.motion="spin";changed.push("spin")}
+ else if(/\b(walk|walking)\b/.test(msg)){l.motion="walk";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push("walk")}
  else if(/\b(run|running)\b/.test(msg)){l.motion="run";l.motionDirection=/\b(left|to the left)\b/.test(msg)?-1:1;changed.push("run")}
- else if(/\b(wave|waving|sway)\b/.test(msg)){l.motion="wave";changed.push("wave")}
+ else if(/\b(wave|waving)\b/.test(msg)){l.motion="wave";changed.push("wave")}
  else if(/\b(jump|jumping|bounce|bouncing)\b/.test(msg)){l.motion="bounce";changed.push("jump/bounce")}
  else if(/\b(float|floating)\b/.test(msg)){l.motion="float";changed.push("float")}
  else if(/\b(slide|move across)\b/.test(msg)){l.motion="slide";changed.push("slide")}
