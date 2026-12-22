@@ -834,6 +834,21 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     </div>
     <p class="field-hint" style="margin:8px 0 0">These are built-in vector starter vehicles. Select one on the stage to move, resize, drive and configure rotating wheel overlays.</p>
    </div>
+   <div class="anim-vehicle-pack" id="animAnimalPack" style="margin:14px 0;padding:13px;border:1px solid #4b9c8a;border-radius:11px;background:#101d29">
+    <div class="animator-panel-head"><div><h3>🐾 Ready-made Animals</h3><span class="small">Add an animal character to your scene with one tap.</span></div><span class="animator-count">NEW STARTER ASSETS</span></div>
+    <div class="anim-vehicle-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+     <button type="button" class="btn btn-secondary" data-anim-animal="Dog">🐕 Dog</button>
+     <button type="button" class="btn btn-secondary" data-anim-animal="Cat">🐈 Cat</button>
+     <button type="button" class="btn btn-secondary" data-anim-animal="Lion">🦁 Lion</button>
+     <button type="button" class="btn btn-secondary" data-anim-animal="Elephant">🐘 Elephant</button>
+     <button type="button" class="btn btn-secondary" data-anim-animal="Zebra">🦓 Zebra</button>
+     <button type="button" class="btn btn-secondary" data-anim-animal="Giraffe">🦒 Giraffe</button>
+     <button type="button" class="btn btn-secondary" data-anim-animal="Monkey">🐒 Monkey</button>
+     <button type="button" class="btn btn-secondary" data-anim-animal="Rabbit">🐇 Rabbit</button>
+     <button type="button" class="btn btn-secondary" data-anim-animal="Dragon">🐉 Dragon</button>
+    </div>
+    <p class="field-hint" style="margin:8px 0 0">These new animal assets are added alongside the existing character library. Your original characters are unchanged.</p>
+   </div>
    <div class="anim-generator-block">
     <div class="animator-panel-head"><div><h3>✦ Create Scene Assets</h3><span class="small">Generate backgrounds, buildings, people, vehicles, animals and props.</span></div><span class="animator-count">AI GENERATOR</span></div>
    <div class="animator-panel-head"><div><h3>AI Scene & Object Generator</h3><span class="small">Create any visual element for your scene</span></div><span class="animator-count">FREE CLASSIC</span></div>
@@ -2283,6 +2298,12 @@ document.querySelectorAll('[data-anim-vehicle]').forEach(btn=>btn.addEventListen
  const svg=animCreateVehicleSvg(kind);
  const src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
  animAddLayer({name:names[kind],type:"Vehicle",src,svg,wheelSpinEnabled:true,wheelPositions:kind==="motorbike"?[{x:23,y:75},{x:68,y:75}]:[{x:28,y:78},{x:72,y:78}]});
+}));
+document.querySelectorAll("[data-anim-animal]").forEach(button=>button.addEventListener("click",()=>{
+ const name=button.dataset.animAnimal,palette=animStarterPalettes[({Dog:2,Cat:1,Lion:6,Elephant:2,Zebra:0,Giraffe:6,Monkey:4,Rabbit:0,Dragon:5}[name])||0];
+ const svg=animStarterSvg(name,palette,"animal character",name.length);
+ const src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+ animAddLayer({id:"animal-"+name.toLowerCase()+"-"+Date.now(),name,type:"Animal",category:"Animals",style:"cartoon",src,svg});
 }));
 function animAddLayer(asset){
  const layer={...asset,x:480+(Math.random()-.5)*150,y:330+(Math.random()-.5)*80,size:asset.type==="Background"?960:140,rotation:0,opacity:1,motion:"idle",phase:Math.random()*6.28,motionDirection:1};layer.keyframes=[{frame:1,x:layer.x,y:layer.y,size:layer.size,rotation:0,opacity:1}];
