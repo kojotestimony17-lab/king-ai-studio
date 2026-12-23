@@ -9,11 +9,15 @@ const reply = (statusCode, data) => ({
 async function verifyUser(event) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const auth = event.headers?.authorization || event.headers?.Authorization;
+  const headers = event.headers || {};
+  const auth = headers.authorization || headers.Authorization;
+  const publicApiKey = headers.apikey || headers.Apikey ||
+    process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!url || !key) throw new Error("Supabase server configuration is missing.");
   if (!auth?.startsWith("Bearer ")) return null;
+  if (!publicApiKey) throw new Error("Supabase public API key is missing from the lip-sync request or Netlify environment.");
   const response = await fetch(url + "/auth/v1/user", {
-    headers: { apikey: key, Authorization: auth }
+    headers: { apikey: publicApiKey, Authorization: auth }
   });
   if (!response.ok) return null;
   const user = await response.json().catch(() => null);
