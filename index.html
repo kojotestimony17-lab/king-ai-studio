@@ -636,7 +636,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     <div><label for="multiFilmLanguage">Spoken language</label><select id="multiFilmLanguage"><option value="Twi">Twi (Akan)</option><option value="English">English</option><option value="Ewe">Ewe</option><option value="Hausa">Hausa</option></select></div>
     <div><label for="multiFilmVoice">Character voice</label><select id="multiFilmVoice"><option value="female">Female</option><option value="male">Male</option></select></div>
    </div>
-   <div class="section-heading" style="margin-top:16px"><div><h3>Cast and dialogue</h3><p class="small">Add up to 20 speaking characters. Give each character their own dialogue and voice.</p></div><span class="small" id="multiFilmCastCount">6 / 20</span></div>
+   <div class="section-heading" style="margin-top:16px"><div><h3>Cast and dialogue</h3><p class="small">Add as many speaking characters as your production needs. Give each character their own dialogue and voice.</p></div><span class="small" id="multiFilmCastCount">0 characters</span></div>
    <div id="multiFilmCastList" class="stack-list"></div>
    <div class="btn-row"><button class="btn btn-secondary" type="button" id="multiFilmAddCharacter" onclick="addMultilingualCastMember()">＋ Add character</button><button class="btn btn-primary" type="button" id="multiFilmGenerateCast" onclick="generateMultilingualCast()">Generate all character voices</button><button class="btn btn-secondary" type="button" onclick="saveMultilingualCastPlan()">Save cast and story</button></div>
    <div class="message" id="multiFilmMessage" aria-live="polite"></div>
@@ -667,7 +667,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <div><label for="longFormFormat">Production format</label><select id="longFormFormat"><option>Animated film</option><option>Live-action style film</option><option>African folktale film</option><option>Documentary</option><option>Educational film</option><option>Drama episode</option></select></div>
   <div><label for="longFormDuration">Target duration</label><select id="longFormDuration"><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="50">50 minutes</option><option value="60">Up to 1 hour · long-form target</option><option value="240">Up to 4 hours · ultra-long production target</option></select></div>
   <div><label for="longFormEngine">Production engine</label><select id="longFormEngine"><option value="golpo-candidate">1-hour long-video provider candidate · Golpo (not connected)</option><option value="frameza-pipeline">4-hour production pipeline · Frameza scene assembly (not connected)</option><option value="manual-plan">Plan only · choose provider later</option></select><div class="field-hint">These are planning choices, not active generation integrations. Provider access and API support must be verified first.</div></div>
-  <div><label for="longFormCast">Planned cast size</label><select id="longFormCast" onchange="updateCastCreditEstimate()"><option value="1">1 character</option><option value="2">2 characters</option><option value="3">3 characters</option><option value="4">4 characters</option><option value="5" selected>5 characters · included</option><option value="6">6 characters</option><option value="7">7 characters</option><option value="8">8 characters</option><option value="9">9 characters</option><option value="10">10 characters</option><option value="11">11 characters</option><option value="12">12 characters</option><option value="13">13 characters</option><option value="14">14 characters</option><option value="15">15 characters</option><option value="16">16 characters</option><option value="17">17 characters</option><option value="18">18 characters</option><option value="19">19 characters</option><option value="20">20 characters</option></select><div class="field-hint">First 5 characters are included. Every additional character costs 20 separate Cast Credits, not Film Generation Credits.</div><div class="info-box" id="castCreditEstimate" aria-live="polite">Cast expansion charge: 0 Cast Credits.</div></div>
+  <div><label for="longFormCast">Planned cast size</label><input id="longFormCast" type="number" min="1" step="1" value="5" inputmode="numeric" oninput="updateCastCreditEstimate()"><div class="field-hint">No fixed character limit. First 5 characters are included. Every additional character costs 20 separate Cast Credits, not Film Generation Credits.</div><div class="info-box" id="castCreditEstimate" aria-live="polite">Cast expansion charge: 0 Cast Credits.</div></div>
   <div><label for="longFormLanguage">Main language</label><select id="longFormLanguage"><option>English</option><option>Twi</option><option>Fante</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>French</option><option>Spanish</option><option>Arabic</option><option>Other / multilingual</option></select></div>
  </div>
  <label for="longFormStory">Story, script or film idea</label><textarea id="longFormStory" rows="7" placeholder="Describe the story from beginning to end. Include the setting, main characters, important events and the ending..."></textarea>
@@ -769,7 +769,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
     </div>
     <label for="csCharacterLook">Appearance and outfit</label><input id="csCharacterLook" maxlength="300" placeholder="Young man, green shirt, expressive eyes, full-body 2D cartoon">
     <button type="button" class="btn btn-secondary" id="csAddCharacter">＋ Add character</button>
-    <div id="csCharacterList"><p class="cs-muted">Your cast will appear here. Add up to 20 characters.</p></div>
+    <div id="csCharacterList"><p class="cs-muted">Your cast will appear here. Add as many characters as your story needs.</p></div>
    </div>
    <div class="cs-panel">
     <h3>03 · Scenes and dialogue</h3>
@@ -821,10 +821,10 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   const root=document.getElementById('cartoonStoryWorkflow'); if(!root||root.dataset.ready)return; root.dataset.ready='1';
   const $=id=>document.getElementById(id); const characters=[]; const scenes=[];
   function refreshCast(){
-   $('csCharacterList').innerHTML=characters.length?characters.map((c,i)=>'<div class="cs-character"><span><strong>'+escapeHtml(c.name)+'</strong><br><small>'+escapeHtml(c.role)+' · '+escapeHtml(c.look)+'</small></span><button type="button" class="btn btn-secondary" data-remove-character="'+i+'">Remove</button></div>').join(''):'<p class="cs-muted">Your cast will appear here. Add up to 20 characters.</p>';
+   $('csCharacterList').innerHTML=characters.length?characters.map((c,i)=>'<div class="cs-character"><span><strong>'+escapeHtml(c.name)+'</strong><br><small>'+escapeHtml(c.role)+' · '+escapeHtml(c.look)+'</small></span><button type="button" class="btn btn-secondary" data-remove-character="'+i+'">Remove</button></div>').join('') :<p class="cs-muted">Your cast will appear here. Add as many characters as your story needs.</p>';
    $('csSpeaker').innerHTML=characters.length?characters.map(c=>'<option>'+escapeHtml(c.name)+'</option>').join(''):'<option value="">Add characters first</option>';
    $('csPreviewCast').innerHTML=characters.slice(0,5).map((c,i)=>'<div class="cs-person">'+['🧑🏻','🧑🏽','👩🏻','👨🏾','🧑🏼'][i%5]+'<small>'+escapeHtml(c.name)+'</small></div>').join('')||'<div class="cs-person">🧑🏻<small>Character</small></div>';
-   $('csChecklist').textContent=characters.length+' character(s) · '+scenes.length+' scene(s) · '+(characters.length<=20?'Cast limit OK':'Too many characters');
+   $('csChecklist').textContent=characters.length+' character(s) · '+scenes.length+' scene(s) · '+'No fixed cast limit';
   }
   function escapeHtml(v){return String(v||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
   $('csAddCharacter').addEventListener('click',()=>{
@@ -1175,7 +1175,7 @@ document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",
 
 function readLongFormProjects(){try{return JSON.parse(localStorage.getItem("kingsley_longform_projects")||"[]")}catch(e){return []}}
 const CAST_CREDITS_PER_EXTRA_CHARACTER=20;
-function updateCastCreditEstimate(){const n=Number($("longFormCast")?.value||5),extra=Math.max(0,n-5),cost=extra*CAST_CREDITS_PER_EXTRA_CHARACTER;const el=$("castCreditEstimate");if(el)el.textContent=extra?`Cast expansion charge: ${cost} Cast Credits (${extra} extra × ${CAST_CREDITS_PER_EXTRA_CHARACTER}). Film Generation Credits are not used.`:"Cast expansion charge: 0 Cast Credits. Up to 5 characters are included."; }
+function updateCastCreditEstimate(){const raw=Number($("longFormCast")?.value||5),n=Number.isSafeInteger(raw)&&raw>=1?raw:5,extra=Math.max(0,n-5),cost=extra*CAST_CREDITS_PER_EXTRA_CHARACTER;const el=$("castCreditEstimate");if(el)el.textContent=extra?`Cast expansion charge: ${cost} Cast Credits (${extra} extra × ${CAST_CREDITS_PER_EXTRA_CHARACTER}). Film Generation Credits are not used.`:"Cast expansion charge: 0 Cast Credits. Up to 5 characters are included."; }
 function renderLongFormProjects(){
  const projects=readLongFormProjects(),list=$("longFormProjectList"),count=$("longFormProjectCount");
  if(count)count.textContent=projects.length+" project"+(projects.length===1?"":"s");
@@ -1201,7 +1201,7 @@ async function createLongFormProject(){
   const projects=readLongFormProjects(),titleInput=$("longFormTitle");
   const projectId=titleInput.dataset.pendingProjectId||("lf-"+Date.now());
   titleInput.dataset.pendingProjectId=projectId;
-  const project={id:projectId,title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),engine:$("longFormEngine").value,castSize:Number($("longFormCast").value),language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
+  const project={id:projectId,title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),engine:$("longFormEngine").value,castSize:castSize,language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
   if(!projects.some(p=>p.id===project.id))projects.push(project);
   try{localStorage.setItem("kingsley_longform_projects",JSON.stringify(projects.slice(-50)))}catch(error){throw new Error("Could not save this project in this browser. Check available browser storage.");}
   let chargeMessage="Up to 5 characters are included.";
@@ -1253,11 +1253,10 @@ function renderMultilingualCast(){
   const audioHost=document.createElement("div");audioHost.id="multiFilmCastAudio"+index;if(member.audio){const audio=document.createElement("audio");audio.controls=true;audio.src=member.audio;audio.style.width="100%";audioHost.append(audio)}
   card.append(heading,fields,dialogueLabel,dialogue,status,audioHost);host.append(card);
  });
- const count=$("multiFilmCastCount");if(count)count.textContent=multilingualCast.length+" / 20";
- const add=$("multiFilmAddCharacter");if(add)add.disabled=multilingualCast.length>=20;
+ const count=$("multiFilmCastCount");if(count)count.textContent=multilingualCast.length+" characters";
+ const add=$("multiFilmAddCharacter");if(add)add.disabled=false;
 }
 function addMultilingualCastMember(){
- if(multilingualCast.length>=20)return;
  multilingualCast.push({name:"",voice:"female",dialogue:"",audio:"",status:"Voice not generated yet."});renderMultilingualCast();
 }
 async function generateMultilingualCast(){
