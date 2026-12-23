@@ -3213,7 +3213,7 @@ refreshProjects();
    const video=document.createElement("video");video.controls=true;video.playsInline=true;video.src=completed.video_url;video.style.width="100%";video.style.maxHeight="520px";
    const download=document.createElement("a");download.href=completed.video_url;download.target="_blank";download.rel="noopener";download.textContent="Open or download finished video";download.className="btn btn-secondary";download.style.display="inline-block";download.style.marginTop="10px";resultHost.append(video,download);
    status.textContent="Realistic AI lip-sync video completed. Review the character's mouth movement and voice timing.";
-  }catch(error){status.textContent=error.message||"AI lip-sync could not be completed."}
+  }catch(error){const providerMessage=String(error?.message||"");status.textContent=/insufficient credits|top.?up|wavespeed\.ai/i.test(providerMessage)?"WaveSpeed could not process this request. You can try OmniHuman 2.0 or LongCat Avatar 1.6 instead.":(providerMessage||"AI lip-sync could not be completed.")}
   finally{button.disabled=false}
  });
 })();
