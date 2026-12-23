@@ -67,7 +67,8 @@ async function storageReadUrl(path) {
   if (!response.ok || !data.signedURL) throw new Error("Could not create a temporary private media link.");
   return data.signedURL.startsWith("http") ? data.signedURL : process.env.SUPABASE_URL + "/storage/v1" + data.signedURL;
 }
-\nasync function providerJson(url, key, options = {}) {
+
+async function providerJson(url, key, options = {}) {
   const response = await fetch(url, {
     ...options,
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", ...(options.headers || {}) }
