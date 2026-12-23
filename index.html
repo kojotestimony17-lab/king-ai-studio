@@ -660,16 +660,18 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 
 <section class="view" id="view-long-form">
  <div class="page-heading"><div><div class="eyebrow">LONG-FORM FILM PRODUCTION</div><h1>Long-Form Video Studio</h1><p>Plan a complete film or episode, from the story idea to a structured production brief.</p></div></div>
- <div class="studio-hero" style="min-height:190px"><div class="studio-hero-copy"><div class="eyebrow">YOUR STORY · YOUR FILM</div><h1>Create beyond<br><span>short video clips.</span></h1><p>Organise the full production in one workspace. Build your project plan now; provider generation and final film assembly will be connected in a later step.</p></div><div class="hero-art"><div class="art-core">K<span>✦</span></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-tag tag-top">LONG-FORM WORKFLOW</div><div class="art-tag tag-bottom">FRAMEZA FILM STUDIO</div></div></div>
+ <div class="studio-hero" style="min-height:190px"><div class="studio-hero-copy"><div class="eyebrow">YOUR STORY · YOUR FILM</div><h1>Create beyond<br><span>short video clips.</span></h1><p>Plan films targeting up to 1 hour or 4 hours, with a cast of up to 20 characters. These are production targets; provider generation and final film assembly are not connected yet.</p></div><div class="hero-art"><div class="art-core">K<span>✦</span></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-tag tag-top">LONG-FORM WORKFLOW</div><div class="art-tag tag-bottom">FRAMEZA FILM STUDIO</div></div></div>
  <div class="workflow-steps"><div class="workflow-step"><strong>01 · PROJECT</strong>Choose format and duration</div><div class="workflow-step"><strong>02 · STORY</strong>Describe the full story</div><div class="workflow-step"><strong>03 · PRODUCTION</strong>Plan scenes and characters</div><div class="workflow-step"><strong>04 · DELIVERY</strong>Generate, assemble and export</div></div>
  <div class="card workflow-card"><div class="eyebrow">START A LONG-FORM PROJECT</div><h2 style="margin:4px 0 8px">Project setup</h2><div class="form-grid">
   <div><label for="longFormTitle">Project title</label><input id="longFormTitle" maxlength="120" placeholder="e.g. The Lost Kingdom"></div>
   <div><label for="longFormFormat">Production format</label><select id="longFormFormat"><option>Animated film</option><option>Live-action style film</option><option>African folktale film</option><option>Documentary</option><option>Educational film</option><option>Drama episode</option></select></div>
-  <div><label for="longFormDuration">Target duration</label><select id="longFormDuration"><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="50">50 minutes</option></select></div>
+  <div><label for="longFormDuration">Target duration</label><select id="longFormDuration"><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="50">50 minutes</option><option value="60">Up to 1 hour · long-form target</option><option value="240">Up to 4 hours · ultra-long production target</option></select></div>
+  <div><label for="longFormEngine">Production engine</label><select id="longFormEngine"><option value="golpo-candidate">1-hour long-video provider candidate · Golpo (not connected)</option><option value="frameza-pipeline">4-hour production pipeline · Frameza scene assembly (not connected)</option><option value="manual-plan">Plan only · choose provider later</option></select><div class="field-hint">These are planning choices, not active generation integrations. Provider access and API support must be verified first.</div></div>
+  <div><label for="longFormCast">Planned cast size</label><select id="longFormCast"><option value="1">1 character</option><option value="5">Up to 5 characters</option><option value="10">Up to 10 characters</option><option value="20" selected>Up to 20 characters</option></select></div>
   <div><label for="longFormLanguage">Main language</label><select id="longFormLanguage"><option>English</option><option>Twi</option><option>Fante</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>French</option><option>Spanish</option><option>Arabic</option><option>Other / multilingual</option></select></div>
  </div>
  <label for="longFormStory">Story, script or film idea</label><textarea id="longFormStory" rows="7" placeholder="Describe the story from beginning to end. Include the setting, main characters, important events and the ending..."></textarea>
- <div class="notice">Workspace status: planning only. MagicLight long-form generation is not connected to Frameza yet. Creating a project here will save its brief in this browser; it will not generate a video or use provider credits.</div>
+ <div class="notice">Workspace status: planning only. Golpo is listed as a 1-hour provider candidate, not a connected engine. The 4-hour option is a proposed Frameza scene-by-scene production pipeline, not a single-generation model. Saving a project stores its brief in this browser; it will not generate video or use provider credits.</div>
  <button class="btn btn-primary" onclick="createLongFormProject()">＋ Create Long-Form Project</button><div class="message" id="longFormMessage" aria-live="polite"></div></div>
  <div class="card"><div class="section-heading"><div><div class="eyebrow">YOUR PRODUCTION ROOM</div><h2>Saved long-form projects</h2></div><span class="small" id="longFormProjectCount">0 projects</span></div><div id="longFormProjectList" class="empty-state">Your long-form projects will appear here after you create one.</div></div>
 </section>
@@ -1181,9 +1183,9 @@ function renderLongFormProjects(){
  projects.slice().reverse().forEach(project=>{
   const card=document.createElement("div");card.className="project-card";
   const heading=document.createElement("h3");heading.textContent=project.title;
-  const meta=document.createElement("p");meta.className="small";meta.textContent=project.format+" · "+project.duration+" minutes · "+project.language;
+  const meta=document.createElement("p");meta.className="small";meta.textContent=project.format+" · "+(project.duration>=60?(project.duration/60)+" hour"+(project.duration===60?"":"s"):project.duration+" minutes")+" · "+project.castSize+" planned characters · "+project.language;
   const story=document.createElement("p");story.textContent=project.story;
-  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · Production planning";
+  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · "+(project.engine==="golpo-candidate"?"Golpo candidate (not connected)":project.engine==="frameza-pipeline"?"Frameza 4-hour pipeline plan (not connected)":"Provider not selected")+" · Planning only";
   card.append(heading,meta,story,status);list.appendChild(card);
  });
 }
@@ -1191,7 +1193,7 @@ function createLongFormProject(){
  const title=$("longFormTitle").value.trim(),story=$("longFormStory").value.trim();
  if(!title||!story){showMessage("longFormMessage","Enter a project title and describe your story before creating the project.","error");return}
  const projects=readLongFormProjects();
- const project={id:"lf-"+Date.now(),title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
+ const project={id:"lf-"+Date.now(),title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),engine:$("longFormEngine").value,castSize:Number($("longFormCast").value),language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
  projects.push(project);
  try{localStorage.setItem("kingsley_longform_projects",JSON.stringify(projects.slice(-50)))}catch(error){showMessage("longFormMessage","Could not save this project in this browser. Check available browser storage.","error");return}
  renderLongFormProjects();showMessage("longFormMessage","Your Long-Form Video project has been saved in this browser. Video generation is not connected yet.","success");
