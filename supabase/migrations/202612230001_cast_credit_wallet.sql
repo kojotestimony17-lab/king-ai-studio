@@ -32,7 +32,7 @@ set search_path = public
 as $$
 declare
   v_charge bigint;
-  v_balance integer;
+  v_balance bigint;
   v_existing public.cast_credit_ledger%rowtype;
 begin
   if p_user_id is null or p_project_id is null or length(trim(p_project_id)) = 0
@@ -90,4 +90,4 @@ end;
 $$;
 
 revoke all on function public.charge_cast_expansion_credits(uuid,text,bigint) from public, anon, authenticated;
-grant execute on function public.charge_cast_expansion_credits(uuid,text,integer) to service_role;
+grant execute on function public.charge_cast_expansion_credits(uuid,text,bigint) to service_role;
