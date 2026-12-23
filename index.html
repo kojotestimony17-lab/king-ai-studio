@@ -3191,12 +3191,34 @@ refreshProjects();
    if(layer.src){const response=await fetch(layer.src);if(!response.ok)throw new Error("Could not read the selected character image.");imageBlob=await response.blob()}
    else if(layer.image){const canvas=document.createElement("canvas");canvas.width=layer.image.naturalWidth||layer.image.width;canvas.height=layer.image.naturalHeight||layer.image.height;canvas.getContext("2d").drawImage(layer.image,0,0);imageBlob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"))}
    if(!imageBlob)throw new Error("The selected character image is unavailable. Choose it again from Character Environment.");
+   let audioFile=currentAudioFile;
+   if(engine==="poyo"){
+    const ext=(audioFile.name.split(".").pop()||"").toLowerCase();
+    if(!["wav","mp3"].includes(ext)){
+     status.textContent="Converting your recording to WAV for OmniHuman…";
+     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+     if(!AudioContextClass)throw new Error("This browser cannot convert the recording. Please choose a WAV or MP3 file.");
+     const audioContext=new AudioContextClass();
+     try{
+      const decoded=await audioContext.decodeAudioData(await audioFile.arrayBuffer());
+      if(decoded.duration>300)throw new Error("OmniHuman supports audio up to 5 minutes. Please choose a shorter recording.");
+      const sampleRate=16000,frames=Math.ceil(decoded.duration*sampleRate),channels=1,bytesPerSample=2;
+      const wavBuffer=new ArrayBuffer(44+frames*bytesPerSample),view=new DataView(wavBuffer);
+      const writeText=(offset,value)=>{for(let n=0;n<value.length;n++)view.setUint8(offset+n,value.charCodeAt(n))};
+      writeText(0,"RIFF");view.setUint32(4,36+frames*bytesPerSample,true);writeText(8,"WAVE");writeText(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*bytesPerSample,true);view.setUint16(32,bytesPerSample,true);view.setUint16(34,16,true);writeText(36,"data");view.setUint32(40,frames*bytesPerSample,true);
+      const source=decoded.getChannelData(0);
+      for(let n=0;n<frames;n++){const position=n*decoded.sampleRate/sampleRate,left=Math.floor(position),fraction=position-left,a=source[Math.min(left,source.length-1)]||0,b=source[Math.min(left+1,source.length-1)]||0,sample=Math.max(-1,Math.min(1,a+(b-a)*fraction));view.setInt16(44+n*2,sample<0?sample*32768:sample*32767,true)}
+      audioFile=new File([wavBuffer],"frameza-omnihuman-audio.wav",{type:"audio/wav"});
+     }finally{await audioContext.close().catch(()=>{})}
+    }
+    if(audioFile.size>15*1024*1024)throw new Error("OmniHuman accepts audio files up to 15 MB. Choose a shorter or smaller WAV/MP3 recording.");
+   }
    const imageExt=imageBlob.type==="image/webp"?"webp":imageBlob.type==="image/jpeg"?"jpg":"png",base="lipsync/"+session.user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2);
-   const imagePath=base+"."+imageExt,audioExt=(currentAudioFile.name.split(".").pop()||"audio").toLowerCase().replace(/[^a-z0-9]/g,"")||"audio",audioPath=base+"."+audioExt;
+   const imagePath=base+"."+imageExt,audioExt=(audioFile.name.split(".").pop()||"audio").toLowerCase().replace(/[^a-z0-9]/g,"")||"audio",audioPath=base+"."+audioExt;
    status.textContent="Uploading private input files…";
    const headers={"Content-Type":"application/json","Authorization":"Bearer "+session.access_token,"apikey":SUPABASE_PUBLISHABLE_KEY};
    const prep=async(file,kind)=>{const response=await fetch(API.lipSyncEngines,{method:"POST",headers,body:JSON.stringify({action:"prepare-upload",kind,fileName:file.name})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not prepare private upload.");const uploaded=await supabaseClient.storage.from("frameza-motion-inputs").uploadToSignedUrl(data.path,data.uploadToken,file,{contentType:file.type|| (kind==="image"?"image/png":"audio/mpeg")});if(uploaded.error)throw uploaded.error;const signedResponse=await fetch(API.lipSyncEngines,{method:"POST",headers,body:JSON.stringify({action:"sign-url",path:data.path})});const signed=await signedResponse.json();if(!signedResponse.ok)throw new Error(signed.error||"Could not create a temporary media link.");return signed.signedUrl};
-   const [imageUrl,audioUrl]=await Promise.all([prep(new File([imageBlob],"frameza-character."+imageExt,{type:imageBlob.type||"image/png"}),"image"),prep(currentAudioFile,"audio")]);
+   const [imageUrl,audioUrl]=await Promise.all([prep(new File([imageBlob],"frameza-character."+imageExt,{type:imageBlob.type||"image/png"}),"image"),prep(audioFile,"audio")]);
    status.textContent="Submitting to "+(engine==="wavespeed"?"InfiniteTalk Fast":engine==="poyo"?"OmniHuman 2.0":"LongCat Avatar 1.6")+"…";
    const submitResponse=await fetch(API.lipSyncEngines,{method:"POST",headers,body:JSON.stringify({engine,imageUrl,audioUrl,prompt:"Keep the same character identity. Natural facial expressions, accurate speech lip synchronization and subtle head movement.",resolution})});
    const submitted=await submitResponse.json();if(!submitResponse.ok)throw new Error(submitted.error||"Could not submit the lip-sync job.");if(!submitted.job_token)throw new Error("The provider did not return a job token.");
