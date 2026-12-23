@@ -3193,8 +3193,9 @@ refreshProjects();
    if(!imageBlob)throw new Error("The selected character image is unavailable. Choose it again from Character Environment.");
    let audioFile=currentAudioFile;
    if(engine==="poyo"){
-    const ext=(audioFile.name.split(".").pop()||"").toLowerCase();
-    if(!["wav","mp3"].includes(ext)){
+    {
+    // Always normalize OmniHuman input to a fresh PCM WAV, including MP3/WAV uploads.
+    // This avoids provider-side rejection of signed storage URLs or misleading source MIME metadata.
      status.textContent="Converting your recording to WAV for OmniHuman…";
      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
      if(!AudioContextClass)throw new Error("This browser cannot convert the recording. Please choose a WAV or MP3 file.");
