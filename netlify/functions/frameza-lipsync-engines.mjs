@@ -72,6 +72,15 @@ async function storageReadUrl(path) {
   return data.signedURL.startsWith("http") ? data.signedURL : process.env.SUPABASE_URL + "/storage/v1" + data.signedURL;
 }
 
+function providerMessage(data, fallback) {
+  const nested = data?.error;
+  const message = data?.message || data?.msg ||
+    (typeof nested === "string" ? nested : nested?.message) ||
+    data?.data?.message || data?.data?.error;
+  const code = data?.code ?? data?.status_code;
+  return (message ? String(message) : fallback) + (code != null ? " (provider code " + code + ")" : "");
+}
+
 async function providerJson(url, key, options = {}) {
   const response = await fetch(url, {
     ...options,
@@ -80,7 +89,7 @@ async function providerJson(url, key, options = {}) {
   const raw = await response.text();
   let data;
   try { data = JSON.parse(raw); } catch { throw new Error("The lip-sync provider returned an unreadable response (HTTP " + response.status + ")."); }
-  if (!response.ok) throw new Error(data.message || data.msg || data.error || "Provider request failed (HTTP " + response.status + ").");
+  if (!response.ok) throw new Error(providerMessage(data, "Provider request failed (HTTP " + response.status + ")."));
   return data;
 }
 
@@ -136,7 +145,7 @@ export const handler = async (event) => {
         data = await providerJson("https://api.poyo.ai/api/generate/submit", key, {
           method: "POST", body: JSON.stringify({ model: "omnihuman-2.0", input: { image_urls: [imageUrl], audio_url: audioUrl, ...(prompt ? { prompt } : {}) } })
         });
-        if (data.code && data.code !== 200) throw new Error(data.message || "OmniHuman rejected the request.");
+        if (data.code != null && Number(data.code) !== 200) throw new Error(providerMessage(data, "OmniHuman rejected the request."));
         taskId = data.data?.task_id;
       } else {
         const key = process.env.KIE_API_KEY;
@@ -144,7 +153,7 @@ export const handler = async (event) => {
         data = await providerJson("https://api.kie.ai/api/v1/jobs/createTask", key, {
           method: "POST", body: JSON.stringify({ model: "longcat/avatar-1-6", input: { image_url: imageUrl, audio_url: audioUrl, ...(prompt ? { prompt } : {}), resolution: resolution === "480p" ? "480p" : "720p" } })
         });
-        if (data.code && data.code !== 200) throw new Error(data.msg || "LongCat rejected the request.");
+        if (data.code != null && Number(data.code) !== 200) throw new Error(providerMessage(data, "LongCat rejected the request."));
         taskId = data.data?.taskId;
       }
       if (!taskId) throw new Error("The provider did not return a task ID. Check the provider dashboard before submitting again.");
