@@ -930,7 +930,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
    </div>
   </aside>
   <div class="card animator-stage-panel">
-   <div class="anim-stage-tabs" role="tablist" aria-label="Stage workspace"><button type="button" class="active" onclick="document.getElementById('animCanvas').scrollIntoView({behavior:'smooth',block:'center'})">Stage</button><button type="button" onclick="document.querySelector('#view-animator .animator-stage-tools').scrollIntoView({behavior:'smooth',block:'center'})">Properties</button><button type="button" onclick="document.getElementById('animExport').scrollIntoView({behavior:'smooth',block:'center'})">Export</button><button type="button" class="btn btn-secondary" id="animClear">Clear scene</button></div><div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Build a world, arrange every asset and animate the scene.</span></div></div>
+   <div class="anim-stage-tabs" role="tablist" aria-label="Stage workspace"><button type="button" class="active" onclick="document.getElementById('animCanvas').scrollIntoView({behavior:'smooth',block:'center'})">Stage</button><button type="button" onclick="document.querySelector('#view-animator .animator-stage-tools').scrollIntoView({behavior:'smooth',block:'center'})">Properties</button><button type="button" onclick="document.getElementById('animExport').scrollIntoView({behavior:'smooth',block:'center'})">Export</button><button type="button" class="btn btn-danger" id="animRemoveSelected" title="Remove only the selected character or object from the stage">Remove selected</button><button type="button" class="btn btn-secondary" id="animClear">Clear scene</button></div><div class="animator-panel-head"><div><h3>Scene Stage</h3><span class="small">Build a world, arrange every asset and animate the scene.</span></div></div>
    <div class="anim-drawing-toolbar">
 <div class="anim-drawing-tools" role="group" aria-label="Drawing tools">
 <button type="button" class="anim-tool active" data-tool="select">↖ Select</button><button type="button" class="anim-tool" data-tool="pivot">✥ Place joint</button><button type="button" class="anim-tool" data-tool="pencil">✎ Pencil</button><button type="button" class="anim-tool" data-tool="brush">🖌 Brush</button><button type="button" class="anim-tool" data-tool="eraser">⌫ Eraser</button><button type="button" class="anim-tool" data-tool="rect">▭ Rectangle</button><button type="button" class="anim-tool" data-tool="ellipse">◯ Ellipse</button><button type="button" class="anim-tool" data-tool="line">／ Line</button>
@@ -2447,6 +2447,16 @@ function animAddLayer(asset){
  else{animLayers.push(layer);animSelected=animLayers.length-1}
  animUpdateLayers();animSyncControls();animDraw();animMessage(asset.name+" added to the scene.");return layer;
 }
+function animRemoveSelectedLayer(){
+ const layer=animLayers[animSelected];
+ if(!layer){animMessage("Select a character or object on the stage first.");return}
+ const removedName=layer.name||"Selected object";
+ animLayers.splice(animSelected,1);
+ animSelected=animLayers.length?Math.min(animSelected,animLayers.length-1):-1;
+ animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw();
+ animMessage(removedName+" removed from the stage. Your Character Environment library is unchanged.");
+}
+document.getElementById("animRemoveSelected")?.addEventListener("click",animRemoveSelectedLayer);
 function animMoveLayer(direction){const l=animLayers[animSelected];if(!l||l.type==="Background")return;const next=animSelected+direction;if(next<0||next>=animLayers.length||animLayers[next]?.type==="Background")return;[animLayers[animSelected],animLayers[next]]=[animLayers[next],animLayers[animSelected]];animSelected=next;animUpdateLayers();animSyncControls();animUpdateTimelineUI();animDraw();animMessage(direction>0?"Layer brought forward.":"Layer sent backward.")}
 function animUpdateLayers(){
  animRefreshDialogueCharacters();
