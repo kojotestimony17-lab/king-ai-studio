@@ -57,9 +57,23 @@ begin
   where user_id = p_user_id
   for update;
 
-  if not found or v_balance < v_charge then
+  if not found then
     return jsonb_build_object('success', false, 'error', 'INSUFFICIENT_CAST_CREDITS',
-      'required', v_charge, 'balance', coalesce(v_balance,0));
+      'required', v_charge, 'balance', 0);
+  end if;
+
+  -- Recheck after taking the wallet row lock so simultaneous retries cannot double-charge.
+  select * into v_existing
+  from public.cast_credit_ledger
+  where user_id = p_user_id and project_id = p_project_id;
+  if found then
+    return jsonb_build_object('success', true, 'already_charged', true,
+      'credits_charged', v_existing.credits_charged, 'balance', v_balance);
+  end if;
+
+  if v_balance < v_charge then
+    return jsonb_build_object('success', false, 'error', 'INSUFFICIENT_CAST_CREDITS',
+      'required', v_charge, 'balance', v_balance);
   end if;
 
   update public.cast_credit_accounts
