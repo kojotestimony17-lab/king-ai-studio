@@ -3129,7 +3129,8 @@ refreshProjects();
   const button=document.getElementById("animSimpleAiLipSync"),status=document.getElementById("animSimpleAiLipSyncStatus"),resultHost=document.getElementById("animSimpleAiResult"),layer=animLayers[animSelected],engine=document.getElementById("animSimpleLipSyncEngine").value,resolution=document.getElementById("animSimpleLipSyncResolution").value;
   if(!layer||layer.type==="Background"){status.textContent="Choose a character first.";return}
   if(!currentAudioFile){status.textContent="Choose or record a voice recording first.";return}
-  if(!supabaseClient){status.textContent="Please sign in again before using AI lip-sync.";return}
+  if(!supabaseClient){status.textContent="Reconnecting to your Frameza account…";await initializeSupabase();}
+  if(!supabaseClient){status.textContent=(document.getElementById("authStatus")?.textContent||"Account service is unavailable. Refresh the page and try again.");return}
   button.disabled=true;resultHost.replaceChildren();status.textContent="Preparing your character and audio securely…";
   try{
    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();if(sessionError)throw sessionError;const session=sessionData.session;if(!session?.access_token)throw new Error("Please sign in again before using AI lip-sync.");
