@@ -667,7 +667,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <div><label for="longFormFormat">Production format</label><select id="longFormFormat"><option>Animated film</option><option>Live-action style film</option><option>African folktale film</option><option>Documentary</option><option>Educational film</option><option>Drama episode</option></select></div>
   <div><label for="longFormDuration">Target duration</label><select id="longFormDuration"><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="50">50 minutes</option><option value="60">Up to 1 hour · long-form target</option><option value="240">Up to 4 hours · ultra-long production target</option></select></div>
   <div><label for="longFormEngine">Production engine</label><select id="longFormEngine"><option value="golpo-candidate">1-hour long-video provider candidate · Golpo (not connected)</option><option value="frameza-pipeline">4-hour production pipeline · Frameza scene assembly (not connected)</option><option value="manual-plan">Plan only · choose provider later</option></select><div class="field-hint">These are planning choices, not active generation integrations. Provider access and API support must be verified first.</div></div>
-  <div><label for="longFormCast">Planned cast size</label><select id="longFormCast"><option value="1">1 character</option><option value="5">Up to 5 characters</option><option value="10">Up to 10 characters</option><option value="20" selected>Up to 20 characters</option></select></div>
+  <div><label for="longFormCast">Planned cast size</label><select id="longFormCast" onchange="updateCastCreditEstimate()"><option value="1">1 character</option><option value="2">2 characters</option><option value="3">3 characters</option><option value="4">4 characters</option><option value="5" selected>5 characters · included</option><option value="6">6 characters</option><option value="7">7 characters</option><option value="8">8 characters</option><option value="9">9 characters</option><option value="10">10 characters</option><option value="11">11 characters</option><option value="12">12 characters</option><option value="13">13 characters</option><option value="14">14 characters</option><option value="15">15 characters</option><option value="16">16 characters</option><option value="17">17 characters</option><option value="18">18 characters</option><option value="19">19 characters</option><option value="20">20 characters</option></select><div class="field-hint">First 5 characters are included. Every additional character costs 20 separate Cast Credits, not Film Generation Credits.</div><div class="info-box" id="castCreditEstimate" aria-live="polite">Cast expansion charge: 0 Cast Credits.</div></div>
   <div><label for="longFormLanguage">Main language</label><select id="longFormLanguage"><option>English</option><option>Twi</option><option>Fante</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>French</option><option>Spanish</option><option>Arabic</option><option>Other / multilingual</option></select></div>
  </div>
  <label for="longFormStory">Story, script or film idea</label><textarea id="longFormStory" rows="7" placeholder="Describe the story from beginning to end. Include the setting, main characters, important events and the ending..."></textarea>
@@ -1174,6 +1174,8 @@ function showView(name){
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
 function readLongFormProjects(){try{return JSON.parse(localStorage.getItem("kingsley_longform_projects")||"[]")}catch(e){return []}}
+const CAST_CREDITS_PER_EXTRA_CHARACTER=20;
+function updateCastCreditEstimate(){const n=Number($("longFormCast")?.value||5),extra=Math.max(0,n-5),cost=extra*CAST_CREDITS_PER_EXTRA_CHARACTER;const el=$("castCreditEstimate");if(el)el.textContent=extra?`Cast expansion charge: ${cost} Cast Credits (${extra} extra × ${CAST_CREDITS_PER_EXTRA_CHARACTER}). Film Generation Credits are not used.`:"Cast expansion charge: 0 Cast Credits. Up to 5 characters are included."; }
 function renderLongFormProjects(){
  const projects=readLongFormProjects(),list=$("longFormProjectList"),count=$("longFormProjectCount");
  if(count)count.textContent=projects.length+" project"+(projects.length===1?"":"s");
@@ -1185,7 +1187,7 @@ function renderLongFormProjects(){
   const heading=document.createElement("h3");heading.textContent=project.title;
   const meta=document.createElement("p");meta.className="small";meta.textContent=project.format+" · "+(project.duration>=60?(project.duration/60)+" hour"+(project.duration===60?"":"s"):project.duration+" minutes")+" · "+project.castSize+" planned characters · "+project.language;
   const story=document.createElement("p");story.textContent=project.story;
-  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · "+(project.engine==="golpo-candidate"?"Golpo candidate (not connected)":project.engine==="frameza-pipeline"?"Frameza 4-hour pipeline plan (not connected)":"Provider not selected")+" · Planning only";
+  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · "+(project.engine==="golpo-candidate"?"Golpo candidate (not connected)":project.engine==="frameza-pipeline"?"Frameza 4-hour pipeline plan (not connected)":"Provider not selected")+" · "+(project.castSize>5?((project.castSize-5)*CAST_CREDITS_PER_EXTRA_CHARACTER)+" Cast Credits charged":"5-character allowance")+" · Planning only";
   card.append(heading,meta,story,status);list.appendChild(card);
  });
 }
@@ -1196,7 +1198,7 @@ function createLongFormProject(){
  const project={id:"lf-"+Date.now(),title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),engine:$("longFormEngine").value,castSize:Number($("longFormCast").value),language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
  projects.push(project);
  try{localStorage.setItem("kingsley_longform_projects",JSON.stringify(projects.slice(-50)))}catch(error){showMessage("longFormMessage","Could not save this project in this browser. Check available browser storage.","error");return}
- renderLongFormProjects();showMessage("longFormMessage","Your Long-Form Video project has been saved in this browser. Video generation is not connected yet.","success");
+ renderLongFormProjects();showMessage("longFormMessage",project.castSize>5?`Project saved. ${((project.castSize-5)*CAST_CREDITS_PER_EXTRA_CHARACTER)} Cast Credits are the planned charge; automatic debit activates after the separate Cast Credits wallet is configured.`:"Project saved. Up to 5 characters are included. Video generation is not connected yet.","success");
 }
 function readMultilingualFilmProjects(){try{return JSON.parse(localStorage.getItem("kingsley_multilingual_films")||"[]")}catch(e){return []}}
 function renderMultilingualFilmProjects(){
