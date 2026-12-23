@@ -1191,14 +1191,35 @@ function renderLongFormProjects(){
   card.append(heading,meta,story,status);list.appendChild(card);
  });
 }
-function createLongFormProject(){
+async function createLongFormProject(){
  const title=$("longFormTitle").value.trim(),story=$("longFormStory").value.trim();
  if(!title||!story){showMessage("longFormMessage","Enter a project title and describe your story before creating the project.","error");return}
- const projects=readLongFormProjects();
- const project={id:"lf-"+Date.now(),title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),engine:$("longFormEngine").value,castSize:Number($("longFormCast").value),language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
- projects.push(project);
- try{localStorage.setItem("kingsley_longform_projects",JSON.stringify(projects.slice(-50)))}catch(error){showMessage("longFormMessage","Could not save this project in this browser. Check available browser storage.","error");return}
- renderLongFormProjects();showMessage("longFormMessage",project.castSize>5?`Project saved. ${((project.castSize-5)*CAST_CREDITS_PER_EXTRA_CHARACTER)} Cast Credits are the planned charge; automatic debit activates after the separate Cast Credits wallet is configured.`:"Project saved. Up to 5 characters are included. Video generation is not connected yet.","success");
+ const extraCharacters=Math.max(0,Number($("longFormCast").value)-5);
+ const button=document.querySelector('#view-long-form button[onclick="createLongFormProject()"]');
+ if(button){button.disabled=true;button.textContent="Saving project…";}
+ try{
+  const projects=readLongFormProjects(),titleInput=$("longFormTitle");
+  const projectId=titleInput.dataset.pendingProjectId||("lf-"+Date.now());
+  titleInput.dataset.pendingProjectId=projectId;
+  const project={id:projectId,title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),engine:$("longFormEngine").value,castSize:Number($("longFormCast").value),language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
+  if(!projects.some(p=>p.id===project.id))projects.push(project);
+  try{localStorage.setItem("kingsley_longform_projects",JSON.stringify(projects.slice(-50)))}catch(error){throw new Error("Could not save this project in this browser. Check available browser storage.");}
+  let chargeMessage="Up to 5 characters are included.";
+  if(extraCharacters>0){
+   if(!supabaseClient)throw new Error("Please sign in before adding more than 5 characters. Your project is saved as a draft; no Cast Credits were deducted.");
+   const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+   if(sessionError)throw sessionError;
+   const token=sessionData.session?.access_token;
+   if(!token)throw new Error("Please sign in before adding more than 5 characters. Your project is saved as a draft; no Cast Credits were deducted.");
+   const response=await fetch("/.netlify/functions/charge-cast-credits",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({project_id:project.id,extra_characters:extraCharacters})});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok||!result.success)throw new Error(result.error||"Cast Credits could not be deducted. Your project remains saved as a draft.");
+   chargeMessage=result.credits_charged+" Cast Credits automatically deducted from your separate Cast Credits balance. Remaining Cast Credits: "+result.balance+". Film Generation Credits were not used.";
+   titleInput.dataset.pendingProjectId="";
+  }
+  renderLongFormProjects();showMessage("longFormMessage","Project saved. "+chargeMessage+" Video generation is not connected yet.","success");
+ }catch(error){renderLongFormProjects();showMessage("longFormMessage",error.message||"Could not save this project.","error");}
+ finally{if(button){button.disabled=false;button.textContent="＋ Create Long-Form Project";}}
 }
 function readMultilingualFilmProjects(){try{return JSON.parse(localStorage.getItem("kingsley_multilingual_films")||"[]")}catch(e){return []}}
 function renderMultilingualFilmProjects(){
