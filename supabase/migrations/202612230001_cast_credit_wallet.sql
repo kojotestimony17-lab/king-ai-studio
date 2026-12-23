@@ -2,7 +2,7 @@
 -- Apply this migration in Supabase SQL Editor before enabling automatic cast debits.
 create table if not exists public.cast_credit_accounts (
   user_id uuid primary key references auth.users(id) on delete cascade,
-  balance integer not null default 0 check (balance >= 0),
+  balance bigint not null default 0 check (balance >= 0),
   updated_at timestamptz not null default now()
 );
 
@@ -10,8 +10,8 @@ create table if not exists public.cast_credit_ledger (
   id bigint generated always as identity primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
   project_id text not null,
-  extra_characters integer not null check (extra_characters between 1 and 15),
-  credits_charged integer not null check (credits_charged > 0),
+  extra_characters bigint not null check (extra_characters >= 1),
+  credits_charged bigint not null check (credits_charged > 0),
   created_at timestamptz not null default now(),
   unique (user_id, project_id)
 );
@@ -24,19 +24,19 @@ revoke all on public.cast_credit_ledger from anon, authenticated;
 create or replace function public.charge_cast_expansion_credits(
   p_user_id uuid,
   p_project_id text,
-  p_extra_characters integer
+  p_extra_characters bigint
 ) returns jsonb
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
-  v_charge integer;
+  v_charge bigint;
   v_balance integer;
   v_existing public.cast_credit_ledger%rowtype;
 begin
   if p_user_id is null or p_project_id is null or length(trim(p_project_id)) = 0
-     or p_extra_characters < 1 or p_extra_characters > 15 then
+     or p_extra_characters < 1 then
     raise exception 'Invalid cast credit request';
   end if;
 
@@ -89,5 +89,5 @@ begin
 end;
 $$;
 
-revoke all on function public.charge_cast_expansion_credits(uuid,text,integer) from public, anon, authenticated;
+revoke all on function public.charge_cast_expansion_credits(uuid,text,bigint) from public, anon, authenticated;
 grant execute on function public.charge_cast_expansion_credits(uuid,text,integer) to service_role;
