@@ -830,7 +830,6 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   $('csAddCharacter').addEventListener('click',()=>{
    const name=$('csCharacterName').value.trim(),look=$('csCharacterLook').value.trim();
    if(!name){$('csMessage').textContent='Enter a character name first.';return;}
-   if(characters.length>=20){$('csMessage').textContent='The cast limit is 20 characters.';return;}
    characters.push({name,role:$('csCharacterRole').value,look});$('csCharacterName').value='';$('csCharacterLook').value='';refreshCast();$('csMessage').textContent='Character added to your cast.';
   });
   $('csCharacterList').addEventListener('click',e=>{const b=e.target.closest('[data-remove-character]');if(!b)return;characters.splice(Number(b.dataset.removeCharacter),1);refreshCast();});
