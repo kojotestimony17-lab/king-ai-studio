@@ -19,7 +19,7 @@ export const handler = async (event) => {
     const body = JSON.parse(event.body || "{}");
     const projectId = String(body.project_id || "").trim();
     const extraCharacters = Number(body.extra_characters);
-    if (!/^lf-[0-9]{10,}$/.test(projectId) || !Number.isInteger(extraCharacters) || extraCharacters < 1 || extraCharacters > 15) {
+    if (!/^lf-[0-9]{10,}$/.test(projectId) || !Number.isSafeInteger(extraCharacters) || extraCharacters < 1) {
       return reply(400, { error: "Invalid cast expansion request." });
     }
 
