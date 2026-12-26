@@ -138,12 +138,16 @@ export const handler = async (event) => {
 
     creditsReserved = true;
 
-    // Generate the story with the selected provider.
-    failureStage = requestedProvider === "openai" ? "OpenAI story generation" : "Gemini story generation";
+    // Generate with the selected provider. If Gemini is temporarily overloaded,
+    // automatically fall back to GPT-6.1 Terra when its API key is configured.
     const storyInstruction = "Write a complete, original and engaging story in " + language +
       ". Include a clear beginning, middle and ending, interesting characters, dialogue, vivid scenes, and a meaningful lesson. Do not write a project brief.\\n\\nStory idea:\\n" + prompt;
     let story = "";
-    if (requestedProvider === "openai") {
+    let providerUsed = requestedProvider;
+    let fallbackUsed = false;
+
+    const generateWithOpenAI = async () => {
+      failureStage = "OpenAI story generation";
       const response = await fetch("https://api.openai.com/v1/responses", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${openaiApiKey}` },
@@ -154,8 +158,11 @@ export const handler = async (event) => {
         console.error("OpenAI API error:", { status: response.status, error: data.error?.message });
         throw new Error(data.error?.message || "OpenAI could not generate the story.");
       }
-      story = (data.output_text || data.output?.flatMap(item => item.content || []).map(part => part.text || "").join("\\n") || "").trim();
-    } else {
+      return (data.output_text || data.output?.flatMap(item => item.content || []).map(part => part.text || "").join("\\n") || "").trim();
+    };
+
+    const generateWithGemini = async () => {
+      failureStage = "Gemini story generation";
       const geminiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + geminiApiKey;
       const geminiRequest = {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -170,24 +177,41 @@ export const handler = async (event) => {
         const temporaryCapacityIssue = response.status === 429 || response.status === 503 ||
           /high demand|overload|temporar(il)?y unavailable|resource exhausted/i.test(geminiMessage);
         if (!temporaryCapacityIssue || attempt === 1) {
+          const error = new Error(geminiMessage || "Gemini could not generate the story.");
+          error.temporaryCapacityIssue = temporaryCapacityIssue;
           console.error("Gemini API error:", data);
-          throw new Error(geminiMessage || "Gemini could not generate the story.");
+          throw error;
         }
         console.warn("Gemini is temporarily busy; retrying once.");
         await new Promise(resolve => setTimeout(resolve, 900));
       }
-      if (!response?.ok) throw new Error(data?.error?.message || "Gemini could not generate the story.");
-      story = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("\\n").trim() || "";
+      return data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("\\n").trim() || "";
+    };
+
+    if (requestedProvider === "openai") {
+      story = await generateWithOpenAI();
+    } else {
+      try {
+        story = await generateWithGemini();
+      } catch (geminiError) {
+        if (!geminiError.temporaryCapacityIssue || !openaiApiKey) throw geminiError;
+        console.warn("Gemini is at capacity; falling back to GPT-6.1 Terra.");
+        providerUsed = "openai";
+        fallbackUsed = true;
+        story = await generateWithOpenAI();
+      }
     }
 
     if (!story) {
-      throw new Error("Gemini returned an empty story.");
+      throw new Error((providerUsed === "openai" ? "GPT-6.1 Terra" : "Gemini") + " returned an empty story.");
     }
 
     return reply(200, {
       story,
       creditsUsed: creditCost,
-      generationId
+      generationId,
+      providerUsed,
+      fallbackUsed
     });
 
   } catch (error) {
