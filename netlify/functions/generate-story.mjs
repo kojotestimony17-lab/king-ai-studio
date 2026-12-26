@@ -29,6 +29,8 @@ export const handler = async (event) => {
     const requestedProvider = (() => { try { return JSON.parse(event.body || "{}").provider === "openai" ? "openai" : "gemini"; } catch { return "gemini"; } })();
     const geminiApiKey = process.env.GEMINI_API_KEY;
     const openaiApiKey = process.env.OPENAI_API_KEY;
+    const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN;
     if (requestedProvider === "openai" && !openaiApiKey) throw new Error("OpenAI API key is missing from Netlify.");
     if (requestedProvider === "gemini" && !geminiApiKey) throw new Error("Gemini API key is missing from Netlify.");
 
@@ -188,17 +190,70 @@ export const handler = async (event) => {
       return data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("\\n").trim() || "";
     };
 
+
+    const generateWithCloudflareGLM = async () => {
+      failureStage = "Cloudflare GLM-4.7-Flash story generation";
+      const endpoint = "https://api.cloudflare.com/client/v4/accounts/" +
+        encodeURIComponent(cloudflareAccountId) +
+        "/ai/run/@cf/zai-org/glm-4.7-flash";
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${cloudflareApiToken}`
+        },
+        body: JSON.stringify({
+          messages: [
+            { role: "system", content: "You are a skilled multilingual screenwriter. Follow the requested language exactly." },
+            { role: "user", content: storyInstruction }
+          ],
+          max_tokens: 4096,
+          temperature: 0.8
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.success === false) {
+        const message = data.errors?.map(item => item.message).filter(Boolean).join("; ") ||
+          data.error?.message || "Cloudflare GLM could not generate the story.";
+        console.error("Cloudflare GLM API error:", { status: response.status, message });
+        throw new Error(message);
+      }
+      return (
+        data.result?.response ||
+        data.result?.choices?.[0]?.message?.content ||
+        data.response ||
+        ""
+      ).trim();
+    };
+
     if (requestedProvider === "openai") {
       story = await generateWithOpenAI();
     } else {
       try {
         story = await generateWithGemini();
       } catch (geminiError) {
-        if (!geminiError.temporaryCapacityIssue || !openaiApiKey) throw geminiError;
-        console.warn("Gemini is at capacity; falling back to GPT-6.1 Terra.");
-        providerUsed = "openai";
-        fallbackUsed = true;
-        story = await generateWithOpenAI();
+        if (!geminiError.temporaryCapacityIssue) throw geminiError;
+
+        if (cloudflareAccountId && cloudflareApiToken) {
+          console.warn("Gemini is at capacity; falling back to Cloudflare GLM-4.7-Flash.");
+          providerUsed = "cloudflare-glm-4.7-flash";
+          fallbackUsed = true;
+          try {
+            story = await generateWithCloudflareGLM();
+          } catch (glmError) {
+            if (!openaiApiKey) throw glmError;
+            console.warn("Cloudflare GLM failed; trying configured OpenAI fallback.");
+            providerUsed = "openai";
+            story = await generateWithOpenAI();
+          }
+        } else if (openaiApiKey) {
+          console.warn("Gemini is at capacity; falling back to GPT-6.1 Terra.");
+          providerUsed = "openai";
+          fallbackUsed = true;
+          story = await generateWithOpenAI();
+        } else {
+          throw geminiError;
+        }
       }
     }
 
