@@ -469,7 +469,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
 <div class="engine-grid"><div class="engine-item"><strong>Seedance 2.5</strong><small>Frameza video generation integration via fal.ai. Paid generations require available fal.ai credits.</small><span class="engine-state partial">FRAMEZA INTEGRATION</span></div><div class="engine-item"><strong>Runway Gen-4.5</strong><small>Current Frameza text-to-video and image-to-video backend.</small><span class="engine-state partial">FRAMEZA INTEGRATION</span></div></div><p class="engine-footnote">Only video engines integrated with Frameza are listed here. Other unconnected catalogue models have been removed.</p></div><div class="notice" id="videoModeNotice" hidden></div>
 <div class="card workflow-card" id="storyWorkflow">
  <h3>✨ Story-to-Video Studio</h3>
- <p class="small">Build your video in stages. Prepare a script, define recurring characters, split it into scenes, review each scene, then animate approved scenes one at a time.</p>
+ <p class="small">Your screenplay is now the production source. Review the generated storyboard, confirm character continuity, generate each scene clip, then combine the numbered clips in Film Assembly and download your finished movie.</p>
  <div class="workflow-steps">
   <div class="workflow-step"><strong>01 · Script</strong>Prepare your story</div>
   <div class="workflow-step"><strong>02 · Cast</strong>Describe characters</div>
@@ -578,10 +578,10 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
  </div>
  <label for="dramaIdea">Your drama idea</label><textarea id="dramaIdea" maxlength="5000" placeholder="Describe the main character, what they want, the secret or conflict, the setting and how you want the story to feel."></textarea>
  <div class="form-grid"><div><label for="dramaTone">Mood and tone</label><select id="dramaTone"><option>Emotional and realistic</option><option>Suspenseful and mysterious</option><option>Funny and entertaining</option><option>Romantic and heartfelt</option><option>Dark and intense</option><option>Hopeful and inspirational</option></select></div><div><label for="dramaVisualStyle">Visual direction</label><select id="dramaVisualStyle"><option>Cinematic live action</option><option>3D animation</option><option>2D animation</option><option>African folktale animation</option><option>Anime</option></select></div></div>
- <div class="workflow-actions"><button class="btn btn-primary" id="dramaGenerate" type="button" onclick="generateShortDrama()">✨ Generate drama screenplay</button><button class="btn btn-secondary" type="button" onclick="loadDramaIntoStoryboard()">Create storyboard & open video workspace</button></div>
+ <div class="workflow-actions"><button class="btn btn-primary" id="dramaGenerate" type="button" onclick="generateShortDrama()">✨ Generate drama screenplay</button></div>
  <div class="message" id="dramaMessage" aria-live="polite"></div>
  <label for="dramaScript">Screenplay · edit anything before storyboarding</label><textarea id="dramaScript" maxlength="12000" style="min-height:260px" placeholder="Your generated screenplay will appear here, with scene headings, action and character dialogue. You can also write or paste your own script."></textarea>
- <div class="workflow-actions"><button class="btn btn-secondary" type="button" onclick="saveShortDrama()">Save screenplay</button><button class="btn btn-secondary" type="button" onclick="downloadShortDrama()">Download screenplay</button></div>
+ <div class="workflow-actions"><button class="btn btn-secondary" type="button" onclick="saveShortDrama()">Save screenplay</button><button class="btn btn-secondary" type="button" onclick="downloadShortDrama()">Download screenplay</button><button class="btn btn-primary" id="createMyMovie" type="button" onclick="createMyMovie()">🎬 Create My Movie</button></div><div class="field-hint" id="createMyMovieHint" aria-live="polite">When your screenplay is ready, tap Create My Movie to build its storyboard and continue to scene production.</div>
  <section class="info-box" id="filmAssemblyPanel" style="margin-top:16px">
   <div class="short-drama-assembly-head"><div><div class="eyebrow">FINAL PRODUCTION STAGE</div><h3>🎬 Assemble your film</h3></div><span class="short-drama-pill">Scene order</span></div>
   <p class="small">Your completed clips appear here in storyboard order, with automatic scene numbers. Reorder scenes in the storyboard before combining them.</p>
@@ -1778,13 +1778,20 @@ async function generateShortDrama(){
  }catch(error){showMessage("dramaMessage",error.message||"Could not generate the screenplay.","error");if(currentUser)refreshCreditBalance()}
  finally{button.disabled=false;button.textContent="✨ Generate drama screenplay"}
 }
-function loadDramaIntoStoryboard(){
- const script=$("dramaScript").value.trim();if(!script){showMessage("dramaMessage","Generate, write or paste a screenplay first.","error");return}
+function createMyMovie(){
+ const script=$("dramaScript").value.trim();
+ if(!script){showMessage("dramaMessage","Generate, write or paste your screenplay first. Your movie production will start after the screenplay is ready.","error");return}
+ const button=$("createMyMovie"),hint=$("createMyMovieHint");
+ if(button){button.disabled=true;button.textContent="Preparing your movie…"}
  $("workflowScript").value=script.slice(0,12000);
  buildWorkflowStoryboard();
+ if(!workflowScenes.length){if(button){button.disabled=false;button.textContent="🎬 Create My Movie"}return}
+ if(hint)hint.textContent="Storyboard created. Next: review each scene, add or confirm your cast, then generate the scene video clips. Your clips will appear in numbered Film Assembly order.";
  showView("video");
- setTimeout(()=>$("workflowScript").scrollIntoView({behavior:"smooth",block:"center"}),100);
+ setTimeout(()=>{$("workflowScript").scrollIntoView({behavior:"smooth",block:"center"});},150);
+ if(button){button.disabled=false;button.textContent="🎬 Create My Movie"}
 }
+function loadDramaIntoStoryboard(){createMyMovie()}
 function saveShortDrama(){
  const script=$("dramaScript").value.trim();if(!script){showMessage("dramaMessage","There is no screenplay to save yet.","error");return}
  const title=$("dramaTitle").value.trim()||"Untitled Short Drama";
