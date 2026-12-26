@@ -518,6 +518,16 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <h3 style="margin:0">Storyboard scenes</h3><span class="small" id="workflowSceneCount">0 scenes</span>
  </div>
  <div id="workflowScenes" class="scene-list"><p class="small">Your scenes will appear here after you create the storyboard.</p></div>
+ <section class="info-box" id="filmAssemblyPanel" style="margin-top:16px">
+  <h3 style="margin-top:0">🎬 Film Assembly — numbered scene clips</h3>
+  <p class="small">Completed clips are numbered automatically in storyboard order. Move scenes up or down in the storyboard to change the final film sequence.</p>
+  <div id="filmAssemblyList" class="scene-list"><p class="small">Generate scene videos first. Your numbered clips will appear here.</p></div>
+  <div class="workflow-actions" style="margin-top:12px">
+   <button type="button" class="btn btn-primary" id="prepareFilmAssembly" onclick="prepareFilmAssembly()">Prepare assembly order</button>
+   <button type="button" class="btn btn-secondary" id="downloadFilmAssemblyPlan" onclick="downloadFilmAssemblyPlan()">Download assembly plan</button>
+  </div>
+  <div class="field-hint" id="filmAssemblyStatus" aria-live="polite">This section organizes clips and exports their edit order. A finished combined MP4 still requires a video-rendering/assembly backend; this control will not falsely label separate clips as one movie.</div>
+ </section>
  <section class="info-box" id="dramaProductionPanel" style="margin-top:16px">
   <h3 style="margin-top:0">🎞️ Production, audio mix & project export</h3>
   <p class="small">Arrange scene transitions, set dialogue/narration levels, add a music bed, then export a reusable production package. This prepares an edit plan; it does not render a finished MP4.</p>
@@ -1884,11 +1894,41 @@ function updateWorkflowDurationSummary(){
  summary.textContent=total+" seconds planned ("+Math.floor(total/60)+"m "+(total%60)+"s) · selected limit: "+Math.floor(limit/60)+" minute"+(limit===60?"":"s")+" ("+limit+" seconds)";
  summary.style.color=total>limit?"#d9534f":"";
  $("workflowSceneCount").textContent=workflowScenes.length+" scenes · "+total+" sec";
+ renderFilmAssembly();
+}
+function renderFilmAssembly(){
+ const root=$("filmAssemblyList");if(!root)return;root.innerHTML="";
+ const completed=workflowScenes.map((scene,index)=>({scene,index})).filter(x=>sceneHasVideo(x.scene));
+ if(!completed.length){root.innerHTML='<p class="small">No completed scene clips yet. Generate videos from the storyboard scenes above.</p>';return}
+ workflowScenes.forEach((scene,index)=>{
+  const row=document.createElement("div");row.className="info-box";row.style.margin="8px 0";
+  const title=document.createElement("strong");title.textContent="SCENE "+String(index+1).padStart(2,"0")+" — "+(scene.title||"Untitled scene");
+  const status=document.createElement("span");status.className="small";status.style.display="block";status.textContent=sceneHasVideo(scene)?"Video clip ready · "+(scene.videoDuration||"")+" sec":"Video not generated yet";
+  row.append(title,status);
+  if(scene.videoUrl){const video=document.createElement("video");video.src=scene.videoUrl;video.controls=true;video.playsInline=true;video.style.width="100%";video.style.maxHeight="220px";row.appendChild(video)}
+  root.appendChild(row);
+ });
+ $("filmAssemblyStatus").textContent=completed.length+" of "+workflowScenes.length+" scene clips ready. Scene numbers follow the current storyboard order.";
+}
+function sceneHasVideo(scene){return !!(scene&&typeof scene.videoUrl==="string"&&/^https?:\/\//i.test(scene.videoUrl))}
+function prepareFilmAssembly(){
+ renderFilmAssembly();
+ const count=workflowScenes.filter(sceneHasVideo).length;
+ if(!count){$("filmAssemblyStatus").textContent="No completed clips to arrange yet.";return}
+ $("filmAssemblyStatus").textContent="Assembly order prepared: "+count+" numbered clips in storyboard order. Download the assembly plan for your editor. Rendering one combined MP4 is not yet available until the server-side assembly service is connected.";
+}
+function downloadFilmAssemblyPlan(){
+ const clips=workflowScenes.map((scene,index)=>({sceneNumber:index+1,title:scene.title||"Scene "+(index+1),videoUrl:scene.videoUrl||null,durationSeconds:scene.videoDuration||null,provider:scene.videoProvider||null,status:sceneHasVideo(scene)?"ready":"missing"}));
+ if(!clips.some(x=>x.status==="ready")){showMessage("workflowMessage","Generate at least one scene video before downloading the assembly plan.","error");return}
+ const plan={format:"frameza-film-assembly-plan",version:1,title:$("dramaTitle").value.trim()||"Untitled Film",createdAt:new Date().toISOString(),sequence:"storyboard-order",clips};
+ const blob=new Blob([JSON.stringify(plan,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeFilename(plan.title)+"-assembly-plan.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ $("filmAssemblyStatus").textContent="Numbered assembly plan downloaded. It lists each clip in final scene order.";
 }
 function renderWorkflowScenes(){
  initDramaProductionControls();
  const root=$("workflowScenes");root.innerHTML="";
  $("workflowSceneCount").textContent=workflowScenes.length+" scene"+(workflowScenes.length===1?"":"s");
+ renderFilmAssembly();
  if(!workflowScenes.length){root.innerHTML='<p class="small">No scenes yet.</p>';return}
  workflowScenes.forEach((scene,index)=>{
   if(!Array.isArray(scene.dialogueLines))scene.dialogueLines=[];
