@@ -1230,6 +1230,7 @@ async function createLongFormProject(){
   const projectId=titleInput.dataset.pendingProjectId||("lf-"+Date.now());
   titleInput.dataset.pendingProjectId=projectId;
   const language=$("longFormLanguage").value,provider=$("longFormStoryEngine").value;
+  let actualStoryProvider=provider;
   const format=$("longFormFormat").value,duration=Number($("longFormDuration").value);
   const storyBox=$("longFormStory");
   const sourceIdea=storyBox.dataset.sourceIdea||story;
@@ -1252,13 +1253,14 @@ async function createLongFormProject(){
    const generated=await postFunction(API.story,{prompt,language,provider});
    if(typeof generated.story!=="string"||!generated.story.trim())throw new Error("The story service did not return a story. No project was saved.");
    story=generated.story.trim();storyBox.value=story;
+   actualStoryProvider=generated.providerUsed||provider;
    storyBox.dataset.sourceIdea=sourceIdea;
    storyBox.dataset.generatedStory=story;
    storyBox.dataset.generatedSignature=signature;
-   showMessage("longFormMessage","Story written in "+language+". "+(generated.creditsUsed??"Normal story-generation")+" credits used. Saving your project…","success");
+   showMessage("longFormMessage","Story written in "+language+" using "+(generated.fallbackUsed?"GPT-6.1 Terra fallback":(actualStoryProvider==="openai"?"GPT-6.1 Terra":"Gemini"))+". "+(generated.creditsUsed??"Normal story-generation")+" credits used. Saving your project…","success");
    addGeneration();if(currentUser)refreshCreditBalance();
   }
-  const project={id:projectId,title,format,duration,engine:$("longFormEngine").value,storyEngine:provider,castSize,language,story,createdAt:new Date().toISOString(),status:"planning"};
+  const project={id:projectId,title,format,duration,engine:$("longFormEngine").value,storyEngine:actualStoryProvider,castSize,language,story,createdAt:new Date().toISOString(),status:"planning"};
   let chargeMessage="Up to 5 characters are included. No Studio Credits were deducted.";
   if(extraCharacters>0){
    if(!supabaseClient)throw new Error("Please sign in before creating a project with more than 5 characters. Required: "+requiredCastCredits+" Studio Credits. No project was saved and no credits were deducted.");
