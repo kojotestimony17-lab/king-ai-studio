@@ -9,7 +9,8 @@ export const handler = async (event) => {
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const apiKey = process.env.SUPABASE_SECRET_KEY || serviceKey;
+  // Prefer the service-role key; use the legacy secret key only as a fallback.
+  const apiKey = serviceKey || process.env.SUPABASE_SECRET_KEY;
   if (!supabaseUrl || !serviceKey || !apiKey) return reply(500, { error: "Cast credit service is not configured." });
 
   const authHeader = event.headers?.authorization || event.headers?.Authorization;
