@@ -41,7 +41,7 @@ export const handler = async (event) => {
       body: JSON.stringify({
         p_user_id: user.id,
         p_amount: -creditsToCharge,
-        p_type: "cast_expansion",
+        p_type: "generation",
         p_reference_id: projectId,
         p_description: `Long-form cast expansion: ${extraCharacters} additional character(s)`
       })
