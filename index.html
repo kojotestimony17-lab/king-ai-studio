@@ -667,7 +667,7 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <div><label for="longFormFormat">Production format</label><select id="longFormFormat"><option>Animated film</option><option>Live-action style film</option><option>African folktale film</option><option>Documentary</option><option>Educational film</option><option>Drama episode</option></select></div>
   <div><label for="longFormDuration">Target duration</label><select id="longFormDuration"><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="50">50 minutes</option><option value="60">Up to 1 hour · long-form target</option><option value="240">Up to 4 hours · ultra-long production target</option></select></div>
   <div><label for="longFormEngine">Production engine</label><select id="longFormEngine"><option value="golpo-candidate">1-hour long-video provider candidate · Golpo (not connected)</option><option value="frameza-pipeline">4-hour production pipeline · Frameza scene assembly (not connected)</option><option value="manual-plan">Plan only · choose provider later</option></select><div class="field-hint">These are planning choices, not active generation integrations. Provider access and API support must be verified first.</div></div>
-  <div><label for="longFormCast">How many characters do you want in your film?</label><input id="longFormCast" type="number" min="1" step="1" value="5" inputmode="numeric" oninput="updateCastCreditEstimate()"><div class="field-hint">No fixed character limit. First 5 characters are included. Every additional character costs 20 separate Cast Credits, not Film Generation Credits.</div><div class="info-box" id="castCreditEstimate" aria-live="polite">Cast expansion charge: 0 Cast Credits.</div></div>
+  <div><label for="longFormCast">How many characters do you want in your film?</label><input id="longFormCast" type="number" min="1" max="20" step="1" value="5" inputmode="numeric" oninput="updateCastCreditEstimate()"><div class="field-hint">No fixed character limit. First 5 characters are included. Each additional character costs 20 Studio Credits, deducted from your existing Studio Credits balance. Maximum: 20 characters.</div><div class="info-box" id="castCreditEstimate" aria-live="polite">Cast expansion charge: 0 Studio Credits.</div></div>
   <div><label for="longFormLanguage">Main language</label><select id="longFormLanguage"><option>English</option><option>Twi</option><option>Fante</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>French</option><option>Spanish</option><option>Arabic</option><option>Other / multilingual</option></select></div>
  </div>
  <label for="longFormStory">Story, script or film idea</label><textarea id="longFormStory" rows="7" placeholder="Describe the story from beginning to end. Include the setting, main characters, important events and the ending..."></textarea>
@@ -1173,9 +1173,9 @@ function showView(name){
 document.querySelectorAll(".nav-btn").forEach(btn=>btn.addEventListener("click",()=>{if(!btn.hasAttribute("onclick"))showView(btn.dataset.view);}));
 
 function readLongFormProjects(){try{return JSON.parse(localStorage.getItem("kingsley_longform_projects")||"[]")}catch(e){return []}}
-const CAST_CREDITS_PER_EXTRA_CHARACTER=20;
+const STUDIO_CREDITS_PER_EXTRA_CHARACTER=20;
 let castSize=5;
-function updateCastCreditEstimate(){const input=$("longFormCast"),raw=Number(input?.value),valid=Number.isSafeInteger(raw)&&raw>=1;castSize=valid?raw:5;const extra=Math.max(0,castSize-5),cost=extra*CAST_CREDITS_PER_EXTRA_CHARACTER,el=$("castCreditEstimate");if(el)el.textContent=!valid?"Enter a whole number of at least 1 character.":extra?`Cast expansion charge: ${cost} Cast Credits (${extra} extra × ${CAST_CREDITS_PER_EXTRA_CHARACTER}). Film Generation Credits are not used.`:"Cast expansion charge: 0 Cast Credits. Up to 5 characters are included."; }
+function updateCastCreditEstimate(){const input=$("longFormCast"),raw=Number(input?.value),valid=Number.isSafeInteger(raw)&&raw>=1&&raw<=20;castSize=valid?raw:5;const extra=Math.max(0,castSize-5),cost=extra*STUDIO_CREDITS_PER_EXTRA_CHARACTER,el=$("castCreditEstimate");if(el)el.textContent=!valid?"Enter a whole number from 1 to 20.":extra?`Cast expansion charge: ${cost} Studio Credits (${extra} extra × ${STUDIO_CREDITS_PER_EXTRA_CHARACTER}). Deducted from your Studio Credits balance.`:"Cast expansion charge: 0 Studio Credits. Up to 5 characters are included."; }
 function renderLongFormProjects(){
  const projects=readLongFormProjects(),list=$("longFormProjectList"),count=$("longFormProjectCount");
  if(count)count.textContent=projects.length+" project"+(projects.length===1?"":"s");
@@ -1187,7 +1187,7 @@ function renderLongFormProjects(){
   const heading=document.createElement("h3");heading.textContent=project.title;
   const meta=document.createElement("p");meta.className="small";meta.textContent=project.format+" · "+(project.duration>=60?(project.duration/60)+" hour"+(project.duration===60?"":"s"):project.duration+" minutes")+" · "+project.castSize+" planned characters · "+project.language;
   const story=document.createElement("p");story.textContent=project.story;
-  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · "+(project.engine==="golpo-candidate"?"Golpo candidate (not connected)":project.engine==="frameza-pipeline"?"Frameza 4-hour pipeline plan (not connected)":"Provider not selected")+" · "+(project.castSize>5?((project.castSize-5)*CAST_CREDITS_PER_EXTRA_CHARACTER)+" Cast Credits charged":"5-character allowance")+" · Planning only";
+  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · "+(project.engine==="golpo-candidate"?"Golpo candidate (not connected)":project.engine==="frameza-pipeline"?"Frameza 4-hour pipeline plan (not connected)":"Provider not selected")+" · "+(project.castSize>5?((project.castSize-5)*STUDIO_CREDITS_PER_EXTRA_CHARACTER)+" Studio Credits charged":"5-character allowance")+" · Planning only";
   card.append(heading,meta,story,status);list.appendChild(card);
  });
 }
@@ -1195,43 +1195,43 @@ async function createLongFormProject(){
  const title=$("longFormTitle").value.trim(),story=$("longFormStory").value.trim();
  const castInput=$("longFormCast");
  const castSize=Number(castInput?.value);
- if(!Number.isSafeInteger(castSize)||castSize<1){
-  showMessage("longFormMessage","Enter a whole number of characters greater than zero.","error");
+ if(!Number.isSafeInteger(castSize)||castSize<1||castSize>20){
+  showMessage("longFormMessage","Enter a whole number from 1 to 20.","error");
   castInput?.focus();return;
  }
  const extraCharacters=Math.max(0,castSize-5);
- const requiredCastCredits=extraCharacters*CAST_CREDITS_PER_EXTRA_CHARACTER;
+ const requiredCastCredits=extraCharacters*STUDIO_CREDITS_PER_EXTRA_CHARACTER;
  if(!Number.isSafeInteger(requiredCastCredits)){
   showMessage("longFormMessage","That cast size is too large to calculate safely. Enter a smaller whole number.","error");return;
  }
  if(!title||!story){showMessage("longFormMessage","Enter a project title and describe your story before creating the project.","error");return}
  const button=document.querySelector('#view-long-form button[onclick="createLongFormProject()"]');
- if(button){button.disabled=true;button.textContent="Checking Cast Credits…";}
+ if(button){button.disabled=true;button.textContent="Checking Studio Credits…";}
  try{
   const titleInput=$("longFormTitle");
   // Keep the same project ID across retries so the server ledger can prevent duplicate charges.
   const projectId=titleInput.dataset.pendingProjectId||("lf-"+Date.now());
   titleInput.dataset.pendingProjectId=projectId;
   const project={id:projectId,title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),engine:$("longFormEngine").value,castSize,language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
-  let chargeMessage="Up to 5 characters are included. No Cast Credits were deducted.";
+  let chargeMessage="Up to 5 characters are included. No Studio Credits were deducted.";
   if(extraCharacters>0){
-   if(!supabaseClient)throw new Error("Please sign in before creating a project with more than 5 characters. Required: "+requiredCastCredits+" Cast Credits. No project was saved and no credits were deducted.");
+   if(!supabaseClient)throw new Error("Please sign in before creating a project with more than 5 characters. Required: "+requiredCastCredits+" Studio Credits. No project was saved and no credits were deducted.");
    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
    if(sessionError)throw sessionError;
    const token=sessionData.session?.access_token;
    if(!token)throw new Error("Please sign in before creating a project with more than 5 characters. Required: "+requiredCastCredits+" Cast Credits. No project was saved and no credits were deducted.");
-   if(button)button.textContent="Checking balance and charging Cast Credits…";
+   if(button)button.textContent="Checking balance and charging Studio Credits…";
    const response=await fetch("/.netlify/functions/charge-cast-credits",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({project_id:project.id,extra_characters:extraCharacters})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok||!result.success){
-    const detail=result.required!=null?" Required: "+result.required+" Cast Credits; available: "+(result.balance??0)+".":"";
-    throw new Error((result.error||"Cast Credits could not be deducted.")+detail+" No project was saved.");
+    const detail=result.required!=null?" Required: "+result.required+" Studio Credits; available: "+(result.balance??0)+".":"";
+    throw new Error((result.error||"Studio Credits could not be deducted.")+detail+" No project was saved.");
    }
-   chargeMessage=result.credits_charged+" Cast Credits automatically deducted from your separate Cast Credits balance. Remaining Cast Credits: "+result.balance+". Film Generation Credits were not used.";
+   chargeMessage=result.credits_charged+" Studio Credits deducted from your existing Studio Credits balance. Remaining Studio Credits: "+(result.balance==null?"refresh your balance":result.balance)+". Film Generation Credits were not used.";
   }
   const projects=readLongFormProjects();
   if(!projects.some(p=>p.id===project.id))projects.push(project);
-  try{localStorage.setItem("kingsley_longform_projects",JSON.stringify(projects.slice(-50)))}catch(error){throw new Error("Cast Credits were checked"+(extraCharacters>0?" and charged":"")+", but this browser could not save the project. Retry with the same form still open; the project ID is retained to prevent a second charge.");}
+  try{localStorage.setItem("kingsley_longform_projects",JSON.stringify(projects.slice(-50)))}catch(error){throw new Error("Studio Credits were checked"+(extraCharacters>0?" and charged":"")+", but this browser could not save the project. Retry with the same form still open; the project ID is retained to prevent a second charge.");}
   titleInput.dataset.pendingProjectId="";
   renderLongFormProjects();
   showMessage("longFormMessage","Project saved. "+chargeMessage+" Video generation and final film assembly are not connected yet.","success");
