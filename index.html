@@ -523,10 +523,11 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <p class="small">Completed clips are numbered automatically in storyboard order. Move scenes up or down in the storyboard to change the final film sequence.</p>
   <div id="filmAssemblyList" class="scene-list"><p class="small">Generate scene videos first. Your numbered clips will appear here.</p></div>
   <div class="workflow-actions" style="margin-top:12px">
-   <button type="button" class="btn btn-primary" id="prepareFilmAssembly" onclick="prepareFilmAssembly()">Prepare assembly order</button>
-   <button type="button" class="btn btn-secondary" id="downloadFilmAssemblyPlan" onclick="downloadFilmAssemblyPlan()">Download assembly plan</button>
+   <button type="button" class="btn btn-primary" id="combineFilmVideos" onclick="combineFilmVideos()">Combine numbered videos</button>
+   <button type="button" class="btn btn-secondary" id="downloadCombinedFilm" onclick="downloadCombinedFilm()" disabled>Download combined film</button>
   </div>
-  <div class="field-hint" id="filmAssemblyStatus" aria-live="polite">This section organizes clips and exports their edit order. A finished combined MP4 still requires a video-rendering/assembly backend; this control will not falsely label separate clips as one movie.</div>
+  <video id="filmAssemblyRecorder" playsinline style="position:fixed;left:-10px;top:0;width:2px;height:2px;opacity:.01;pointer-events:none" aria-hidden="true"></video>
+  <div class="field-hint" id="filmAssemblyStatus" aria-live="polite">Numbered scene clips are combined in storyboard order. When combining finishes, download the single film file.</div>
  </section>
  <section class="info-box" id="dramaProductionPanel" style="margin-top:16px">
   <h3 style="margin-top:0">🎞️ Production, audio mix & project export</h3>
@@ -1911,18 +1912,50 @@ function renderFilmAssembly(){
  $("filmAssemblyStatus").textContent=completed.length+" of "+workflowScenes.length+" scene clips ready. Scene numbers follow the current storyboard order.";
 }
 function sceneHasVideo(scene){return !!(scene&&typeof scene.videoUrl==="string"&&/^https?:\/\//i.test(scene.videoUrl))}
-function prepareFilmAssembly(){
- renderFilmAssembly();
- const count=workflowScenes.filter(sceneHasVideo).length;
- if(!count){$("filmAssemblyStatus").textContent="No completed clips to arrange yet.";return}
- $("filmAssemblyStatus").textContent="Assembly order prepared: "+count+" numbered clips in storyboard order. Download the assembly plan for your editor. Rendering one combined MP4 is not yet available until the server-side assembly service is connected.";
+let combinedFilmBlob=null,combinedFilmUrl="";
+async function combineFilmVideos(){
+ const clips=workflowScenes.map((scene,index)=>({scene,index})).filter(item=>sceneHasVideo(item.scene));
+ if(!clips.length){$("filmAssemblyStatus").textContent="Generate at least one scene video before combining.";return}
+ const button=$("combineFilmVideos"),download=$("downloadCombinedFilm"),player=$("filmAssemblyRecorder");
+ if(!window.MediaRecorder||!player.captureStream){$("filmAssemblyStatus").textContent="This browser cannot combine video clips. Please use an up-to-date Chrome browser.";return}
+ button.disabled=true;download.disabled=true;button.textContent="Combining videos…";combinedFilmBlob=null;
+ if(combinedFilmUrl){URL.revokeObjectURL(combinedFilmUrl);combinedFilmUrl=""}
+ const stream=player.captureStream(),chunks=[];
+ const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
+ if(!mime){button.disabled=false;button.textContent="Combine numbered videos";$("filmAssemblyStatus").textContent="This browser does not support the required WebM video recorder.";return}
+ const recorder=new MediaRecorder(stream,{mimeType:mime});
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ const waitFor=(event)=>new Promise((resolve,reject)=>{const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("A scene clip could not be played."))},cleanup=()=>{player.removeEventListener(event,done);player.removeEventListener("error",fail)};player.addEventListener(event,done,{once:true});player.addEventListener("error",fail,{once:true})});
+ try{
+  recorder.start(1000);
+  for(let i=0;i<clips.length;i++){
+   const scene=clips[i].scene;
+   $("filmAssemblyStatus").textContent="Combining Scene "+(i+1)+" of "+clips.length+"…";
+   player.pause();player.removeAttribute("src");player.load();player.src=scene.videoUrl;player.currentTime=0;
+   await new Promise((resolve,reject)=>{const ready=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("Scene "+(i+1)+" could not be loaded."))},cleanup=()=>{player.removeEventListener("canplay",ready);player.removeEventListener("error",fail)};player.addEventListener("canplay",ready,{once:true});player.addEventListener("error",fail,{once:true});player.load()});
+   await player.play();
+   await waitFor("ended");
+  }
+  await new Promise(resolve=>{recorder.addEventListener("stop",resolve,{once:true});recorder.stop()});
+  combinedFilmBlob=new Blob(chunks,{type:mime});if(!combinedFilmBlob.size)throw new Error("The combined video file is empty.");
+  combinedFilmUrl=URL.createObjectURL(combinedFilmBlob);download.disabled=false;
+  $("filmAssemblyStatus").textContent=clips.length+" numbered scene clips combined into one video. Format: WebM.";
+ }catch(error){
+  if(recorder.state!=="inactive")recorder.stop();
+  $("filmAssemblyStatus").textContent="Could not combine the clips: "+(error.message||"Playback failed. Check that each scene video is accessible.");
+ }finally{
+  stream.getTracks().forEach(track=>track.stop());player.pause();button.disabled=false;button.textContent="Combine numbered videos";
+ }
 }
-function downloadFilmAssemblyPlan(){
- const clips=workflowScenes.map((scene,index)=>({sceneNumber:index+1,title:scene.title||"Scene "+(index+1),videoUrl:scene.videoUrl||null,durationSeconds:scene.videoDuration||null,provider:scene.videoProvider||null,status:sceneHasVideo(scene)?"ready":"missing"}));
- if(!clips.some(x=>x.status==="ready")){showMessage("workflowMessage","Generate at least one scene video before downloading the assembly plan.","error");return}
- const plan={format:"frameza-film-assembly-plan",version:1,title:$("dramaTitle").value.trim()||"Untitled Film",createdAt:new Date().toISOString(),sequence:"storyboard-order",clips};
- const blob=new Blob([JSON.stringify(plan,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeFilename(plan.title)+"-assembly-plan.json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
- $("filmAssemblyStatus").textContent="Numbered assembly plan downloaded. It lists each clip in final scene order.";
+function downloadCombinedFilm(){
+ if(!combinedFilmBlob||!combinedFilmUrl){$("filmAssemblyStatus").textContent="Combine the scene videos first.";return}
+ const a=document.createElement("a");a.href=combinedFilmUrl;a.download=safeFilename($("dramaTitle").value.trim()||"frameza-film")+"-combined.webm";document.body.appendChild(a);a.click();a.remove();
+}
+function renderFilmAssembly(){
+ const host=$("filmAssemblyList");if(!host)return;host.innerHTML="";
+ const clips=workflowScenes.filter(sceneHasVideo);
+ if(!clips.length){host.innerHTML='<p class="small">Generate scene videos first. Your numbered clips will appear here.</p>';return}
+ clips.forEach(scene=>{const index=workflowScenes.indexOf(scene),item=document.createElement("div");item.className="scene-card";const title=document.createElement("strong");title.textContent="VIDEO "+String(index+1).padStart(2,"0")+" · "+(scene.title||"Scene "+(index+1));const preview=document.createElement("video");preview.controls=true;preview.playsInline=true;preview.src=scene.videoUrl;preview.style.width="100%";preview.style.maxHeight="220px";item.append(title,preview);host.appendChild(item)})
 }
 function renderWorkflowScenes(){
  initDramaProductionControls();
