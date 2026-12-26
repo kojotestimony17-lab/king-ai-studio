@@ -2007,6 +2007,21 @@ function renderWorkflowScenes(){
   duration.value=String(scene.duration||10);
   duration.addEventListener("change",()=>{const previous=scene.duration||10;scene.duration=Number(duration.value);const limit=Number($("workflowMaxDuration").value)||300;if(getWorkflowPlannedDuration()>limit){scene.duration=previous;duration.value=String(previous);showMessage("workflowMessage","That change would exceed the "+limit+"-second finished-video limit.","error")}updateWorkflowDurationSummary()});
   if(!scene.review)scene.review={characters:false,layout:false,motion:false};
+  const videoPanel=document.createElement("div");videoPanel.className="info-box";
+  const videoTitle=document.createElement("strong");videoTitle.textContent="🎬 Generate this scene as a video";
+  const videoSettings=document.createElement("div");videoSettings.className="form-grid";
+  const providerWrap=document.createElement("div"),providerLabel=document.createElement("label"),providerSelect=document.createElement("select");providerLabel.textContent="Video engine";
+  [["fal","fal.ai · PixVerse V6"],["seedance","fal.ai · Seedance 2.5 (access unverified)"],["runway","Runway · Gen-4.5 (access unverified)"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;providerSelect.appendChild(o)});
+  providerSelect.value=scene.videoProvider||"fal";providerSelect.addEventListener("change",()=>scene.videoProvider=providerSelect.value);providerWrap.append(providerLabel,providerSelect);
+  const lengthWrap=document.createElement("div"),lengthLabel=document.createElement("label"),lengthSelect=document.createElement("select");lengthLabel.textContent="Clip duration";
+  [4,6,8,10,12].forEach(v=>{const o=document.createElement("option");o.value=String(v);o.textContent=v+" seconds";lengthSelect.appendChild(o)});
+  lengthSelect.value=String(scene.videoDuration||8);lengthSelect.addEventListener("change",()=>scene.videoDuration=Number(lengthSelect.value));lengthWrap.append(lengthLabel,lengthSelect);videoSettings.append(providerWrap,lengthWrap);
+  const makeClip=document.createElement("button");makeClip.type="button";makeClip.className="btn btn-primary";makeClip.textContent=scene.videoUrl?"Regenerate video clip":"Generate video clip";
+  makeClip.addEventListener("click",()=>generateDramaSceneVideo(index,makeClip,providerSelect.value,Number(lengthSelect.value)));
+  const clipStatus=document.createElement("div");clipStatus.className="field-hint";clipStatus.textContent=scene.videoUrl?"A video clip is saved for this scene.":"Choose an engine, then generate this scene. Provider billing and availability are determined by the existing video service.";
+  const clipPreview=document.createElement("div");clipPreview.className="preview-box";clipPreview.style.marginTop="10px";
+  if(scene.videoUrl){const v=document.createElement("video");v.src=scene.videoUrl;v.controls=true;v.playsInline=true;v.style.width="100%";clipPreview.appendChild(v);const dl=document.createElement("a");dl.href=scene.videoUrl;dl.download="scene-"+(index+1)+".mp4";dl.textContent="Download scene clip";dl.className="btn btn-secondary";clipPreview.appendChild(dl)}else clipPreview.textContent="No scene video generated yet.";
+  videoPanel.append(videoTitle,videoSettings,makeClip,clipStatus,clipPreview);
   const qualityGate=document.createElement("div");qualityGate.className="info-box";
   const qualityTitle=document.createElement("strong");qualityTitle.textContent="Pre-generation quality gate";qualityGate.appendChild(qualityTitle);
   const qualityHint=document.createElement("div");qualityHint.className="field-hint";qualityHint.textContent="Confirm each item after reviewing the scene. This is a manual checklist, not automatic AI video inspection.";qualityGate.appendChild(qualityHint);
@@ -2021,9 +2036,31 @@ function renderWorkflowScenes(){
   down.addEventListener("click",()=>{[workflowScenes[index+1],workflowScenes[index]]=[workflowScenes[index],workflowScenes[index+1]];renderWorkflowScenes()});
   const remove=document.createElement("button");remove.type="button";remove.className="btn btn-danger";remove.textContent="Remove";
   remove.addEventListener("click",()=>{workflowScenes.splice(index,1);renderWorkflowScenes()});
-  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,qualityGate,timelinePanel,audioPanel,captionPanel,editControls,durationLabel,duration,actions);root.appendChild(card);
+  actions.append(use,up,down,remove);card.append(heading,title,bodyLabel,body,visualGrid,detailGrid,imagePrompt,imageActions,imagePreview,videoPanel,qualityGate,timelinePanel,audioPanel,captionPanel,editControls,durationLabel,duration,actions);root.appendChild(card);
  });
  updateWorkflowDurationSummary();
+}
+async function generateDramaSceneVideo(index,button,provider,duration){
+ const scene=workflowScenes[index];if(!scene)return;
+ if(!String(scene.text||"").trim()){showMessage("workflowMessage","Add a scene description before generating its video.","error");return}
+ const saved={provider:$("videoProvider").value,mode:$("videoMode").value,prompt:$("videoPrompt").value,duration:$("videoDuration").value,ratio:$("videoRatio").value,image:referenceImageData,imageName:referenceImageName};
+ button.disabled=true;button.textContent="Submitting scene video…";
+ try{
+  $("videoProvider").value=provider;$("videoMode").value=scene.imageData?"image":"text";
+  $("videoPrompt").value=buildDramaSceneImagePrompt(scene)+"\nAnimate this as one continuous cinematic shot. Preserve the characters, clothing, props, environment and screen direction. Show the described action with natural movement.";
+  $("videoDuration").value=String(duration);
+  $("videoRatio").value=(scene.framing||"16:9 landscape").startsWith("9:16")?"9:16":(scene.framing||"").startsWith("1:1")?"1:1":"16:9";
+  referenceImageData=scene.imageData||"";referenceImageName="frameza-scene-"+(index+1)+".png";
+  showMessage("workflowMessage","Submitting Scene "+(index+1)+" to "+provider+". Video-provider charges may apply.","");
+  currentVideoUrl="";await generateVideo();
+  if(!currentVideoUrl||!/^https?:\/\//i.test(currentVideoUrl))throw new Error($("videoJobInfo").textContent||"No completed video URL was returned.");
+  scene.videoUrl=currentVideoUrl;scene.videoProvider=provider;scene.videoDuration=duration;
+  showMessage("workflowMessage","Scene "+(index+1)+" video clip generated successfully.","success");
+ }catch(error){showMessage("workflowMessage","Scene "+(index+1)+" video failed: "+error.message,"error")}
+ finally{
+  $("videoProvider").value=saved.provider;$("videoMode").value=saved.mode;$("videoPrompt").value=saved.prompt;$("videoDuration").value=saved.duration;$("videoRatio").value=saved.ratio;referenceImageData=saved.image;referenceImageName=saved.imageName;
+  renderWorkflowScenes();
+ }
 }
 async function generateDramaSceneSpeech(index,kind,button){
  const scene=workflowScenes[index];if(!scene)return;
