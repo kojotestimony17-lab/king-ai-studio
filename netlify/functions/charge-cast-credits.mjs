@@ -9,30 +9,29 @@ export const handler = async (event) => {
 
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  // Prefer the service-role key; use the legacy secret key only as a fallback.
-  const apiKey = serviceKey || process.env.SUPABASE_SECRET_KEY;
-  if (!supabaseUrl || !serviceKey || !apiKey) return reply(500, { error: "Cast credit service is not configured." });
+  if (!supabaseUrl || !serviceKey) return reply(500, { error: "Studio credit service is not configured." });
 
   const authHeader = event.headers?.authorization || event.headers?.Authorization;
-  if (!authHeader?.startsWith("Bearer ")) return reply(401, { error: "Please sign in to use more than 5 characters." });
+  if (!authHeader?.startsWith("Bearer ")) return reply(401, { error: "Please sign in to expand your cast." });
 
   try {
     const body = JSON.parse(event.body || "{}");
     const projectId = String(body.project_id || "").trim();
     const extraCharacters = Number(body.extra_characters);
-    if (!/^lf-[0-9]{10,}$/.test(projectId) || !Number.isSafeInteger(extraCharacters) || extraCharacters < 1) {
-      return reply(400, { error: "Invalid cast expansion request." });
+    if (!/^lf-[0-9]{10,}$/.test(projectId) || !Number.isSafeInteger(extraCharacters) || extraCharacters < 1 || extraCharacters > 15) {
+      return reply(400, { error: "Invalid cast expansion request. Choose between 1 and 20 total characters." });
     }
 
     const accessToken = authHeader.slice(7);
     const authResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
-      headers: { apikey: apiKey, Authorization: `Bearer ${accessToken}` }
+      headers: { apikey: serviceKey, Authorization: `Bearer ${accessToken}` }
     });
     if (!authResponse.ok) return reply(401, { error: "Your session is invalid or expired. Please sign in again." });
     const user = await authResponse.json();
     if (!user.id) return reply(401, { error: "Unable to verify your account." });
 
-    const rpcResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/charge_cast_expansion_credits`, {
+    const creditsToCharge = extraCharacters * 20;
+    const debitResponse = await fetch(`${supabaseUrl}/rest/v1/rpc/ks_process_credits`, {
       method: "POST",
       headers: {
         apikey: serviceKey,
@@ -41,28 +40,51 @@ export const handler = async (event) => {
       },
       body: JSON.stringify({
         p_user_id: user.id,
-        p_project_id: projectId,
-        p_extra_characters: extraCharacters
+        p_amount: -creditsToCharge,
+        p_type: "cast_expansion",
+        p_reference_id: projectId,
+        p_description: `Long-form cast expansion: ${extraCharacters} additional character(s)`
       })
     });
-    const result = await rpcResponse.json().catch(() => ({}));
-    if (!rpcResponse.ok) {
-      console.error("Cast credit debit failed:", result);
-      return reply(502, { error: "Could not process Cast Credits. Please try again." });
+
+    const debitText = await debitResponse.text();
+    let debitResult = null;
+    try { debitResult = debitText ? JSON.parse(debitText) : null; } catch {}
+    if (!debitResponse.ok || (debitResult && debitResult.success === false)) {
+      const accountUrl = new URL(`${supabaseUrl}/rest/v1/credit_accounts`);
+      accountUrl.searchParams.set("select", "balance");
+      accountUrl.searchParams.set("user_id", `eq.${user.id}`);
+      accountUrl.searchParams.set("limit", "1");
+      const balanceResponse = await fetch(accountUrl, {
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }
+      });
+      const accounts = balanceResponse.ok ? await balanceResponse.json().catch(() => []) : [];
+      const balance = Array.isArray(accounts) && accounts.length ? Number(accounts[0].balance) : 0;
+      const insufficient = /insufficient|not enough|balance/i.test(debitText);
+      console.error("Studio credit debit failed:", debitText);
+      return reply(insufficient ? 402 : 502, {
+        error: insufficient ? "Not enough Studio Credits for this cast expansion." : "Could not process Studio Credits. Please try again.",
+        required: creditsToCharge,
+        balance
+      });
     }
-    if (!result.success) {
-      if (result.error === "INSUFFICIENT_CAST_CREDITS") {
-        return reply(402, {
-          error: "Not enough Cast Credits. Film Generation Credits cannot be used for cast expansion.",
-          required: result.required,
-          balance: result.balance
-        });
-      }
-      return reply(400, { error: "The cast credit request could not be completed." });
+
+    const accountUrl = new URL(`${supabaseUrl}/rest/v1/credit_accounts`);
+    accountUrl.searchParams.set("select", "balance");
+    accountUrl.searchParams.set("user_id", `eq.${user.id}`);
+    accountUrl.searchParams.set("limit", "1");
+    const balanceResponse = await fetch(accountUrl, {
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` }
+    });
+    if (!balanceResponse.ok) {
+      console.error("Studio credit balance refresh failed:", await balanceResponse.text());
+      return reply(200, { success: true, credits_charged: creditsToCharge, balance: null });
     }
-    return reply(200, result);
+    const accounts = await balanceResponse.json();
+    const balance = Array.isArray(accounts) && accounts.length ? Number(accounts[0].balance) : 0;
+    return reply(200, { success: true, credits_charged: creditsToCharge, balance });
   } catch (error) {
-    console.error("Cast credit debit error:", error);
-    return reply(400, { error: "Invalid cast credit request." });
+    console.error("Studio cast expansion debit error:", error);
+    return reply(400, { error: "Invalid Studio Credit request." });
   }
 };
