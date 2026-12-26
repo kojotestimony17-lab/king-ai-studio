@@ -26,13 +26,14 @@ export const handler = async (event) => {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   try {
-    const requestedProvider = (() => { try { return JSON.parse(event.body || "{}").provider === "openai" ? "openai" : "gemini"; } catch { return "gemini"; } })();
+    const requestedProvider = (() => { try { const value=JSON.parse(event.body || "{}").provider; return ["openai","gemini","cloudflare-glm-4.7"].includes(value)?value:"gemini"; } catch { return "gemini"; } })();
     const geminiApiKey = process.env.GEMINI_API_KEY;
     const openaiApiKey = process.env.OPENAI_API_KEY;
     const cloudflareAccountId = process.env.CLOUDFLARE_ACCOUNT_ID;
     const cloudflareApiToken = process.env.CLOUDFLARE_API_TOKEN;
     if (requestedProvider === "openai" && !openaiApiKey) throw new Error("OpenAI API key is missing from Netlify.");
     if (requestedProvider === "gemini" && !geminiApiKey) throw new Error("Gemini API key is missing from Netlify.");
+    if (requestedProvider === "cloudflare-glm-4.7" && (!cloudflareAccountId || !cloudflareApiToken)) throw new Error("Cloudflare GLM-4.7-Flash is not fully connected. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Netlify environment variables.");
 
     if (!supabaseUrl || !serviceKey) {
       throw new Error("Supabase server configuration is missing.");
@@ -228,6 +229,9 @@ export const handler = async (event) => {
 
     if (requestedProvider === "openai") {
       story = await generateWithOpenAI();
+    } else if (requestedProvider === "cloudflare-glm-4.7") {
+      providerUsed = "cloudflare-glm-4.7-flash";
+      story = await generateWithCloudflareGLM();
     } else {
       try {
         story = await generateWithGemini();
