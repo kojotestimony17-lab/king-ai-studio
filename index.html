@@ -666,13 +666,13 @@ body{background:radial-gradient(ellipse at 78% 12%,rgba(72,45,145,.22),transpare
   <div><label for="longFormTitle">Project title</label><input id="longFormTitle" maxlength="120" placeholder="e.g. The Lost Kingdom"></div>
   <div><label for="longFormFormat">Production format</label><select id="longFormFormat"><option>Animated film</option><option>Live-action style film</option><option>African folktale film</option><option>Documentary</option><option>Educational film</option><option>Drama episode</option></select></div>
   <div><label for="longFormDuration">Target duration</label><select id="longFormDuration"><option value="10">10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="50">50 minutes</option><option value="60">Up to 1 hour · long-form target</option><option value="240">Up to 4 hours · ultra-long production target</option></select></div>
-  <div><label for="longFormEngine">Story-writing engine</label><select id="longFormEngine"><option value="openai">GPT-6.1 Terra</option><option value="gemini">Kingsley Story AI · Gemini</option></select><div class="field-hint">Uses your connected story-writing engines. This setting generates the written story only; it does not generate video.</div></div>
+  <div><label for="longFormEngine">Production engine</label><select id="longFormEngine"><option value="golpo-candidate">1-hour long-video provider candidate · Golpo (not connected)</option><option value="frameza-pipeline">4-hour production pipeline · Frameza scene assembly (not connected)</option><option value="manual-plan">Plan only · choose provider later</option></select><div class="field-hint">Production choices are planning options; video generation is not connected yet.</div></div>
+  <div><label for="longFormStoryEngine">Connected story-writing engine</label><select id="longFormStoryEngine"><option value="openai">GPT-6.1 Terra</option><option value="gemini">Kingsley Story AI · Gemini</option></select><div class="field-hint">Used automatically when you create this project. Story generation uses normal story-generation credits.</div></div>
   <div><label for="longFormCast">How many characters do you want in your film?</label><input id="longFormCast" type="number" min="1" max="20" step="1" value="5" inputmode="numeric" oninput="updateCastCreditEstimate()"><div class="field-hint">Choose up to 20 characters. First 5 characters are included. Each additional character costs 20 Studio Credits, deducted from your existing Studio Credits balance. Maximum: 20 characters.</div><div class="info-box" id="castCreditEstimate" aria-live="polite">Cast expansion charge: 0 Studio Credits.</div></div>
   <div><label for="longFormLanguage">Story language</label><select id="longFormLanguage"><option>English</option><option>Twi (Akan)</option><option>Fante</option><option>Ga</option><option>Ewe</option><option>Hausa</option><option>French</option><option>Spanish</option><option>Arabic</option><option>Other / multilingual</option></select></div>
  </div>
- <label for="longFormStory">Story idea or generated script</label><textarea id="longFormStory" rows="7" placeholder="Describe your film idea, setting, characters, important events and ending. You can generate a complete story below, then edit it here."></textarea>
- <div class="btn-row"><button class="btn btn-secondary" id="longFormGenerateStory" type="button" onclick="generateLongFormStory()">✨ Generate Story in Selected Language</button></div><div class="message" id="longFormGenerateMessage" aria-live="polite">Story generation uses your normal story-generation credits. Review and edit the result before saving your project.</div>
- <div class="notice">Workspace status: planning only. Story generation uses your connected GPT-6.1 Terra or Kingsley Story AI · Gemini engine. Video generation and final film assembly are not connected. Saving a project stores it in this browser and does not charge story-generation credits again.</div>
+ <label for="longFormStory">Film idea / story direction</label><textarea id="longFormStory" rows="7" placeholder="Describe your film idea, setting, characters, important events and ending. When you create the project, the complete story will be written in your selected language."></textarea>
+ <div class="notice">When you tap Create Long-Form Project, Frameza will first write the complete story in the selected language using the connected story-writing engine, then save the project. Story generation uses normal story-generation credits. Video generation and final film assembly are not connected yet.</div>
  <button class="btn btn-primary" onclick="createLongFormProject()">＋ Create Long-Form Project</button><div class="message" id="longFormMessage" aria-live="polite"></div></div>
  <div class="card"><div class="section-heading"><div><div class="eyebrow">YOUR PRODUCTION ROOM</div><h2>Saved long-form projects</h2></div><span class="small" id="longFormProjectCount">0 projects</span></div><div id="longFormProjectList" class="empty-state">Your long-form projects will appear here after you create one.</div></div>
 </section>
@@ -1188,48 +1188,13 @@ function renderLongFormProjects(){
   const heading=document.createElement("h3");heading.textContent=project.title;
   const meta=document.createElement("p");meta.className="small";meta.textContent=project.format+" · "+(project.duration>=60?(project.duration/60)+" hour"+(project.duration===60?"":"s"):project.duration+" minutes")+" · "+project.castSize+" planned characters · "+project.language;
   const story=document.createElement("p");story.textContent=project.story;
-  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · "+(project.engine==="openai"?"GPT-6.1 Terra":project.engine==="gemini"?"Kingsley Story AI · Gemini":"Story engine not selected")+" · "+(project.castSize>5?((project.castSize-5)*STUDIO_CREDITS_PER_EXTRA_CHARACTER)+" Studio Credits charged":"5-character allowance")+" · Planning only";
+  const status=document.createElement("p");status.className="small";status.textContent="Saved locally · "+(project.engine==="golpo-candidate"?"Golpo candidate (not connected)":project.engine==="frameza-pipeline"?"Frameza 4-hour pipeline plan (not connected)":"Plan only")+" · Story: "+(project.storyEngine==="openai"?"GPT-6.1 Terra":"Kingsley Story AI · Gemini")+" · "+(project.castSize>5?((project.castSize-5)*STUDIO_CREDITS_PER_EXTRA_CHARACTER)+" Studio Credits charged":"5-character allowance")+" · Planning only";
   card.append(heading,meta,story,status);list.appendChild(card);
  });
 }
-async function generateLongFormStory(){
- const title=$("longFormTitle").value.trim(),idea=$("longFormStory").value.trim();
- if(!title||!idea){showMessage("longFormGenerateMessage","Enter a project title and describe your film idea before generating the story.","error");return}
- const button=$("longFormGenerateStory");
- const language=$("longFormLanguage").value;
- const provider=$("longFormEngine").value;
- const format=$("longFormFormat").value;
- const duration=Number($("longFormDuration").value);
- const castSize=Number($("longFormCast").value);
- button.disabled=true;button.textContent="Writing your story…";
- showMessage("longFormGenerateMessage","Generating the complete story in "+language+". Your normal story-generation credits will be used.");
- try{
-  const prompt=[
-   "Write a complete, original, engaging long-form film story in "+language+".",
-   "This must be the actual story with a clear beginning, middle and satisfying ending, not a project brief, outline or summary.",
-   "Project title: "+title,
-   "Film format: "+format,
-   "Target duration: "+duration+" minutes",
-   "Planned character count: "+castSize+". Give the characters distinct names, personalities, motivations and consistent roles.",
-   "Use natural dialogue in "+language+". Keep narration, scene descriptions and dialogue in the selected language. Do not switch back to English except for names or terms that naturally remain unchanged.",
-   "Create vivid filmable scenes, emotional development, coherent continuity, meaningful conflict and a strong ending.",
-   "Film idea and creative direction:\n"+idea
-  ].join("\n");
-  const data=await postFunction(API.story,{prompt,language,provider});
-  if(typeof data.story!=="string"||!data.story.trim())throw new Error("The story service did not return a story.");
-  $("longFormStory").value=data.story.trim();
-  showMessage("longFormGenerateMessage","Story generated in "+language+". "+(data.creditsUsed??"Normal story-generation")+" credits used. Review and edit the story, then create your project.","success");
-  addGeneration();
-  if(currentUser)refreshCreditBalance();
- }catch(error){
-  showMessage("longFormGenerateMessage",error.message||"Could not generate the story.","error");
-  if(currentUser)refreshCreditBalance();
- }finally{
-  button.disabled=false;button.textContent="✨ Generate Story in Selected Language";
- }
-}
 async function createLongFormProject(){
- const title=$("longFormTitle").value.trim(),story=$("longFormStory").value.trim();
+ const title=$("longFormTitle").value.trim();
+ let story=$("longFormStory").value.trim();
  const castInput=$("longFormCast");
  const castSize=Number(castInput?.value);
  if(!Number.isSafeInteger(castSize)||castSize<1||castSize>20){
@@ -1243,13 +1208,42 @@ async function createLongFormProject(){
  }
  if(!title||!story){showMessage("longFormMessage","Enter a project title and describe your story before creating the project.","error");return}
  const button=document.querySelector('#view-long-form button[onclick="createLongFormProject()"]');
- if(button){button.disabled=true;button.textContent="Checking Studio Credits…";}
+ if(button){button.disabled=true;button.textContent="Writing story in "+$("longFormLanguage").value+"…";}
  try{
   const titleInput=$("longFormTitle");
   // Reuse this pending project reference if the request needs to be retried.
   const projectId=titleInput.dataset.pendingProjectId||("lf-"+Date.now());
   titleInput.dataset.pendingProjectId=projectId;
-  const project={id:projectId,title,format:$("longFormFormat").value,duration:Number($("longFormDuration").value),engine:$("longFormEngine").value,castSize,language:$("longFormLanguage").value,story,createdAt:new Date().toISOString(),status:"planning"};
+  const language=$("longFormLanguage").value,provider=$("longFormStoryEngine").value;
+  const format=$("longFormFormat").value,duration=Number($("longFormDuration").value);
+  const storyBox=$("longFormStory");
+  const sourceIdea=storyBox.dataset.sourceIdea||story;
+  const signature=JSON.stringify({title,language,provider,format,duration,castSize,idea:sourceIdea});
+  const reusable=storyBox.dataset.generatedStory===story&&storyBox.dataset.generatedSignature===signature;
+  if(!reusable){
+   if(button)button.textContent="Writing story in "+language+"…";
+   const prompt=[
+    "Write a complete, original, engaging long-form film story entirely in "+language+".",
+    "The narration, scene descriptions, and every character's dialogue must be in "+language+". Do not write the story in English. Do not switch to English except for proper names or unavoidable borrowed terms.",
+    "This must be the actual complete story with a clear beginning, middle and satisfying ending, not a project brief, outline or summary.",
+    "Project title: "+title,
+    "Film format: "+format,
+    "Target duration: "+duration+" minutes",
+    "Planned character count: "+castSize+". Give the characters distinct names, personalities, motivations and consistent roles.",
+    "Use natural, fluent dialogue in "+language+".",
+    "Create vivid filmable scenes, emotional development, coherent continuity, meaningful conflict and a strong ending.",
+    "Film idea and creative direction:\\n"+story
+   ].join("\\n");
+   const generated=await postFunction(API.story,{prompt,language,provider});
+   if(typeof generated.story!=="string"||!generated.story.trim())throw new Error("The story service did not return a story. No project was saved.");
+   story=generated.story.trim();storyBox.value=story;
+   storyBox.dataset.sourceIdea=sourceIdea;
+   storyBox.dataset.generatedStory=story;
+   storyBox.dataset.generatedSignature=signature;
+   showMessage("longFormMessage","Story written in "+language+". "+(generated.creditsUsed??"Normal story-generation")+" credits used. Saving your project…","success");
+   addGeneration();if(currentUser)refreshCreditBalance();
+  }
+  const project={id:projectId,title,format,duration,engine:$("longFormEngine").value,storyEngine:provider,castSize,language,story,createdAt:new Date().toISOString(),status:"planning"};
   let chargeMessage="Up to 5 characters are included. No Studio Credits were deducted.";
   if(extraCharacters>0){
    if(!supabaseClient)throw new Error("Please sign in before creating a project with more than 5 characters. Required: "+requiredCastCredits+" Studio Credits. No project was saved and no credits were deducted.");
@@ -1257,7 +1251,7 @@ async function createLongFormProject(){
    if(sessionError)throw sessionError;
    const token=sessionData.session?.access_token;
    if(!token)throw new Error("Please sign in before creating a project with more than 5 characters. Required: "+requiredCastCredits+" Studio Credits. No project was saved and no credits were deducted.");
-   if(button)button.textContent="Checking balance and charging Studio Credits…";
+   if(button)button.textContent="Charging Studio Credits…";
    const response=await fetch("/.netlify/functions/charge-cast-credits",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({project_id:project.id,extra_characters:extraCharacters})});
    const result=await response.json().catch(()=>({}));
    if(!response.ok||!result.success){
